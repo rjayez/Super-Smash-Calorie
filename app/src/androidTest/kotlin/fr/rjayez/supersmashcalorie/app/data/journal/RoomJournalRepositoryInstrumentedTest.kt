@@ -1,0 +1,118 @@
+package fr.rjayez.supersmashcalorie.app.data.journal
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import fr.rjayez.supersmashcalorie.domain.Creneau
+import fr.rjayez.supersmashcalorie.domain.Entree
+import java.time.LocalDate
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class RoomJournalRepositoryInstrumentedTest {
+    private lateinit var context: Context
+    private lateinit var databaseName: String
+    private var database: JournalDatabase? = null
+
+    @Before
+    fun chooseDatabaseName() {
+        context = InstrumentationRegistry.getInstrumentation().targetContext
+        databaseName = "journal-test-${System.nanoTime()}.db"
+    }
+
+    @After
+    fun deleteDatabase() {
+        database?.close()
+        database = null
+        context.deleteDatabase(databaseName)
+    }
+
+    @Test
+    fun les_entrées_enregistrées_sont_relues_après_réouverture_de_la_base() {
+        val premier = openRepository()
+        val id1 = premier.enregistrerEntree(banane.copy(id = 0))
+        val id2 = premier.enregistrerEntree(banane.copy(id = 0, creneau = Creneau.DINER, quantiteG = 120.0))
+        assertEquals(1L, id1)
+        assertEquals(2L, id2)
+        closeDatabase()
+
+        val second = openRepository()
+
+        assertEquals(
+            listOf(
+                banane.copy(id = 1),
+                banane.copy(id = 2, creneau = Creneau.DINER, quantiteG = 120.0),
+            ),
+            second.entreesDuJour(jour),
+        )
+    }
+
+    @Test
+    fun la_modification_et_la_suppression_sont_persistées_après_réouverture() {
+        val premier = openRepository()
+        val id = premier.enregistrerEntree(banane.copy(id = 0))
+        premier.modifierEntree(banane.copy(id = id, quantiteG = 200.0))
+        val idSupprime = premier.enregistrerEntree(banane.copy(id = 0, alimentNom = "Pomme"))
+        premier.supprimerEntree(idSupprime)
+        closeDatabase()
+
+        val second = openRepository()
+
+        assertEquals(listOf(banane.copy(id = 1, quantiteG = 200.0)), second.entreesDuJour(jour))
+    }
+
+    @Test
+    fun les_valeurs_inconnues_restent_nulles_et_les_jours_sont_séparés() {
+        val premier = openRepository()
+        premier.enregistrerEntree(
+            banane.copy(id = 0, kcalPour100g = null, glucidesPour100g = null),
+        )
+        premier.enregistrerEntree(banane.copy(id = 0, jour = jour.plusDays(1)))
+        closeDatabase()
+
+        val second = openRepository()
+
+        val entree = second.entreesDuJour(jour).single()
+        assertNull(entree.kcalPour100g)
+        assertNull(entree.glucidesPour100g)
+        assertEquals(banane.alimentNom, entree.alimentNom)
+        assertEquals(1, second.entreesDuJour(jour.plusDays(1)).size)
+        assertTrue(second.entreesDuJour(jour.plusDays(2)).isEmpty())
+    }
+
+    private fun openRepository(): RoomJournalRepository {
+        val db = Room.databaseBuilder(context, JournalDatabase::class.java, databaseName)
+            .allowMainThreadQueries()
+            .build()
+        database = db
+        return RoomJournalRepository(db.entreeDao())
+    }
+
+    private fun closeDatabase() {
+        database?.close()
+        database = null
+    }
+
+    private companion object {
+        val jour: LocalDate = LocalDate.of(2026, 12, 27)
+        val banane = Entree(
+            id = 0,
+            jour = jour,
+            creneau = Creneau.PETIT_DEJEUNER,
+            alimentId = "ciqual:13005",
+            alimentNom = "Banane",
+            quantiteG = 150.0,
+            kcalPour100g = 89.0,
+            proteinesPour100g = 1.1,
+            glucidesPour100g = 19.7,
+            lipidesPour100g = null,
+        )
+    }
+}
