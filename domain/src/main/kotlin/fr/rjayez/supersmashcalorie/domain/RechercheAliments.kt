@@ -2,20 +2,39 @@ package fr.rjayez.supersmashcalorie.domain
 
 import java.text.Normalizer
 
-private val ESPACES = Regex("(?U)\\s+")
-
 /** Minuscules, sans accents, sans ligatures, espaces réduits. */
 fun normaliser(texte: String): String {
     val sansAccents = Normalizer.normalize(texte, Normalizer.Form.NFD)
         .filter { Character.getType(it) != Character.NON_SPACING_MARK.toInt() }
-    return sansAccents.lowercase()
+    val minuscules = sansAccents.lowercase()
         .replace("œ", "oe")
         .replace("æ", "ae")
-        .trim()
-        .split(ESPACES)
-        .filter { it.isNotEmpty() }
-        .joinToString(" ")
+    return reduireEspaces(minuscules)
 }
+
+/**
+ * Réduit les espaces Unicode à un seul espace et retire les espaces de bord,
+ * sans utiliser de regex (le drapeau `(?U)` n'est pas accepté par Android).
+ */
+private fun reduireEspaces(texte: String): String {
+    val mots = mutableListOf<String>()
+    val mot = StringBuilder()
+    for (caractere in texte) {
+        if (estEspace(caractere)) {
+            if (mot.isNotEmpty()) {
+                mots += mot.toString()
+                mot.clear()
+            }
+        } else {
+            mot.append(caractere)
+        }
+    }
+    if (mot.isNotEmpty()) mots += mot.toString()
+    return mots.joinToString(" ")
+}
+
+private fun estEspace(caractere: Char): Boolean =
+    Character.isWhitespace(caractere) || Character.isSpaceChar(caractere)
 
 /**
  * Retourne les aliments dont le nom contient tous les mots de la requête,

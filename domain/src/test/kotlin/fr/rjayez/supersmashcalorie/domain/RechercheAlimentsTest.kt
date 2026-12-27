@@ -20,6 +20,7 @@ class RechercheAlimentsTest {
             assertEquals(normalise, normaliser(entree))
         }
         assertEquals("", normaliser("   "))
+        assertEquals("yaourt nature", normaliser("Yaourt\u00a0nature"))
     }
 
     @Test
