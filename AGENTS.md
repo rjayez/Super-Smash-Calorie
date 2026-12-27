@@ -5,9 +5,9 @@ Ce fichier guide l'agent. Le projet lui-même est décrit dans la documentation,
 ## Lire d'abord
 
 - `README.md` : état du projet, périmètre, fonctionnalités, architecture, sources de données.
-- `GLOSSARY.md` : vocabulaire du domaine. Utiliser ces termes tels quels, dans le code, les issues et les tests.
+- `GLOSSARY.md` : vocabulaire du domaine. Utiliser ces termes tels quels, dans le code, les issues et les tests (voir **Langue** pour la forme des identifiants).
 - `docs/adr/` : décisions d'architecture. Si un changement contredit un ADR, le signaler au lieu de l'écraser.
-- L'issue GitHub concernée (voir **Agent skills**). La spec de la version 1 est #13 ; le découpage est dans #1 à #11 ; la version 2 est #12 et #14.
+- L'issue GitHub concernée (voir **Skills d'agent**). La spec de la version 1 est #13 ; le découpage est dans #1 à #11 ; la version 2 est #12 et #14.
 
 Ne pas recopier ces documents dans le code ou dans un autre fichier. Y renvoyer avec un lien.
 
@@ -33,15 +33,17 @@ Après un changement, lancer la plus petite vérification qui le couvre (compile
 
 ## Langue
 
-- Interface, issues, docs, noms de tests : en français.
-- Code (identifiants, commentaires) : en anglais.
+- Interface, issues, docs, noms de tests : en français, avec accents et termes du glossaire.
+- Commentaires : en français.
+- Identifiants techniques (`:app` : écrans, ViewModels, navigation, modules Koin, stockage, adaptateurs) : en anglais.
+- Termes du domaine (`GLOSSARY.md` et types métier de l'ADR-0001) : en français dans les identifiants du métier (types, fonctions, propriétés, ports), sans accents et sans traduction en anglais. Exemples : `Creneau`, `Entree`, `Pesee`, `Ecart`. Les textes affichés et les noms de tests gardent les accents (« Créneau », « Entrée », « Pesée », « Écart »).
 
-## Agent skills
+## Skills d'agent
 
-### Issue tracker
+### Suivi des issues
 
-Issues live in GitHub Issues for `rjayez/Super-Smash-Calorie`. See `docs/agents/issue-tracker.md`.
+Les issues vivent dans GitHub Issues pour `rjayez/Super-Smash-Calorie`. Voir `docs/agents/issue-tracker.md`.
 
-### Domain docs
+### Docs du domaine
 
-Single-context. See `docs/agents/domain.md`.
+Contexte unique. Voir `docs/agents/domain.md`.

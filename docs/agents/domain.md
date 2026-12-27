@@ -1,18 +1,18 @@
-# Domain Docs
+# Docs du domaine
 
-How the engineering skills should consume this repo's domain documentation when exploring the codebase.
+Comment les skills d'ingénierie consomment la documentation du domaine de ce dépôt quand ils explorent le code.
 
-## Before exploring, read these
+## Avant d'explorer, lire
 
-- **`GLOSSARY.md`** at the repo root, or
-- **`GLOSSARY-MAP.md`** at the repo root if it exists: it points at one `GLOSSARY.md` per context. Read each one relevant to the topic.
-- **`docs/adr/`**: read ADRs that touch the area you're about to work in. In multi-context repos, also check `src/<context>/docs/adr/` for context-scoped decisions.
+- **`GLOSSARY.md`** à la racine du dépôt, ou
+- **`GLOSSARY-MAP.md`** à la racine du dépôt s'il existe : il pointe vers un `GLOSSARY.md` par contexte. Lire chacun de ceux qui concernent le sujet.
+- **`docs/adr/`** : lire les ADR qui touchent la zone à modifier. Dans les dépôts multi-contextes, vérifier aussi `src/<context>/docs/adr/` pour les décisions propres au contexte.
 
-If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
+Si l'un de ces fichiers n'existe pas, **continuer sans rien signaler**. Ne pas signaler son absence et ne pas proposer de le créer. Le skill `/domain-modeling` (atteint par `/grill-with-docs` et `/improve-codebase-architecture`) les crée au fur et à mesure, quand des termes ou des décisions sont réellement tranchés.
 
-## File structure
+## Structure des fichiers
 
-Single-context repo (most repos):
+Dépôt à contexte unique (la plupart des dépôts) :
 
 ```
 /
@@ -23,29 +23,29 @@ Single-context repo (most repos):
 └── src/
 ```
 
-Multi-context repo (presence of `GLOSSARY-MAP.md` at the root):
+Dépôt multi-contextes (présence de `GLOSSARY-MAP.md` à la racine) :
 
 ```
 /
 ├── GLOSSARY-MAP.md
-├── docs/adr/                          ← system-wide decisions
+├── docs/adr/                          ← décisions à l'échelle du système
 └── src/
     ├── ordering/
     │   ├── GLOSSARY.md
-    │   └── docs/adr/                  ← context-specific decisions
+    │   └── docs/adr/                  ← décisions propres au contexte
     └── billing/
         ├── GLOSSARY.md
         └── docs/adr/
 ```
 
-## Use the glossary's vocabulary
+## Utiliser le vocabulaire du glossaire
 
-When your output names a domain concept (in an issue title, a refactor proposal, a hypothesis, a test name), use the term as defined in `GLOSSARY.md`. Don't drift to synonyms the glossary explicitly avoids.
+Quand une sortie nomme un concept du domaine (dans un titre d'issue, une proposition de refactor, une hypothèse, un nom de test), utiliser le terme tel que défini dans `GLOSSARY.md`. Ne pas dériver vers des synonymes que le glossaire évite explicitement. Dans les identifiants du domaine (types, fonctions, propriétés, ports), garder le terme français du glossaire sans accents ; les identifiants techniques de `:app` et les autres identifiants du code restent en anglais, et les commentaires sont en français (voir `AGENTS.md`).
 
-If the concept you need isn't in the glossary yet, that's a signal: either you're inventing language the project doesn't use (reconsider) or there's a real gap (note it for `/domain-modeling`).
+Si le concept nécessaire n'est pas encore dans le glossaire, c'est un signal : soit c'est un langage que le projet n'utilise pas (reconsidérer), soit il y a un vrai manque (le noter pour `/domain-modeling`).
 
-## Flag ADR conflicts
+## Signaler les conflits avec les ADR
 
-If your output contradicts an existing ADR, surface it explicitly rather than silently overriding:
+Si une sortie contredit un ADR existant, le signaler explicitement au lieu de l'écraser discrètement :
 
-> _Contradicts ADR-0007 (event-sourced orders), but worth reopening because…_
+> _Contredit l'ADR-0007 (commandes event-sourced), mais cela vaut la peine de le rouvrir parce que…_

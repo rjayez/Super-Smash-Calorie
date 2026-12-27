@@ -1,6 +1,6 @@
 # Glossaire
 
-Vocabulaire du domaine de Super-Smash-Calorie. Les termes viennent de la spec #13 et de l'[ADR-0001](docs/adr/0001-architecture-hexagonale-legere.md). Ils s'utilisent tels quels dans le code, les issues et les specs.
+Vocabulaire du domaine de Super-Smash-Calorie. Les termes viennent de la spec #13 et de l'[ADR-0001](docs/adr/0001-architecture-hexagonale-legere.md). Ils s'utilisent tels quels dans le code, les issues et les specs. Dans les identifiants du domaine, ils s'écrivent en français, sans accents (voir **Langue** dans [AGENTS.md](AGENTS.md)).
 
 ## Aliment
 
