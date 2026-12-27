@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Super-Smash-Calorie</string>
+    <string name="screen_day">Jour</string>
+    <string name="screen_add">Ajout</string>
+    <string name="screen_saved_meals">Repas sauvegardés</string>
+    <string name="screen_recipes">Recettes</string>
+    <string name="screen_profile_weight">Profil et poids</string>
+</resources>
