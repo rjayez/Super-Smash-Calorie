@@ -54,22 +54,44 @@ class BaseAlimentsContratTest {
             instruction.setString(1, id)
             instruction.executeQuery().use { curseur ->
                 if (!curseur.next()) return null
-                return Aliment(
-                    id = curseur.getString("id"),
-                    source = Source.valueOf(curseur.getString("source")),
-                    nom = curseur.getString("nom"),
-                    nomNormalise = curseur.getString("nom_normalise"),
-                    marque = curseur.getString("marque"),
-                    codeBarres = curseur.getString("code_barres"),
-                    categorie = curseur.getString("categorie"),
-                    kcal = curseur.valeur("kcal"),
-                    proteines = curseur.valeur("proteines"),
-                    glucides = curseur.valeur("glucides"),
-                    lipides = curseur.valeur("lipides"),
-                )
+                return curseur.toAliment()
             }
         }
     }
+
+    private fun rechercher(requete: String): List<Aliment> {
+        val termes = normaliser(requete).split(' ').filter { it.isNotEmpty() }
+        if (termes.isEmpty()) return emptyList()
+        val where = termes.joinToString(" AND ") { "nom_normalise LIKE ?" }
+        val requeteSql = """
+            SELECT id, source, nom, nom_normalise, marque, code_barres, categorie,
+                   kcal, proteines, glucides, lipides
+            FROM aliment
+            WHERE $where
+        """.trimIndent()
+        val aliments = mutableListOf<Aliment>()
+        connexion.prepareStatement(requeteSql).use { instruction ->
+            termes.forEachIndexed { index, terme -> instruction.setString(index + 1, "%$terme%") }
+            instruction.executeQuery().use { curseur ->
+                while (curseur.next()) aliments += curseur.toAliment()
+            }
+        }
+        return rechercherAliments(aliments, requete)
+    }
+
+    private fun ResultSet.toAliment(): Aliment = Aliment(
+        id = getString("id"),
+        source = Source.valueOf(getString("source")),
+        nom = getString("nom"),
+        nomNormalise = getString("nom_normalise"),
+        marque = getString("marque"),
+        codeBarres = getString("code_barres"),
+        categorie = getString("categorie"),
+        kcal = valeur("kcal"),
+        proteines = valeur("proteines"),
+        glucides = valeur("glucides"),
+        lipides = valeur("lipides"),
+    )
 
     private fun ResultSet.valeur(colonne: String): Double? =
         getDouble(colonne).takeUnless { wasNull() }
@@ -167,6 +189,23 @@ class BaseAlimentsContratTest {
         assertNull(aliment.glucides)
         assertEquals(10.5, aliment.proteines)
         assertEquals(13.9, aliment.lipides)
+    }
+
+    @Test
+    fun `la recherche yaourt nature donne les Ciqual avant les produits de marque`() {
+        val resultats = rechercher("Yaourt nature")
+
+        val premierProduit = resultats.indexOfFirst { it.source == Source.OPEN_FOOD_FACTS }
+        assertTrue(premierProduit > 0)
+        assertTrue(resultats.take(premierProduit).all { it.source == Source.CIQUAL })
+        assertTrue(resultats.drop(premierProduit).all { it.source == Source.OPEN_FOOD_FACTS })
+
+        val ordreLibre = rechercher("nature yaourt")
+        assertEquals(resultats.map { it.id }, ordreLibre.map { it.id })
+        val avecAccents = rechercher("yaourt à la grecque nature").map { it.id }
+        val sansAccents = rechercher("yaourt a la grecque nature").map { it.id }
+        assertEquals(avecAccents, sansAccents)
+        assertTrue(avecAccents.isNotEmpty())
     }
 
     @Test

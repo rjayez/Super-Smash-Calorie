@@ -18,7 +18,7 @@ import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 val dayModule = module { viewModelOf(::DayViewModel) }
-val addModule = module { viewModelOf(::AddViewModel) }
+val addModule = module { viewModel { AddViewModel(get()) } }
 val savedMealsModule = module { viewModelOf(::SavedMealsViewModel) }
 val recipesModule = module { viewModelOf(::RecipesViewModel) }
 val profileWeightModule = module { viewModelOf(::ProfileWeightViewModel) }

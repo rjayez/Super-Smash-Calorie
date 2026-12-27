@@ -5,6 +5,8 @@ import android.database.sqlite.SQLiteDatabase
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.DepotAliments
 import fr.rjayez.supersmashcalorie.domain.Source
+import fr.rjayez.supersmashcalorie.domain.normaliser
+import fr.rjayez.supersmashcalorie.domain.rechercherAliments
 import java.io.File
 
 /** Lecture hors ligne de la base d'aliments copiée sur le téléphone. */
@@ -13,33 +15,54 @@ class LocalAlimentRepository(private val databaseFile: File) : DepotAliments {
         SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READONLY).use { database ->
             database.rawQuery(QUERY_BY_ID, arrayOf(id)).use { cursor ->
                 if (!cursor.moveToFirst()) return null
-                return rowToAliment(
-                    id = cursor.getString(0),
-                    source = cursor.getString(1),
-                    nom = cursor.getString(2),
-                    nomNormalise = cursor.getString(3),
-                    marque = cursor.getString(4),
-                    codeBarres = cursor.getString(5),
-                    categorie = cursor.getString(6),
-                    kcal = cursor.nullableDouble(7),
-                    proteines = cursor.nullableDouble(8),
-                    glucides = cursor.nullableDouble(9),
-                    lipides = cursor.nullableDouble(10),
-                )
+                return cursor.toAliment()
             }
         }
     }
 
+    override fun rechercher(requete: String): List<Aliment> {
+        val terms = normaliser(requete).split(' ').filter { it.isNotEmpty() }
+        if (terms.isEmpty()) return emptyList()
+        val where = terms.joinToString(" AND ") { "nom_normalise LIKE ? ESCAPE '\\'" }
+        val args = terms.map { "%${escapeLike(it)}%" }.toTypedArray()
+        // Préfiltre SQL pour éviter de charger toute la base ; la correspondance et le tri restent dans le domaine.
+        // shortcut: LIKE '%...%' scanne toute la table, passer à FTS si la recherche est trop lente sur téléphone.
+        SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READONLY).use { database ->
+            database.rawQuery("$SELECT_COLUMNS FROM aliment WHERE $where", args).use { cursor ->
+                val aliments = mutableListOf<Aliment>()
+                while (cursor.moveToNext()) {
+                    aliments += cursor.toAliment()
+                }
+                return rechercherAliments(aliments, requete)
+            }
+        }
+    }
+
+    private fun Cursor.toAliment(): Aliment = rowToAliment(
+        id = getString(0),
+        source = getString(1),
+        nom = getString(2),
+        nomNormalise = getString(3),
+        marque = getString(4),
+        codeBarres = getString(5),
+        categorie = getString(6),
+        kcal = nullableDouble(7),
+        proteines = nullableDouble(8),
+        glucides = nullableDouble(9),
+        lipides = nullableDouble(10),
+    )
+
     private fun Cursor.nullableDouble(index: Int): Double? =
         if (isNull(index)) null else getDouble(index)
 
+    private fun escapeLike(term: String): String =
+        term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
     private companion object {
-        const val QUERY_BY_ID = """
-            SELECT id, source, nom, nom_normalise, marque, code_barres, categorie,
-                   kcal, proteines, glucides, lipides
-            FROM aliment
-            WHERE id = ?
-        """
+        const val SELECT_COLUMNS =
+            "SELECT id, source, nom, nom_normalise, marque, code_barres, categorie, " +
+                "kcal, proteines, glucides, lipides"
+        const val QUERY_BY_ID = "$SELECT_COLUMNS FROM aliment WHERE id = ?"
     }
 }
 

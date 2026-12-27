@@ -9,4 +9,8 @@
     <string name="preparation_en_cours">Préparation de la base d\'aliments…</string>
     <string name="preparation_echec">La préparation a échoué. Relance l\'application.</string>
     <string name="mention_ciqual">Anses. 2025. Ciqual French food composition table</string>
+    <string name="search_food">Rechercher un aliment</string>
+    <string name="source_ciqual">Ciqual</string>
+    <string name="source_open_food_facts">Open Food Facts</string>
+    <string name="kcal_per_100g">%1$s kcal pour 100 g</string>
 </resources>

@@ -9,6 +9,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -17,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.feature.add.AddScreen
+import fr.rjayez.supersmashcalorie.app.feature.add.AddViewModel
 import fr.rjayez.supersmashcalorie.app.feature.day.DayScreen
 import fr.rjayez.supersmashcalorie.app.feature.profile.ProfileWeightScreen
 import fr.rjayez.supersmashcalorie.app.feature.recipes.RecipesScreen
@@ -31,7 +33,7 @@ enum class AppDestination(@StringRes val labelRes: Int) {
 }
 
 @Composable
-fun SmashApp() {
+fun SmashApp(addViewModel: AddViewModel) {
     var destination by rememberSaveable { mutableStateOf(AppDestination.DAY) }
 
     Scaffold(
@@ -51,7 +53,10 @@ fun SmashApp() {
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
             when (destination) {
                 AppDestination.DAY -> DayScreen()
-                AppDestination.ADD -> AddScreen()
+                AppDestination.ADD -> {
+                    val state by addViewModel.state.collectAsState()
+                    AddScreen(state = state, onQueryChange = addViewModel::onQueryChange)
+                }
                 AppDestination.SAVED_MEALS -> SavedMealsScreen()
                 AppDestination.RECIPES -> RecipesScreen()
                 AppDestination.PROFILE_WEIGHT -> ProfileWeightScreen()
