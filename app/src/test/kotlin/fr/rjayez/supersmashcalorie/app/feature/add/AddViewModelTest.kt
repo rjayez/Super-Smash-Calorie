@@ -1,8 +1,15 @@
 package fr.rjayez.supersmashcalorie.app.feature.add
 
 import fr.rjayez.supersmashcalorie.domain.Aliment
+import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.DepotAliments
+import fr.rjayez.supersmashcalorie.domain.DepotJournal
+import fr.rjayez.supersmashcalorie.domain.Entree
+import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
 import fr.rjayez.supersmashcalorie.domain.Source
+import fr.rjayez.supersmashcalorie.domain.apport
+import java.time.LocalDate
+import java.time.LocalDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -12,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -32,6 +40,19 @@ class AddViewModelTest {
         glucides = 5.0,
         lipides = 2.0,
     )
+    private val banane = Aliment(
+        id = "ciqual:13005",
+        source = Source.CIQUAL,
+        nom = "Banane, chair sans peau, crue",
+        nomNormalise = "banane, chair sans peau, crue",
+        marque = null,
+        codeBarres = null,
+        categorie = "fruits",
+        kcal = 87.6,
+        proteines = 1.06,
+        glucides = 19.7,
+        lipides = null,
+    )
 
     @Before
     fun setMainDispatcher() {
@@ -46,7 +67,7 @@ class AddViewModelTest {
     @Test
     fun `une recherche remplit les résultats après la saisie`() = runTest(dispatcher) {
         val repository = FakeAlimentRepository(mapOf("yaourt nature" to listOf(yaourt)))
-        val viewModel = AddViewModel(repository, dispatcher)
+        val viewModel = AddViewModel(repository, FakeJournalRepository(), dispatcher)
 
         viewModel.onQueryChange("yaourt nature")
 
@@ -62,7 +83,7 @@ class AddViewModelTest {
     @Test
     fun `une requête vide vide les résultats sans chercher`() = runTest(dispatcher) {
         val repository = FakeAlimentRepository(mapOf("yaourt" to listOf(yaourt)))
-        val viewModel = AddViewModel(repository, dispatcher)
+        val viewModel = AddViewModel(repository, FakeJournalRepository(), dispatcher)
         viewModel.onQueryChange("yaourt")
         advanceUntilIdle()
 
@@ -75,11 +96,10 @@ class AddViewModelTest {
 
     @Test
     fun `une nouvelle recherche remplace les résultats précédents`() = runTest(dispatcher) {
-        val banane = yaourt.copy(id = "ciqual:13005", nom = "Banane", nomNormalise = "banane")
         val repository = FakeAlimentRepository(
             mapOf("yaourt" to listOf(yaourt), "banane" to listOf(banane)),
         )
-        val viewModel = AddViewModel(repository, dispatcher)
+        val viewModel = AddViewModel(repository, FakeJournalRepository(), dispatcher)
         viewModel.onQueryChange("yaourt")
         advanceUntilIdle()
 
@@ -91,7 +111,6 @@ class AddViewModelTest {
 
     @Test
     fun `une recherche annulée n'écrit pas ses résultats`() = runTest(dispatcher) {
-        val banane = yaourt.copy(id = "ciqual:13005", nom = "Banane", nomNormalise = "banane")
         lateinit var viewModel: AddViewModel
         val repository = object : DepotAliments {
             override fun trouverParId(id: String): Aliment? = null
@@ -101,12 +120,147 @@ class AddViewModelTest {
                 return if (requete == "yaourt") listOf(yaourt) else listOf(banane)
             }
         }
-        viewModel = AddViewModel(repository, dispatcher)
+        viewModel = AddViewModel(repository, FakeJournalRepository(), dispatcher)
 
         viewModel.onQueryChange("yaourt")
         advanceUntilIdle()
 
         assertEquals(listOf(banane), viewModel.state.value.results)
+    }
+
+    @Test
+    fun `ajouter 150 g de banane à 23 h 59 l'enregistre dans le jour en cours`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val clock = { LocalDateTime.of(2026, 12, 27, 23, 59) }
+        val viewModel = AddViewModel(FakeAlimentRepository(emptyMap()), journal, dispatcher, clock)
+
+        viewModel.onAlimentClick(banane)
+        assertEquals(banane, viewModel.state.value.selectedAliment)
+        viewModel.onCreneauChange(Creneau.COLLATION)
+        assertEquals(Creneau.COLLATION, viewModel.state.value.selectedCreneau)
+        viewModel.onQuantityChange("150")
+        viewModel.onConfirmAdd()
+        advanceUntilIdle()
+
+        val entree = journal.enregistrees.single()
+        assertEquals(LocalDate.of(2026, 12, 27), entree.jour)
+        assertEquals(Creneau.COLLATION, entree.creneau)
+        assertEquals("ciqual:13005", entree.alimentId)
+        assertEquals("Banane, chair sans peau, crue", entree.alimentNom)
+        assertEquals(150.0, entree.quantiteG, 0.0)
+        assertEquals(87.6, entree.kcalPour100g!!, 0.0)
+        assertEquals(131.4, apport(entree).kcal!!, 1e-9)
+        assertEquals(1.59, apport(entree).proteines!!, 1e-9)
+        assertNull(viewModel.state.value.selectedAliment)
+        assertNull(viewModel.state.value.selectedCreneau)
+        assertEquals("", viewModel.state.value.quantityInput)
+        assertNull(viewModel.state.value.quantityError)
+    }
+
+    @Test
+    fun `ajouter un aliment à 00 h 01 l'enregistre dans le jour suivant`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val clock = { LocalDateTime.of(2026, 12, 28, 0, 1) }
+        val viewModel = AddViewModel(FakeAlimentRepository(emptyMap()), journal, dispatcher, clock)
+
+        viewModel.onAlimentClick(banane)
+        viewModel.onCreneauChange(Creneau.DINER)
+        viewModel.onQuantityChange("100")
+        viewModel.onConfirmAdd()
+        advanceUntilIdle()
+
+        val entree = journal.enregistrees.single()
+        assertEquals(LocalDate.of(2026, 12, 28), entree.jour)
+        assertEquals(87.6, apport(entree).kcal!!, 1e-9)
+    }
+
+    @Test
+    fun `le jour est lu au moment de la validation`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        var now = LocalDateTime.of(2026, 12, 27, 23, 59)
+        val viewModel = AddViewModel(FakeAlimentRepository(emptyMap()), journal, dispatcher) { now }
+
+        viewModel.onAlimentClick(banane)
+        viewModel.onCreneauChange(Creneau.DEJEUNER)
+        viewModel.onQuantityChange("100")
+        now = LocalDateTime.of(2026, 12, 28, 0, 1)
+        viewModel.onConfirmAdd()
+        advanceUntilIdle()
+
+        assertEquals(LocalDate.of(2026, 12, 28), journal.enregistrees.single().jour)
+    }
+
+    @Test
+    fun `une quantité invalide affiche l'erreur typée sans enregistrer`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val viewModel = AddViewModel(FakeAlimentRepository(emptyMap()), journal, dispatcher)
+        viewModel.onAlimentClick(banane)
+        viewModel.onCreneauChange(Creneau.DEJEUNER)
+
+        viewModel.onQuantityChange("abc")
+        viewModel.onConfirmAdd()
+        assertEquals(ErreurQuantite.NON_NUMERIQUE, viewModel.state.value.quantityError)
+
+        viewModel.onQuantityChange("0")
+        viewModel.onConfirmAdd()
+        assertEquals(ErreurQuantite.NON_POSITIVE, viewModel.state.value.quantityError)
+
+        viewModel.onQuantityChange("")
+        viewModel.onConfirmAdd()
+        assertEquals(ErreurQuantite.VIDE, viewModel.state.value.quantityError)
+
+        advanceUntilIdle()
+
+        assertTrue(journal.enregistrees.isEmpty())
+        assertEquals(banane, viewModel.state.value.selectedAliment)
+    }
+
+    @Test
+    fun `changer la quantité efface l'erreur affichée`() = runTest(dispatcher) {
+        val viewModel = AddViewModel(FakeAlimentRepository(emptyMap()), FakeJournalRepository(), dispatcher)
+        viewModel.onAlimentClick(banane)
+        viewModel.onCreneauChange(Creneau.DEJEUNER)
+        viewModel.onConfirmAdd()
+        assertEquals(ErreurQuantite.VIDE, viewModel.state.value.quantityError)
+
+        viewModel.onQuantityChange("150")
+
+        assertEquals("150", viewModel.state.value.quantityInput)
+        assertNull(viewModel.state.value.quantityError)
+    }
+
+    @Test
+    fun `valider sans aliment ou sans créneau n'enregistre rien`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val viewModel = AddViewModel(FakeAlimentRepository(emptyMap()), journal, dispatcher)
+
+        viewModel.onConfirmAdd()
+
+        viewModel.onAlimentClick(banane)
+        viewModel.onQuantityChange("150")
+        viewModel.onConfirmAdd()
+        advanceUntilIdle()
+
+        assertTrue(journal.enregistrees.isEmpty())
+        assertEquals(banane, viewModel.state.value.selectedAliment)
+        assertNull(viewModel.state.value.quantityError)
+    }
+
+    @Test
+    fun `annuler l'ajout vide la sélection et l'erreur`() = runTest(dispatcher) {
+        val viewModel = AddViewModel(FakeAlimentRepository(emptyMap()), FakeJournalRepository(), dispatcher)
+        viewModel.onAlimentClick(banane)
+        viewModel.onCreneauChange(Creneau.DEJEUNER)
+        viewModel.onQuantityChange("abc")
+        viewModel.onConfirmAdd()
+        assertEquals(ErreurQuantite.NON_NUMERIQUE, viewModel.state.value.quantityError)
+
+        viewModel.onCancelAdd()
+
+        assertNull(viewModel.state.value.selectedAliment)
+        assertNull(viewModel.state.value.selectedCreneau)
+        assertEquals("", viewModel.state.value.quantityInput)
+        assertNull(viewModel.state.value.quantityError)
     }
 
     private class FakeAlimentRepository(
@@ -119,6 +273,29 @@ class AddViewModelTest {
         override fun rechercher(requete: String): List<Aliment> {
             queries += requete
             return resultsByQuery[requete].orEmpty()
+        }
+    }
+
+    private class FakeJournalRepository : DepotJournal {
+        val enregistrees = mutableListOf<Entree>()
+        private var nextId = 1L
+
+        override fun entreesDuJour(jour: LocalDate): List<Entree> =
+            enregistrees.filter { it.jour == jour }
+
+        override fun enregistrerEntree(entree: Entree): Long {
+            val id = nextId++
+            enregistrees += entree.copy(id = id)
+            return id
+        }
+
+        override fun modifierEntree(entree: Entree) {
+            val index = enregistrees.indexOfFirst { it.id == entree.id }
+            if (index >= 0) enregistrees[index] = entree
+        }
+
+        override fun supprimerEntree(id: Long) {
+            enregistrees.removeAll { it.id == id }
         }
     }
 }

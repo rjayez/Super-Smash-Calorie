@@ -1,0 +1,289 @@
+package fr.rjayez.supersmashcalorie.app.feature.day
+
+import fr.rjayez.supersmashcalorie.domain.Creneau
+import fr.rjayez.supersmashcalorie.domain.DepotJournal
+import fr.rjayez.supersmashcalorie.domain.Entree
+import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
+import java.time.LocalDate
+import java.time.LocalDateTime
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class DayViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val jour = LocalDate.of(2026, 12, 27)
+    private val midi = { LocalDateTime.of(2026, 12, 27, 12, 0) }
+
+    @Before
+    fun setMainDispatcher() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @After
+    fun resetMainDispatcher() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `le chargement initial répartit les entrées du jour par créneau avec leur total`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        journal.entrees += entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0)
+        journal.entrees += entree(id = 2, creneau = Creneau.DEJEUNER, nom = "Yaourt", quantiteG = 125.0, kcal = 50.1)
+        journal.entrees += entree(id = 3, creneau = Creneau.DINER, nom = "Pomme", quantiteG = 150.0, kcal = null)
+        journal.entrees += entree(id = 4, creneau = Creneau.DINER, nom = "Demain", quantiteG = 100.0, kcal = 10.0, jour = jour.plusDays(1))
+        val viewModel = DayViewModel(journal, dispatcher, midi)
+
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals(jour, state.jour)
+        assertEquals(Creneau.entries, state.creneaux.map { it.creneau })
+        assertEquals(listOf(jour), journal.joursConsultes)
+
+        val dejeuner = state.creneaux.first { it.creneau == Creneau.DEJEUNER }
+        assertEquals(listOf("Banane", "Yaourt"), dejeuner.entrees.map { it.entree.alimentNom })
+        assertEquals(89.0 + 50.1 * 1.25, dejeuner.total.kcal!!, 1e-9)
+
+        val diner = state.creneaux.first { it.creneau == Creneau.DINER }
+        assertEquals(listOf("Pomme"), diner.entrees.map { it.entree.alimentNom })
+        assertNull(diner.total.kcal)
+        assertNull(diner.entrees.single().apport.kcal)
+
+        val petitDejeuner = state.creneaux.first { it.creneau == Creneau.PETIT_DEJEUNER }
+        assertTrue(petitDejeuner.entrees.isEmpty())
+        assertEquals(0.0, petitDejeuner.total.kcal!!, 0.0)
+    }
+
+    @Test
+    fun `modifier la quantité met à jour l'entrée et son total`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val banane = entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0)
+        journal.entrees += banane
+        val viewModel = DayViewModel(journal, dispatcher, midi)
+        advanceUntilIdle()
+
+        viewModel.onEditClick(banane)
+        assertEquals("100", viewModel.state.value.editQuantity!!.quantityInput)
+        viewModel.onEditQuantityChange("150")
+        viewModel.onEditConfirm()
+        assertNull(viewModel.state.value.editQuantity)
+        advanceUntilIdle()
+
+        assertEquals(150.0, journal.modifiees.single().quantiteG, 0.0)
+        val dejeuner = viewModel.state.value.creneaux.first { it.creneau == Creneau.DEJEUNER }
+        assertEquals(133.5, dejeuner.total.kcal!!, 1e-9)
+        assertEquals(133.5, dejeuner.entrees.single().apport.kcal!!, 1e-9)
+    }
+
+    @Test
+    fun `une quantité décimale s'affiche dans le champ sans décimale inutile`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val banane = entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 12.5, kcal = 89.0)
+        journal.entrees += banane
+        val viewModel = DayViewModel(journal, dispatcher, midi)
+        advanceUntilIdle()
+
+        viewModel.onEditClick(banane)
+
+        assertEquals("12.5", viewModel.state.value.editQuantity!!.quantityInput)
+    }
+
+    @Test
+    fun `une quantité invalide en modification affiche l'erreur sans enregistrer`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val banane = entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0)
+        journal.entrees += banane
+        val viewModel = DayViewModel(journal, dispatcher, midi)
+        advanceUntilIdle()
+
+        viewModel.onEditClick(banane)
+        viewModel.onEditQuantityChange("0")
+        viewModel.onEditConfirm()
+        advanceUntilIdle()
+
+        assertEquals(ErreurQuantite.NON_POSITIVE, viewModel.state.value.editQuantity!!.quantityError)
+        assertTrue(journal.modifiees.isEmpty())
+        assertEquals(100.0, journal.entrees.single().quantiteG, 0.0)
+    }
+
+    @Test
+    fun `changer la quantité efface l'erreur de modification`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val banane = entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0)
+        journal.entrees += banane
+        val viewModel = DayViewModel(journal, dispatcher, midi)
+        advanceUntilIdle()
+        viewModel.onEditClick(banane)
+        viewModel.onEditQuantityChange("abc")
+        viewModel.onEditConfirm()
+        assertEquals(ErreurQuantite.NON_NUMERIQUE, viewModel.state.value.editQuantity!!.quantityError)
+
+        viewModel.onEditQuantityChange("200")
+
+        assertEquals("200", viewModel.state.value.editQuantity!!.quantityInput)
+        assertNull(viewModel.state.value.editQuantity!!.quantityError)
+    }
+
+    @Test
+    fun `annuler la modification ferme le dialogue sans enregistrer`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val banane = entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0)
+        journal.entrees += banane
+        val viewModel = DayViewModel(journal, dispatcher, midi)
+        advanceUntilIdle()
+        viewModel.onEditClick(banane)
+
+        viewModel.onEditCancel()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.editQuantity)
+        assertTrue(journal.modifiees.isEmpty())
+    }
+
+    @Test
+    fun `les actions de modification sans dialogue ouvert ne font rien`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val viewModel = DayViewModel(journal, dispatcher, midi)
+        advanceUntilIdle()
+
+        viewModel.onEditQuantityChange("150")
+        viewModel.onEditConfirm()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.editQuantity)
+        assertTrue(journal.modifiees.isEmpty())
+    }
+
+    @Test
+    fun `supprimer une entrée la retire et met à jour le total`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val banane = entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0)
+        val yaourt = entree(id = 2, creneau = Creneau.DEJEUNER, nom = "Yaourt", quantiteG = 100.0, kcal = 50.1)
+        journal.entrees += banane
+        journal.entrees += yaourt
+        val viewModel = DayViewModel(journal, dispatcher, midi)
+        advanceUntilIdle()
+
+        viewModel.onDeleteClick(banane)
+        advanceUntilIdle()
+
+        assertEquals(listOf(1L), journal.supprimees)
+        val dejeuner = viewModel.state.value.creneaux.first { it.creneau == Creneau.DEJEUNER }
+        assertEquals(listOf("Yaourt"), dejeuner.entrees.map { it.entree.alimentNom })
+        assertEquals(50.1, dejeuner.total.kcal!!, 1e-9)
+    }
+
+    @Test
+    fun `rafraîchir le lendemain charge le nouveau jour`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        journal.entrees += entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0)
+        journal.entrees += entree(
+            id = 2,
+            creneau = Creneau.DEJEUNER,
+            nom = "Demain",
+            quantiteG = 100.0,
+            kcal = 10.0,
+            jour = jour.plusDays(1),
+        )
+        var now = LocalDateTime.of(2026, 12, 27, 23, 59)
+        val viewModel = DayViewModel(journal, dispatcher) { now }
+        advanceUntilIdle()
+        assertEquals(jour, viewModel.state.value.jour)
+
+        now = LocalDateTime.of(2026, 12, 28, 0, 1)
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        assertEquals(jour.plusDays(1), viewModel.state.value.jour)
+        assertEquals(
+            listOf("Demain"),
+            viewModel.state.value.creneaux.first { it.creneau == Creneau.DEJEUNER }.entrees
+                .map { it.entree.alimentNom },
+        )
+        assertEquals(listOf(jour, jour.plusDays(1)), journal.joursConsultes)
+    }
+
+    @Test
+    fun `un rafraîchissement de la veille n'écrase pas la journée en cours`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        journal.entrees += entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Veille", quantiteG = 100.0, kcal = 89.0)
+        journal.entrees += entree(
+            id = 2,
+            creneau = Creneau.DEJEUNER,
+            nom = "Jour",
+            quantiteG = 100.0,
+            kcal = 10.0,
+            jour = jour.plusDays(1),
+        )
+        var now = LocalDateTime.of(2026, 12, 27, 23, 59)
+        val viewModel = DayViewModel(journal, dispatcher) { now }
+        now = LocalDateTime.of(2026, 12, 28, 0, 1)
+        viewModel.refresh()
+
+        advanceUntilIdle()
+
+        assertEquals(jour.plusDays(1), viewModel.state.value.jour)
+        val dejeuner = viewModel.state.value.creneaux.first { it.creneau == Creneau.DEJEUNER }
+        assertEquals(listOf("Jour"), dejeuner.entrees.map { it.entree.alimentNom })
+    }
+
+    private fun entree(
+        id: Long,
+        creneau: Creneau,
+        nom: String,
+        quantiteG: Double,
+        kcal: Double?,
+        jour: LocalDate = this.jour,
+    ): Entree = Entree(
+        id = id,
+        jour = jour,
+        creneau = creneau,
+        alimentId = "ciqual:$id",
+        alimentNom = nom,
+        quantiteG = quantiteG,
+        kcalPour100g = kcal,
+        proteinesPour100g = 1.0,
+        glucidesPour100g = 10.0,
+        lipidesPour100g = 0.5,
+    )
+
+    private class FakeJournalRepository : DepotJournal {
+        val entrees = mutableListOf<Entree>()
+        val joursConsultes = mutableListOf<LocalDate>()
+        val modifiees = mutableListOf<Entree>()
+        val supprimees = mutableListOf<Long>()
+
+        override fun entreesDuJour(jour: LocalDate): List<Entree> {
+            joursConsultes += jour
+            return entrees.filter { it.jour == jour }
+        }
+
+        override fun enregistrerEntree(entree: Entree): Long {
+            entrees += entree
+            return entrees.size.toLong()
+        }
+
+        override fun modifierEntree(entree: Entree) {
+            modifiees += entree
+            val index = entrees.indexOfFirst { it.id == entree.id }
+            if (index >= 0) entrees[index] = entree
+        }
+
+        override fun supprimerEntree(id: Long) {
+            supprimees += id
+            entrees.removeAll { it.id == id }
+        }
+    }
+}

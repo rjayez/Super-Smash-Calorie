@@ -4,6 +4,7 @@ import java.io.File
 import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.ResultSet
+import java.time.LocalDate
 import java.util.zip.GZIPInputStream
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -189,6 +190,20 @@ class BaseAlimentsContratTest {
         assertNull(aliment.glucides)
         assertEquals(10.5, aliment.proteines)
         assertEquals(13.9, aliment.lipides)
+    }
+
+    @Test
+    fun `ajouter 150 g de banane Ciqual donne les kcal et macros attendues pour 150 g`() {
+        val banane = trouver("ciqual:13005")!!
+        val entree = creerEntree(LocalDate.of(2026, 12, 27), Creneau.COLLATION, banane, 150.0)
+
+        val apport = apport(entree)
+
+        assertEquals(131.4, apport.kcal!!, 1e-9)
+        assertEquals(1.59, apport.proteines!!, 1e-9)
+        assertEquals(29.55, apport.glucides!!, 1e-9)
+        assertNull(apport.lipides)
+        assertNull(entree.lipidesPour100g)
     }
 
     @Test

@@ -7,6 +7,9 @@ import fr.rjayez.supersmashcalorie.app.feature.recipes.RecipesViewModel
 import fr.rjayez.supersmashcalorie.app.feature.savedmeals.SavedMealsViewModel
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.DepotAliments
+import fr.rjayez.supersmashcalorie.domain.DepotJournal
+import fr.rjayez.supersmashcalorie.domain.Entree
+import java.time.LocalDate
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.koin.dsl.koinApplication
@@ -18,7 +21,12 @@ class AppModulesTest {
         val koin = koinApplication {
             allowOverride(true)
             modules(appModules)
-            modules(module { single<DepotAliments> { FakeDepotAliments() } })
+            modules(
+                module {
+                    single<DepotAliments> { FakeDepotAliments() }
+                    single<DepotJournal> { FakeDepotJournal() }
+                },
+            )
         }.koin
 
         assertNotNull(koin.get<DayViewModel>())
@@ -32,5 +40,15 @@ class AppModulesTest {
         override fun trouverParId(id: String): Aliment? = null
 
         override fun rechercher(requete: String): List<Aliment> = emptyList()
+    }
+
+    private class FakeDepotJournal : DepotJournal {
+        override fun entreesDuJour(jour: LocalDate): List<Entree> = emptyList()
+
+        override fun enregistrerEntree(entree: Entree): Long = 1L
+
+        override fun modifierEntree(entree: Entree) = Unit
+
+        override fun supprimerEntree(id: Long) = Unit
     }
 }

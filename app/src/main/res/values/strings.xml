@@ -18,4 +18,26 @@
     <string name="source_ciqual">Ciqual</string>
     <string name="source_open_food_facts">Open Food Facts</string>
     <string name="kcal_per_100g">%1$s kcal pour 100 g</string>
+    <string name="creneau_petit_dejeuner">Petit-déjeuner</string>
+    <string name="creneau_dejeuner">Déjeuner</string>
+    <string name="creneau_diner">Dîner</string>
+    <string name="creneau_collation">Collation</string>
+    <string name="slot_label">Créneau</string>
+    <string name="quantity_label">Quantité (g)</string>
+    <string name="quantity_error_empty">Saisis une quantité en grammes.</string>
+    <string name="quantity_error_not_number">La quantité doit être un nombre.</string>
+    <string name="quantity_error_not_positive">La quantité doit être supérieure à 0.</string>
+    <string name="add_action">Ajouter</string>
+    <string name="cancel_action">Annuler</string>
+    <string name="edit_action">Modifier</string>
+    <string name="delete_action">Supprimer</string>
+    <string name="confirm_action">Valider</string>
+    <string name="edit_quantity_title">Modifier la quantité</string>
+    <string name="entry_quantity">%1$s g</string>
+    <string name="entry_kcal">%1$s kcal</string>
+    <string name="entry_proteins">Protéines %1$s g</string>
+    <string name="entry_carbs">Glucides %1$s g</string>
+    <string name="entry_fat">Lipides %1$s g</string>
+    <string name="slot_total">Total : %1$s kcal · Protéines %2$s g · Glucides %3$s g · Lipides %4$s g</string>
+    <string name="slot_empty">Aucune entrée</string>
 </resources>

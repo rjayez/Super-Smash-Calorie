@@ -11,6 +11,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +25,7 @@ import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.feature.add.AddScreen
 import fr.rjayez.supersmashcalorie.app.feature.add.AddViewModel
 import fr.rjayez.supersmashcalorie.app.feature.day.DayScreen
+import fr.rjayez.supersmashcalorie.app.feature.day.DayViewModel
 import fr.rjayez.supersmashcalorie.app.feature.profile.ProfileWeightScreen
 import fr.rjayez.supersmashcalorie.app.feature.recipes.RecipesScreen
 import fr.rjayez.supersmashcalorie.app.feature.savedmeals.SavedMealsScreen
@@ -40,8 +42,12 @@ enum class AppDestination(
 }
 
 @Composable
-fun SmashApp(addViewModel: AddViewModel) {
+fun SmashApp(addViewModel: AddViewModel, dayViewModel: DayViewModel) {
     var destination by rememberSaveable { mutableStateOf(AppDestination.DAY) }
+
+    LaunchedEffect(destination) {
+        if (destination == AppDestination.DAY) dayViewModel.refresh()
+    }
 
     Scaffold(
         bottomBar = {
@@ -71,10 +77,28 @@ fun SmashApp(addViewModel: AddViewModel) {
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
             when (destination) {
-                AppDestination.DAY -> DayScreen()
+                AppDestination.DAY -> {
+                    val state by dayViewModel.state.collectAsState()
+                    DayScreen(
+                        state = state,
+                        onEditClick = dayViewModel::onEditClick,
+                        onEditQuantityChange = dayViewModel::onEditQuantityChange,
+                        onEditConfirm = dayViewModel::onEditConfirm,
+                        onEditCancel = dayViewModel::onEditCancel,
+                        onDeleteClick = dayViewModel::onDeleteClick,
+                    )
+                }
                 AppDestination.ADD -> {
                     val state by addViewModel.state.collectAsState()
-                    AddScreen(state = state, onQueryChange = addViewModel::onQueryChange)
+                    AddScreen(
+                        state = state,
+                        onQueryChange = addViewModel::onQueryChange,
+                        onAlimentClick = addViewModel::onAlimentClick,
+                        onCreneauChange = addViewModel::onCreneauChange,
+                        onQuantityChange = addViewModel::onQuantityChange,
+                        onConfirmAdd = addViewModel::onConfirmAdd,
+                        onCancelAdd = addViewModel::onCancelAdd,
+                    )
                 }
                 AppDestination.SAVED_MEALS -> SavedMealsScreen()
                 AppDestination.RECIPES -> RecipesScreen()

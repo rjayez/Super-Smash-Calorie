@@ -45,6 +45,11 @@ class AddScreenInstrumentedTest {
             AddScreen(
                 state = AddUiState(query = "yaourt", results = listOf(yaourt, tartiner, autreProduit)),
                 onQueryChange = {},
+                onAlimentClick = {},
+                onCreneauChange = {},
+                onQuantityChange = {},
+                onConfirmAdd = {},
+                onCancelAdd = {},
             )
         }
 
@@ -67,6 +72,11 @@ class AddScreenInstrumentedTest {
             AddScreen(
                 state = AddUiState(),
                 onQueryChange = { derniereRequete = it },
+                onAlimentClick = {},
+                onCreneauChange = {},
+                onQuantityChange = {},
+                onConfirmAdd = {},
+                onCancelAdd = {},
             )
         }
 
@@ -79,7 +89,15 @@ class AddScreenInstrumentedTest {
     @Test
     fun une_liste_vide_n_affiche_aucun_résultat() {
         composeRule.setContent {
-            AddScreen(state = AddUiState(), onQueryChange = {})
+            AddScreen(
+                state = AddUiState(),
+                onQueryChange = {},
+                onAlimentClick = {},
+                onCreneauChange = {},
+                onQuantityChange = {},
+                onConfirmAdd = {},
+                onCancelAdd = {},
+            )
         }
 
         composeRule.onNode(hasSetTextAction()).assertIsDisplayed()
