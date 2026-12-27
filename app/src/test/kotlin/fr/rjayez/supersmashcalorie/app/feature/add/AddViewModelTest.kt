@@ -89,6 +89,26 @@ class AddViewModelTest {
         assertEquals(listOf(banane), viewModel.state.value.results)
     }
 
+    @Test
+    fun `une recherche annulée n'écrit pas ses résultats`() = runTest(dispatcher) {
+        val banane = yaourt.copy(id = "ciqual:13005", nom = "Banane", nomNormalise = "banane")
+        lateinit var viewModel: AddViewModel
+        val repository = object : DepotAliments {
+            override fun trouverParId(id: String): Aliment? = null
+
+            override fun rechercher(requete: String): List<Aliment> {
+                if (requete == "yaourt") viewModel.onQueryChange("banane")
+                return if (requete == "yaourt") listOf(yaourt) else listOf(banane)
+            }
+        }
+        viewModel = AddViewModel(repository, dispatcher)
+
+        viewModel.onQueryChange("yaourt")
+        advanceUntilIdle()
+
+        assertEquals(listOf(banane), viewModel.state.value.results)
+    }
+
     private class FakeAlimentRepository(
         private val resultsByQuery: Map<String, List<Aliment>>,
     ) : DepotAliments {
