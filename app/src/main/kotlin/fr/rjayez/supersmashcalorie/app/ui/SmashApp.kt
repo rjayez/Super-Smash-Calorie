@@ -1,9 +1,11 @@
 package fr.rjayez.supersmashcalorie.app.ui
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -15,7 +17,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.feature.add.AddScreen
 import fr.rjayez.supersmashcalorie.app.feature.add.AddViewModel
@@ -24,12 +28,15 @@ import fr.rjayez.supersmashcalorie.app.feature.profile.ProfileWeightScreen
 import fr.rjayez.supersmashcalorie.app.feature.recipes.RecipesScreen
 import fr.rjayez.supersmashcalorie.app.feature.savedmeals.SavedMealsScreen
 
-enum class AppDestination(@StringRes val labelRes: Int) {
-    DAY(R.string.screen_day),
-    ADD(R.string.screen_add),
-    SAVED_MEALS(R.string.screen_saved_meals),
-    RECIPES(R.string.screen_recipes),
-    PROFILE_WEIGHT(R.string.screen_profile_weight),
+enum class AppDestination(
+    @StringRes val labelRes: Int,
+    @DrawableRes val iconRes: Int,
+) {
+    DAY(R.string.tab_day, R.drawable.ic_tab_day),
+    ADD(R.string.tab_add, R.drawable.ic_tab_add),
+    SAVED_MEALS(R.string.tab_saved_meals, R.drawable.ic_tab_saved_meals),
+    RECIPES(R.string.tab_recipes, R.drawable.ic_tab_recipes),
+    PROFILE_WEIGHT(R.string.tab_profile_weight, R.drawable.ic_tab_profile),
 }
 
 @Composable
@@ -43,8 +50,20 @@ fun SmashApp(addViewModel: AddViewModel) {
                     NavigationBarItem(
                         selected = destination == item,
                         onClick = { destination = item },
-                        icon = { Text(stringResource(item.labelRes).take(1)) },
-                        label = { Text(stringResource(item.labelRes)) },
+                        icon = {
+                            Icon(
+                                painter = painterResource(item.iconRes),
+                                contentDescription = null,
+                            )
+                        },
+                        label = {
+                            Text(
+                                text = stringResource(item.labelRes),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
                     )
                 }
             }

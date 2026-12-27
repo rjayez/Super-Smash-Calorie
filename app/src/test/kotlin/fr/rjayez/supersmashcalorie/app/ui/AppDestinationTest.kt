@@ -8,5 +8,6 @@ class AppDestinationTest {
     fun `les cinq écrans sont déclarés avec des libellés distincts`() {
         assertEquals(5, AppDestination.entries.size)
         assertEquals(5, AppDestination.entries.map { it.labelRes }.distinct().size)
+        assertEquals(5, AppDestination.entries.map { it.iconRes }.distinct().size)
     }
 }
