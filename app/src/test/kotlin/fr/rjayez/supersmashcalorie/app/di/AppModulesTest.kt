@@ -11,7 +11,7 @@ import org.koin.dsl.koinApplication
 
 class AppModulesTest {
     @Test
-    fun `les cinq modules Koin de l'application se chargent`() {
+    fun `les cinq ViewModels historiques se chargent depuis les modules Koin`() {
         val koin = koinApplication { modules(appModules) }.koin
 
         assertNotNull(koin.get<DayViewModel>())

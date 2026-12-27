@@ -6,4 +6,7 @@
     <string name="screen_saved_meals">Repas sauvegardés</string>
     <string name="screen_recipes">Recettes</string>
     <string name="screen_profile_weight">Profil et poids</string>
+    <string name="preparation_en_cours">Préparation de la base d\'aliments…</string>
+    <string name="preparation_echec">La préparation a échoué. Relance l\'application.</string>
+    <string name="mention_ciqual">Anses. 2025. Ciqual French food composition table</string>
 </resources>

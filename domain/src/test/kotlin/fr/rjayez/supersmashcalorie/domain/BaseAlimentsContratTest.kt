@@ -1,0 +1,224 @@
+package fr.rjayez.supersmashcalorie.domain
+
+import java.io.File
+import java.sql.Connection
+import java.sql.DriverManager
+import java.sql.ResultSet
+import java.util.zip.GZIPInputStream
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.BeforeClass
+import org.junit.Test
+
+class BaseAlimentsContratTest {
+    private lateinit var connexion: Connection
+
+    companion object {
+        private lateinit var base: File
+
+        @JvmStatic
+        @BeforeClass
+        fun extraireBase() {
+            val archive = File("../app/src/main/assets/aliments.db.gz")
+            assertTrue("Base absente : lancer tools/build_food_db.py", archive.exists())
+            base = File.createTempFile("aliments", ".db")
+            base.deleteOnExit()
+            GZIPInputStream(archive.inputStream()).use { entree ->
+                base.outputStream().use { sortie -> entree.copyTo(sortie) }
+            }
+        }
+    }
+
+    @Before
+    fun ouvrirBase() {
+        connexion = DriverManager.getConnection("jdbc:sqlite:${base.absolutePath}")
+    }
+
+    @After
+    fun fermerBase() {
+        connexion.close()
+    }
+
+    private fun trouver(id: String): Aliment? {
+        val requete = """
+            SELECT id, source, nom, nom_normalise, marque, code_barres, categorie,
+                   kcal, proteines, glucides, lipides
+            FROM aliment
+            WHERE id = ?
+        """.trimIndent()
+        connexion.prepareStatement(requete).use { instruction ->
+            instruction.setString(1, id)
+            instruction.executeQuery().use { curseur ->
+                if (!curseur.next()) return null
+                return Aliment(
+                    id = curseur.getString("id"),
+                    source = Source.valueOf(curseur.getString("source")),
+                    nom = curseur.getString("nom"),
+                    nomNormalise = curseur.getString("nom_normalise"),
+                    marque = curseur.getString("marque"),
+                    codeBarres = curseur.getString("code_barres"),
+                    categorie = curseur.getString("categorie"),
+                    kcal = curseur.valeur("kcal"),
+                    proteines = curseur.valeur("proteines"),
+                    glucides = curseur.valeur("glucides"),
+                    lipides = curseur.valeur("lipides"),
+                )
+            }
+        }
+    }
+
+    private fun ResultSet.valeur(colonne: String): Double? =
+        getDouble(colonne).takeUnless { wasNull() }
+
+    private fun compter(requete: String): Int =
+        connexion.createStatement().use { instruction ->
+            instruction.executeQuery(requete).use { curseur ->
+                curseur.next()
+                curseur.getInt(1)
+            }
+        }
+
+    @Test
+    fun `les cinq aliments Ciqual connus ont les valeurs de la table`() {
+        val attendus = listOf(
+            Aliment(
+                id = "ciqual:22010",
+                source = Source.CIQUAL,
+                nom = "Oeuf dur",
+                nomNormalise = "oeuf dur",
+                marque = null,
+                codeBarres = null,
+                categorie = "oeufs",
+                kcal = 134.0,
+                proteines = 13.5,
+                glucides = 0.52,
+                lipides = 8.62,
+            ),
+            Aliment(
+                id = "ciqual:9104",
+                source = Source.CIQUAL,
+                nom = "Riz blanc, cuit, sans sel ajouté",
+                nomNormalise = "riz blanc, cuit, sans sel ajoute",
+                marque = null,
+                codeBarres = null,
+                categorie = "pâtes, riz et céréales",
+                kcal = 155.0,
+                proteines = 3.15,
+                glucides = 33.2,
+                lipides = 0.7,
+            ),
+            Aliment(
+                id = "ciqual:36018",
+                source = Source.CIQUAL,
+                nom = "Poulet, filet sans peau grillé/poêlé",
+                nomNormalise = "poulet, filet sans peau grille/poele",
+                marque = null,
+                codeBarres = null,
+                categorie = "viandes cuites",
+                kcal = 141.0,
+                proteines = 30.1,
+                glucides = 0.0,
+                lipides = 2.0,
+            ),
+            Aliment(
+                id = "ciqual:9811",
+                source = Source.CIQUAL,
+                nom = "Pâtes sèches, standard, cuites, sans sel ajouté",
+                nomNormalise = "pates seches, standard, cuites, sans sel ajoute",
+                marque = null,
+                codeBarres = null,
+                categorie = "pâtes, riz et céréales",
+                kcal = 167.0,
+                proteines = 6.1,
+                glucides = 31.4,
+                lipides = 1.1,
+            ),
+            Aliment(
+                id = "ciqual:13005",
+                source = Source.CIQUAL,
+                nom = "Banane, chair sans peau, crue",
+                nomNormalise = "banane, chair sans peau, crue",
+                marque = null,
+                codeBarres = null,
+                categorie = "fruits",
+                kcal = 87.6,
+                proteines = 1.06,
+                glucides = 19.7,
+                lipides = null,
+            ),
+        )
+
+        attendus.forEach { attendu ->
+            assertEquals(attendu, trouver(attendu.id))
+        }
+    }
+
+    @Test
+    fun `une valeur absente de Ciqual est inconnue et jamais zéro`() {
+        val aliment = trouver("ciqual:25035")
+
+        assertNotNull(aliment)
+        assertEquals("Sauté d'agneau au curry, préemballé", aliment!!.nom)
+        assertNull(aliment.kcal)
+        assertNull(aliment.glucides)
+        assertEquals(10.5, aliment.proteines)
+        assertEquals(13.9, aliment.lipides)
+    }
+
+    @Test
+    fun `la table contient les 3484 aliments Ciqual`() {
+        assertEquals(3484, compter("SELECT COUNT(*) FROM aliment WHERE source = 'CIQUAL'"))
+    }
+
+    @Test
+    fun `chaque aliment porte sa source et les produits ont marque et code-barres`() {
+        val sources = mutableSetOf<String>()
+        connexion.createStatement().use { instruction ->
+            instruction.executeQuery("SELECT DISTINCT source FROM aliment").use { curseur ->
+                while (curseur.next()) sources += curseur.getString(1)
+            }
+        }
+        assertEquals(setOf("CIQUAL", "OPEN_FOOD_FACTS"), sources)
+        assertTrue(compter("SELECT COUNT(*) FROM aliment WHERE source = 'OPEN_FOOD_FACTS'") > 0)
+
+        val produit = connexion.createStatement().use { instruction ->
+            instruction.executeQuery(
+                """
+                SELECT id, nom, nom_normalise, marque, code_barres, kcal, proteines, glucides, lipides
+                FROM aliment
+                WHERE source = 'OPEN_FOOD_FACTS' AND marque <> '' AND code_barres IS NOT NULL
+                LIMIT 1
+                """.trimIndent(),
+            ).use { curseur ->
+                assertTrue(curseur.next())
+                Aliment(
+                    id = curseur.getString("id"),
+                    source = Source.OPEN_FOOD_FACTS,
+                    nom = curseur.getString("nom"),
+                    nomNormalise = curseur.getString("nom_normalise"),
+                    marque = curseur.getString("marque"),
+                    codeBarres = curseur.getString("code_barres"),
+                    categorie = null,
+                    kcal = curseur.valeur("kcal"),
+                    proteines = curseur.valeur("proteines"),
+                    glucides = curseur.valeur("glucides"),
+                    lipides = curseur.valeur("lipides"),
+                )
+            }
+        }
+
+        assertTrue(produit.id.startsWith("off:"))
+        assertTrue(produit.nom.isNotBlank())
+        assertTrue(produit.nomNormalise.isNotBlank())
+        assertNotNull(produit.marque)
+        assertNotNull(produit.codeBarres)
+        assertNotNull(produit.kcal)
+        assertNotNull(produit.proteines)
+        assertNotNull(produit.glucides)
+        assertNotNull(produit.lipides)
+    }
+}

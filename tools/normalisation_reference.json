@@ -1,0 +1,12 @@
+[
+  {"entree": "Yaourt nature", "normalise": "yaourt nature"},
+  {"entree": "Œuf dur", "normalise": "oeuf dur"},
+  {"entree": "Cœur de bœuf", "normalise": "coeur de boeuf"},
+  {"entree": "Épinards à la crème", "normalise": "epinards a la creme"},
+  {"entree": "Crème brûlée", "normalise": "creme brulee"},
+  {"entree": "  Riz   blanc, cuit  ", "normalise": "riz blanc, cuit"},
+  {"entree": "Bœuf bourguignon", "normalise": "boeuf bourguignon"},
+  {"entree": "Pâte à tartiner noisettes", "normalise": "pate a tartiner noisettes"},
+  {"entree": "Tomate cœur de bœuf", "normalise": "tomate coeur de boeuf"},
+  {"entree": "Ananas frais", "normalise": "ananas frais"}
+]
