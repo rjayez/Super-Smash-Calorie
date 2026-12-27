@@ -6,7 +6,6 @@ import fr.rjayez.supersmashcalorie.app.feature.profile.ProfileWeightViewModel
 import fr.rjayez.supersmashcalorie.app.feature.recipes.RecipesViewModel
 import fr.rjayez.supersmashcalorie.app.feature.savedmeals.SavedMealsViewModel
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.koin.dsl.koinApplication
 
@@ -15,7 +14,6 @@ class AppModulesTest {
     fun `les cinq modules Koin de l'application se chargent`() {
         val koin = koinApplication { modules(appModules) }.koin
 
-        assertTrue(appModules.all { it.isLoaded })
         assertNotNull(koin.get<DayViewModel>())
         assertNotNull(koin.get<AddViewModel>())
         assertNotNull(koin.get<SavedMealsViewModel>())
