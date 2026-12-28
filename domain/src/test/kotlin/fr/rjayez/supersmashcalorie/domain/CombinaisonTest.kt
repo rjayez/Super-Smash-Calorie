@@ -1,6 +1,9 @@
 package fr.rjayez.supersmashcalorie.domain
 
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CombinaisonTest {
@@ -66,10 +69,85 @@ class CombinaisonTest {
     }
 
     @Test
+    fun `ajouter une combinaison crée une entrée par ligne dans le créneau du jour`() {
+        val jour = LocalDate.of(2026, 12, 28)
+        val combinaison = Combinaison(nom = "Petit-déjeuner", lignes = listOf(pain, beurre, cafe))
+        val aliments = mapOf(
+            pain.alimentId to aliment(pain.alimentId, kcal = 280.0, lipides = 1.5),
+            beurre.alimentId to aliment(beurre.alimentId, kcal = 750.0, lipides = 83.0),
+            cafe.alimentId to aliment(cafe.alimentId, kcal = 2.0, lipides = null),
+        )
+
+        val resultat = creerEntreesCombinaison(jour, Creneau.DEJEUNER, combinaison) { aliments[it] }
+
+        val entrees = (resultat as ResultatAjoutCombinaison.Valide).entrees
+        assertEquals(listOf(pain.alimentId, beurre.alimentId, cafe.alimentId), entrees.map { it.alimentId })
+        assertTrue(entrees.all { it.jour == jour && it.creneau == Creneau.DEJEUNER })
+        assertEquals(listOf(60.0, 10.0, 200.0), entrees.map { it.quantiteG })
+        assertEquals(168.0, apport(entrees[0]).kcal!!, 1e-9)
+        assertEquals(75.0, apport(entrees[1]).kcal!!, 1e-9)
+        assertEquals(4.0, apport(entrees[2]).kcal!!, 1e-9)
+        assertNull(apport(entrees[2]).lipides)
+    }
+
+    @Test
+    fun `une valeur inconnue d'une ligne reste inconnue et n'est pas comptée dans le total`() {
+        val jour = LocalDate.of(2026, 12, 28)
+        val combinaison = Combinaison(nom = "Collation", lignes = listOf(pain, cafe))
+        val aliments = mapOf(
+            pain.alimentId to aliment(pain.alimentId, kcal = 280.0, lipides = 1.5),
+            cafe.alimentId to aliment(cafe.alimentId, kcal = null, lipides = 0.0),
+        )
+
+        val resultat = creerEntreesCombinaison(jour, Creneau.COLLATION, combinaison) { aliments[it] }
+
+        val entrees = (resultat as ResultatAjoutCombinaison.Valide).entrees
+        assertNull(apport(entrees[1]).kcal)
+        assertEquals(168.0, totalApport(entrees).kcal!!, 1e-9)
+        assertEquals(0.9, totalApport(entrees).lipides!!, 1e-9)
+    }
+
+    @Test
+    fun `ajouter une combinaison dont un aliment est introuvable donne l'erreur typée`() {
+        val combinaison = Combinaison(nom = "Petit-déjeuner", lignes = listOf(pain, beurre))
+
+        val resultat = creerEntreesCombinaison(LocalDate.of(2026, 12, 28), Creneau.DINER, combinaison) { id ->
+            if (id == pain.alimentId) aliment(id, kcal = 280.0, lipides = 1.5) else null
+        }
+
+        assertEquals(ResultatAjoutCombinaison.Invalide(ErreurAjoutCombinaison.ALIMENT_INTROUVABLE), resultat)
+    }
+
+    @Test
+    fun `ajouter une combinaison sans ligne ne crée aucune entrée`() {
+        val resultat = creerEntreesCombinaison(
+            LocalDate.of(2026, 12, 28),
+            Creneau.DINER,
+            Combinaison(nom = "Vide", lignes = emptyList()),
+        ) { null }
+
+        assertEquals(ResultatAjoutCombinaison.Valide(emptyList()), resultat)
+    }
+
+    @Test
     fun `un nom vide est signalé avant l'absence de ligne`() {
         assertEquals(
             ResultatCombinaison.Invalide(ErreurCombinaison.NOM_VIDE),
             validerCombinaison(Combinaison(nom = "", lignes = emptyList())),
         )
     }
+
+    private fun aliment(id: String, kcal: Double?, lipides: Double?): Aliment = Aliment(
+        id = id,
+        source = Source.CIQUAL,
+        nom = "Aliment $id",
+        nomNormalise = "aliment $id",
+        marque = null,
+        codeBarres = null,
+        categorie = null,
+        kcal = kcal,
+        proteines = 1.0,
+        glucides = 10.0,
+        lipides = lipides,
+    )
 }

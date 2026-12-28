@@ -137,6 +137,9 @@ class RoomJournalRepositoryTest {
             return id
         }
 
+        override fun insererToutes(entites: List<EntreeEntity>): List<Long> =
+            entites.map { inserer(it) }
+
         override fun modifier(entite: EntreeEntity) {
             val index = entites.indexOfFirst { it.id == entite.id }
             entites[index] = entite

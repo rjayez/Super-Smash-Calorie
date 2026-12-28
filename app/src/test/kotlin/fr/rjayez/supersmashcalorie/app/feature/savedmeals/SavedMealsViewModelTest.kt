@@ -2,14 +2,18 @@ package fr.rjayez.supersmashcalorie.app.feature.savedmeals
 
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Combinaison
+import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.DepotAliments
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
 import fr.rjayez.supersmashcalorie.domain.Entree
+import fr.rjayez.supersmashcalorie.domain.ErreurAjoutCombinaison
 import fr.rjayez.supersmashcalorie.domain.ErreurCombinaison
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
 import fr.rjayez.supersmashcalorie.domain.LigneCombinaison
 import fr.rjayez.supersmashcalorie.domain.Source
+import fr.rjayez.supersmashcalorie.domain.apport
 import java.time.LocalDate
+import java.time.LocalDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -479,6 +483,174 @@ class SavedMealsViewModelTest {
         assertTrue(journal.enregistrees.isEmpty())
     }
 
+    @Test
+    fun `ajouter une combinaison de trois aliments au déjeuner crée trois entrées dans ce créneau`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val combinaison = Combinaison(
+            id = 3,
+            nom = "Petit-déjeuner",
+            lignes = listOf(
+                LigneCombinaison(pain.id, pain.nom, 60.0),
+                LigneCombinaison(beurre.id, beurre.nom, 10.0),
+                LigneCombinaison(cafe.id, cafe.nom, 200.0),
+            ),
+        )
+        journal.combinaisons += combinaison
+        val aliments = FakeAlimentRepository(
+            mapOf("pain" to listOf(pain)),
+            mapOf(pain.id to pain, beurre.id to beurre, cafe.id to cafe),
+        )
+        val clock = { LocalDateTime.of(2026, 12, 28, 12, 0) }
+        val viewModel = SavedMealsViewModel(journal, aliments, dispatcher, clock)
+        advanceUntilIdle()
+
+        viewModel.onAjouterClick(combinaison)
+        assertEquals(combinaison, viewModel.state.value.ajout!!.combinaison)
+        viewModel.onAjoutCreneauChange(Creneau.DEJEUNER)
+        viewModel.onAjoutConfirm()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.ajout)
+        assertEquals(3, journal.entrees.size)
+        assertEquals(listOf(pain.id, beurre.id, cafe.id), journal.entrees.map { it.alimentId })
+        assertTrue(journal.entrees.all { it.jour == LocalDate.of(2026, 12, 28) && it.creneau == Creneau.DEJEUNER })
+        assertEquals(listOf(60.0, 10.0, 200.0), journal.entrees.map { it.quantiteG })
+        assertEquals(168.0, apport(journal.entrees[0]).kcal!!, 1e-9)
+        assertEquals(75.0, apport(journal.entrees[1]).kcal!!, 1e-9)
+        assertEquals(4.0, apport(journal.entrees[2]).kcal!!, 1e-9)
+        assertEquals(247.0, journal.entrees.sumOf { apport(it).kcal!! }, 1e-9)
+        assertNull(journal.entrees[2].glucidesPour100g)
+    }
+
+    @Test
+    fun `supprimer une combinaison ne retire pas les entrées déjà ajoutées au jour`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val combinaison = Combinaison(
+            id = 3,
+            nom = "Petit-déjeuner",
+            lignes = listOf(
+                LigneCombinaison(pain.id, pain.nom, 60.0),
+                LigneCombinaison(beurre.id, beurre.nom, 10.0),
+            ),
+        )
+        journal.combinaisons += combinaison
+        val viewModel = SavedMealsViewModel(
+            journal,
+            FakeAlimentRepository(emptyMap(), mapOf(pain.id to pain, beurre.id to beurre)),
+            dispatcher,
+        )
+        advanceUntilIdle()
+        viewModel.onAjouterClick(combinaison)
+        viewModel.onAjoutCreneauChange(Creneau.DEJEUNER)
+        viewModel.onAjoutConfirm()
+        advanceUntilIdle()
+        assertEquals(2, journal.entrees.size)
+
+        viewModel.onDeleteClick(combinaison)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.combinaisons.isEmpty())
+        assertEquals(2, journal.entrees.size)
+        assertEquals(listOf(pain.id, beurre.id), journal.entrees.map { it.alimentId })
+    }
+
+    @Test
+    fun `le jour de l'ajout rapide est lu au moment de la validation`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val combinaison = Combinaison(
+            id = 3,
+            nom = "Petit-déjeuner",
+            lignes = listOf(LigneCombinaison(pain.id, pain.nom, 60.0)),
+        )
+        var now = LocalDateTime.of(2026, 12, 28, 23, 59)
+        val viewModel = SavedMealsViewModel(
+            journal,
+            FakeAlimentRepository(emptyMap(), mapOf(pain.id to pain)),
+            dispatcher,
+        ) { now }
+        advanceUntilIdle()
+        viewModel.onAjouterClick(combinaison)
+        viewModel.onAjoutCreneauChange(Creneau.COLLATION)
+        now = LocalDateTime.of(2026, 12, 29, 0, 1)
+
+        viewModel.onAjoutConfirm()
+        advanceUntilIdle()
+
+        assertEquals(LocalDate.of(2026, 12, 29), journal.entrees.single().jour)
+        assertEquals(Creneau.COLLATION, journal.entrees.single().creneau)
+    }
+
+    @Test
+    fun `ajouter une combinaison dont un aliment est introuvable affiche l'erreur sans rien ajouter`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val combinaison = Combinaison(
+            id = 3,
+            nom = "Petit-déjeuner",
+            lignes = listOf(LigneCombinaison(pain.id, pain.nom, 60.0), LigneCombinaison("absent", "Absent", 10.0)),
+        )
+        val viewModel = SavedMealsViewModel(
+            journal,
+            FakeAlimentRepository(emptyMap(), mapOf(pain.id to pain)),
+            dispatcher,
+        )
+        advanceUntilIdle()
+        viewModel.onAjouterClick(combinaison)
+        viewModel.onAjoutCreneauChange(Creneau.DINER)
+
+        viewModel.onAjoutConfirm()
+        advanceUntilIdle()
+
+        val ajout = viewModel.state.value.ajout!!
+        assertEquals(ErreurAjoutCombinaison.ALIMENT_INTROUVABLE, ajout.erreur)
+        assertTrue(journal.entrees.isEmpty())
+
+        viewModel.onAjoutCreneauChange(Creneau.DEJEUNER)
+
+        assertNull(viewModel.state.value.ajout!!.erreur)
+    }
+
+    @Test
+    fun `valider l'ajout sans créneau ne fait rien et annuler ferme le dialogue`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val combinaison = Combinaison(
+            id = 3,
+            nom = "Petit-déjeuner",
+            lignes = listOf(LigneCombinaison(pain.id, pain.nom, 60.0)),
+        )
+        val viewModel = SavedMealsViewModel(
+            journal,
+            FakeAlimentRepository(emptyMap(), mapOf(pain.id to pain)),
+            dispatcher,
+        )
+        advanceUntilIdle()
+        viewModel.onAjouterClick(combinaison)
+
+        viewModel.onAjoutConfirm()
+        advanceUntilIdle()
+        assertNotNull(viewModel.state.value.ajout)
+        assertTrue(journal.entrees.isEmpty())
+
+        viewModel.onAjoutCancel()
+        advanceUntilIdle()
+        assertNull(viewModel.state.value.ajout)
+        assertTrue(journal.entrees.isEmpty())
+    }
+
+    @Test
+    fun `les actions d'ajout sans dialogue ouvert ne font rien`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val viewModel = SavedMealsViewModel(journal, FakeAlimentRepository(emptyMap()), dispatcher)
+        advanceUntilIdle()
+
+        viewModel.onAjoutCreneauChange(Creneau.DINER)
+        viewModel.onAjoutConfirm()
+        viewModel.onAjoutCancel()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.ajout)
+        assertTrue(journal.entrees.isEmpty())
+    }
+
     private suspend fun TestScope.ajouterLigne(
         viewModel: SavedMealsViewModel,
         requete: String,
@@ -494,10 +666,11 @@ class SavedMealsViewModelTest {
 
     private class FakeAlimentRepository(
         private val resultsByQuery: Map<String, List<Aliment>>,
+        private val alimentsParId: Map<String, Aliment> = emptyMap(),
     ) : DepotAliments {
         val queries = mutableListOf<String>()
 
-        override fun trouverParId(id: String): Aliment? = null
+        override fun trouverParId(id: String): Aliment? = alimentsParId[id]
 
         override fun rechercher(requete: String): List<Aliment> {
             queries += requete
@@ -507,14 +680,24 @@ class SavedMealsViewModelTest {
 
     private class FakeJournalRepository : DepotJournal {
         val combinaisons = mutableListOf<Combinaison>()
+        val entrees = mutableListOf<Entree>()
         val enregistrees = mutableListOf<Combinaison>()
         val modifiees = mutableListOf<Combinaison>()
         val supprimees = mutableListOf<Long>()
         private var nextId = 1L
+        private var nextEntreeId = 1L
 
-        override fun entreesDuJour(jour: LocalDate): List<Entree> = emptyList()
+        override fun entreesDuJour(jour: LocalDate): List<Entree> = entrees.filter { it.jour == jour }
 
-        override fun enregistrerEntree(entree: Entree): Long = 0L
+        override fun enregistrerEntree(entree: Entree): Long {
+            val id = nextEntreeId++
+            entrees += entree.copy(id = id)
+            return id
+        }
+
+        override fun enregistrerEntrees(entrees: List<Entree>) {
+            entrees.forEach { enregistrerEntree(it) }
+        }
 
         override fun modifierEntree(entree: Entree) = Unit
 

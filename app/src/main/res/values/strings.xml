@@ -50,4 +50,5 @@
     <string name="combinaison_error_nom_vide">Saisis un nom.</string>
     <string name="combinaison_error_sans_ligne">Ajoute au moins une ligne avec une quantité valide.</string>
     <string name="combinaison_error_quantite_invalide">Chaque quantité doit être supérieure à 0.</string>
+    <string name="combinaison_error_aliment_introuvable">Un aliment de cette combinaison est introuvable dans la base.</string>
 </resources>

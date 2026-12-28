@@ -290,6 +290,10 @@ class AddViewModelTest {
             return id
         }
 
+        override fun enregistrerEntrees(entrees: List<Entree>) {
+            entrees.forEach { enregistrerEntree(it) }
+        }
+
         override fun modifierEntree(entree: Entree) {
             val index = enregistrees.indexOfFirst { it.id == entree.id }
             if (index >= 0) enregistrees[index] = entree

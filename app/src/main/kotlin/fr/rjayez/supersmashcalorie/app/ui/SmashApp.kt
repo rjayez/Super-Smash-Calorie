@@ -110,6 +110,10 @@ fun SmashApp(
                     SavedMealsScreen(
                         state = state,
                         onAddClick = savedMealsViewModel::onAddClick,
+                        onAjouterClick = savedMealsViewModel::onAjouterClick,
+                        onAjoutCreneauChange = savedMealsViewModel::onAjoutCreneauChange,
+                        onAjoutConfirm = savedMealsViewModel::onAjoutConfirm,
+                        onAjoutCancel = savedMealsViewModel::onAjoutCancel,
                         onEditClick = savedMealsViewModel::onEditClick,
                         onDeleteClick = savedMealsViewModel::onDeleteClick,
                         onEditorNomChange = savedMealsViewModel::onEditorNomChange,

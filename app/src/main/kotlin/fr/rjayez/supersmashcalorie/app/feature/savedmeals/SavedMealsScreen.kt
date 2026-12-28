@@ -9,32 +9,41 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.AlimentResultRow
 import fr.rjayez.supersmashcalorie.app.ui.QuantityField
 import fr.rjayez.supersmashcalorie.app.ui.formatGrammes
+import fr.rjayez.supersmashcalorie.app.ui.labelRes
 import fr.rjayez.supersmashcalorie.app.ui.messageRes
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Combinaison
+import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.LigneCombinaison
 
 @Composable
 fun SavedMealsScreen(
     state: SavedMealsUiState,
     onAddClick: () -> Unit,
+    onAjouterClick: (Combinaison) -> Unit,
+    onAjoutCreneauChange: (Creneau) -> Unit,
+    onAjoutConfirm: () -> Unit,
+    onAjoutCancel: () -> Unit,
     onEditClick: (Combinaison) -> Unit,
     onDeleteClick: (Combinaison) -> Unit,
     onEditorNomChange: (String) -> Unit,
@@ -67,10 +76,20 @@ fun SavedMealsScreen(
         state.combinaisons.forEach { combinaison ->
             CombinaisonRow(
                 combinaison = combinaison,
+                onAjouterClick = { onAjouterClick(combinaison) },
                 onEditClick = { onEditClick(combinaison) },
                 onDeleteClick = { onDeleteClick(combinaison) },
             )
         }
+    }
+    val ajout = state.ajout
+    if (ajout != null) {
+        AjoutCombinaisonDialog(
+            ajout = ajout,
+            onCreneauChange = onAjoutCreneauChange,
+            onConfirm = onAjoutConfirm,
+            onCancel = onAjoutCancel,
+        )
     }
     val editor = state.editor
     if (editor != null) {
@@ -92,6 +111,7 @@ fun SavedMealsScreen(
 @Composable
 private fun CombinaisonRow(
     combinaison: Combinaison,
+    onAjouterClick: () -> Unit,
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
 ) {
@@ -101,6 +121,9 @@ private fun CombinaisonRow(
             Text(text = formatLigne(ligne), style = MaterialTheme.typography.bodyMedium)
         }
         Row {
+            TextButton(onClick = onAjouterClick) {
+                Text(stringResource(R.string.add_action))
+            }
             TextButton(onClick = onEditClick) {
                 Text(stringResource(R.string.edit_action))
             }
@@ -110,6 +133,54 @@ private fun CombinaisonRow(
         }
         HorizontalDivider()
     }
+}
+
+@Composable
+private fun AjoutCombinaisonDialog(
+    ajout: AjoutCombinaisonUiState,
+    onCreneauChange: (Creneau) -> Unit,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(ajout.combinaison.nom) },
+        text = {
+            Column {
+                Text(stringResource(R.string.slot_label), style = MaterialTheme.typography.titleSmall)
+                Creneau.entries.forEach { creneau ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().selectable(
+                            selected = ajout.creneau == creneau,
+                            onClick = { onCreneauChange(creneau) },
+                            role = Role.RadioButton,
+                        ),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = ajout.creneau == creneau, onClick = null)
+                        Text(stringResource(creneau.labelRes()))
+                    }
+                }
+                ajout.erreur?.let { erreur ->
+                    Text(
+                        text = stringResource(erreur.messageRes()),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm, enabled = ajout.creneau != null) {
+                Text(stringResource(R.string.add_action))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onCancel) {
+                Text(stringResource(R.string.cancel_action))
+            }
+        },
+    )
 }
 
 @Composable

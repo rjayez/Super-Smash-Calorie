@@ -20,6 +20,9 @@ interface EntreeDao {
     @Insert
     fun inserer(entite: EntreeEntity): Long
 
+    @Insert
+    fun insererToutes(entites: List<EntreeEntity>): List<Long>
+
     @Update
     fun modifier(entite: EntreeEntity)
 

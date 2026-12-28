@@ -48,6 +48,8 @@ class AppModulesTest {
 
         override fun enregistrerEntree(entree: Entree): Long = 1L
 
+        override fun enregistrerEntrees(entrees: List<Entree>) = Unit
+
         override fun modifierEntree(entree: Entree) = Unit
 
         override fun supprimerEntree(id: Long) = Unit

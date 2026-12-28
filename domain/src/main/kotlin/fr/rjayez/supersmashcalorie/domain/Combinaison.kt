@@ -1,5 +1,7 @@
 package fr.rjayez.supersmashcalorie.domain
 
+import java.time.LocalDate
+
 /** Ligne d'une combinaison : un aliment et une quantité en grammes. */
 data class LigneCombinaison(
     val alimentId: String,
@@ -38,4 +40,34 @@ fun validerCombinaison(combinaison: Combinaison): ResultatCombinaison {
         return ResultatCombinaison.Invalide(ErreurCombinaison.QUANTITE_INVALIDE)
     }
     return ResultatCombinaison.Valide(combinaison.copy(nom = combinaison.nom.trim()))
+}
+
+/** Erreurs de l'ajout rapide d'une combinaison à un créneau. */
+enum class ErreurAjoutCombinaison {
+    ALIMENT_INTROUVABLE,
+}
+
+/** Résultat explicite de l'ajout rapide d'une combinaison. */
+sealed interface ResultatAjoutCombinaison {
+    data class Valide(val entrees: List<Entree>) : ResultatAjoutCombinaison
+    data class Invalide(val erreur: ErreurAjoutCombinaison) : ResultatAjoutCombinaison
+}
+
+/**
+ * Crée une entrée par ligne de la combinaison dans le créneau du jour, avec les mêmes
+ * règles que la saisie manuelle : valeurs figées de chaque aliment et calcul au prorata.
+ */
+fun creerEntreesCombinaison(
+    jour: LocalDate,
+    creneau: Creneau,
+    combinaison: Combinaison,
+    trouverAliment: (String) -> Aliment?,
+): ResultatAjoutCombinaison {
+    val entrees = mutableListOf<Entree>()
+    for (ligne in combinaison.lignes) {
+        val aliment = trouverAliment(ligne.alimentId)
+            ?: return ResultatAjoutCombinaison.Invalide(ErreurAjoutCombinaison.ALIMENT_INTROUVABLE)
+        entrees += creerEntree(jour, creneau, aliment, ligne.quantiteG)
+    }
+    return ResultatAjoutCombinaison.Valide(entrees)
 }

@@ -18,6 +18,10 @@ class RoomJournalRepository(
     override fun enregistrerEntree(entree: Entree): Long =
         entreeDao.inserer(entree.toEntity())
 
+    override fun enregistrerEntrees(entrees: List<Entree>) {
+        entreeDao.insererToutes(entrees.map { it.toEntity() })
+    }
+
     override fun modifierEntree(entree: Entree) = entreeDao.modifier(entree.toEntity())
 
     override fun supprimerEntree(id: Long) = entreeDao.supprimer(id)

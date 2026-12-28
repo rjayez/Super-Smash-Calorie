@@ -276,6 +276,10 @@ class DayViewModelTest {
             return entrees.size.toLong()
         }
 
+        override fun enregistrerEntrees(entrees: List<Entree>) {
+            this.entrees += entrees
+        }
+
         override fun modifierEntree(entree: Entree) {
             modifiees += entree
             val index = entrees.indexOfFirst { it.id == entree.id }

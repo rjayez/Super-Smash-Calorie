@@ -4,15 +4,21 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Combinaison
+import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.DepotAliments
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
+import fr.rjayez.supersmashcalorie.domain.ErreurAjoutCombinaison
 import fr.rjayez.supersmashcalorie.domain.ErreurCombinaison
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
 import fr.rjayez.supersmashcalorie.domain.LigneCombinaison
+import fr.rjayez.supersmashcalorie.domain.ResultatAjoutCombinaison
 import fr.rjayez.supersmashcalorie.domain.ResultatCombinaison
 import fr.rjayez.supersmashcalorie.domain.ResultatQuantite
+import fr.rjayez.supersmashcalorie.domain.creerEntreesCombinaison
+import fr.rjayez.supersmashcalorie.domain.journeeDe
 import fr.rjayez.supersmashcalorie.domain.validerCombinaison
 import fr.rjayez.supersmashcalorie.domain.validerQuantiteG
+import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -42,15 +48,23 @@ data class CombinaisonEditorUiState(
     val validationError: ErreurCombinaison? = null,
 )
 
+data class AjoutCombinaisonUiState(
+    val combinaison: Combinaison,
+    val creneau: Creneau? = null,
+    val erreur: ErreurAjoutCombinaison? = null,
+)
+
 data class SavedMealsUiState(
     val combinaisons: List<Combinaison> = emptyList(),
     val editor: CombinaisonEditorUiState? = null,
+    val ajout: AjoutCombinaisonUiState? = null,
 )
 
 class SavedMealsViewModel(
     private val journalRepository: DepotJournal,
     private val alimentRepository: DepotAliments,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val clock: () -> LocalDateTime = { LocalDateTime.now() },
 ) : ViewModel() {
     private val _state = MutableStateFlow(SavedMealsUiState())
     val state: StateFlow<SavedMealsUiState> = _state.asStateFlow()
@@ -78,6 +92,47 @@ class SavedMealsViewModel(
                 },
             ),
         )
+    }
+
+    fun onAjouterClick(combinaison: Combinaison) {
+        _state.value = _state.value.copy(ajout = AjoutCombinaisonUiState(combinaison = combinaison))
+    }
+
+    fun onAjoutCreneauChange(creneau: Creneau) {
+        val ajout = _state.value.ajout ?: return
+        _state.value = _state.value.copy(ajout = ajout.copy(creneau = creneau, erreur = null))
+    }
+
+    fun onAjoutConfirm() {
+        val ajout = _state.value.ajout ?: return
+        val creneau = ajout.creneau ?: return
+        viewModelScope.launch(dispatcher) {
+            val resultat = creerEntreesCombinaison(
+                jour = journeeDe(clock()),
+                creneau = creneau,
+                combinaison = ajout.combinaison,
+                trouverAliment = alimentRepository::trouverParId,
+            )
+            ensureActive()
+            when (resultat) {
+                is ResultatAjoutCombinaison.Invalide -> {
+                    if (_state.value.ajout == ajout) {
+                        _state.value = _state.value.copy(ajout = ajout.copy(erreur = resultat.erreur))
+                    }
+                }
+                is ResultatAjoutCombinaison.Valide -> {
+                    journalRepository.enregistrerEntrees(resultat.entrees)
+                    ensureActive()
+                    if (_state.value.ajout == ajout) {
+                        _state.value = _state.value.copy(ajout = null)
+                    }
+                }
+            }
+        }
+    }
+
+    fun onAjoutCancel() {
+        _state.value = _state.value.copy(ajout = null)
     }
 
     fun onDeleteClick(combinaison: Combinaison) {

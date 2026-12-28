@@ -6,6 +6,7 @@ import java.time.LocalDate
 interface DepotJournal {
     fun entreesDuJour(jour: LocalDate): List<Entree>
     fun enregistrerEntree(entree: Entree): Long
+    fun enregistrerEntrees(entrees: List<Entree>)
     fun modifierEntree(entree: Entree)
     fun supprimerEntree(id: Long)
     fun combinaisons(): List<Combinaison>
