@@ -1,5 +1,165 @@
 package fr.rjayez.supersmashcalorie.app.feature.savedmeals
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import fr.rjayez.supersmashcalorie.domain.Aliment
+import fr.rjayez.supersmashcalorie.domain.Combinaison
+import fr.rjayez.supersmashcalorie.domain.DepotAliments
+import fr.rjayez.supersmashcalorie.domain.DepotJournal
+import fr.rjayez.supersmashcalorie.domain.ErreurCombinaison
+import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
+import fr.rjayez.supersmashcalorie.domain.LigneCombinaison
+import fr.rjayez.supersmashcalorie.domain.ResultatCombinaison
+import fr.rjayez.supersmashcalorie.domain.ResultatQuantite
+import fr.rjayez.supersmashcalorie.domain.validerCombinaison
+import fr.rjayez.supersmashcalorie.domain.validerQuantiteG
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
-class SavedMealsViewModel : ViewModel()
+data class CombinaisonEditorUiState(
+    val id: Long? = null,
+    val nom: String = "",
+    val lignes: List<LigneCombinaison> = emptyList(),
+    val query: String = "",
+    val results: List<Aliment> = emptyList(),
+    val selectedAliment: Aliment? = null,
+    val quantityInput: String = "",
+    val quantityError: ErreurQuantite? = null,
+    val validationError: ErreurCombinaison? = null,
+)
+
+data class SavedMealsUiState(
+    val combinaisons: List<Combinaison> = emptyList(),
+    val editor: CombinaisonEditorUiState? = null,
+)
+
+class SavedMealsViewModel(
+    private val journalRepository: DepotJournal,
+    private val alimentRepository: DepotAliments,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+) : ViewModel() {
+    private val _state = MutableStateFlow(SavedMealsUiState())
+    val state: StateFlow<SavedMealsUiState> = _state.asStateFlow()
+    private var searchJob: Job? = null
+
+    init {
+        reload()
+    }
+
+    fun onAddClick() {
+        _state.value = _state.value.copy(editor = CombinaisonEditorUiState())
+    }
+
+    fun onEditClick(combinaison: Combinaison) {
+        _state.value = _state.value.copy(
+            editor = CombinaisonEditorUiState(
+                id = combinaison.id,
+                nom = combinaison.nom,
+                lignes = combinaison.lignes,
+            ),
+        )
+    }
+
+    fun onDeleteClick(combinaison: Combinaison) {
+        viewModelScope.launch(dispatcher) {
+            journalRepository.supprimerCombinaison(combinaison.id)
+            val combinaisons = journalRepository.combinaisons()
+            ensureActive()
+            _state.value = _state.value.copy(combinaisons = combinaisons)
+        }
+    }
+
+    fun onEditorNomChange(nom: String) {
+        updateEditor { it.copy(nom = nom, validationError = null) }
+    }
+
+    fun onEditorQueryChange(query: String) {
+        updateEditor { it.copy(query = query) }
+        searchJob?.cancel()
+        if (_state.value.editor == null) return
+        if (query.isBlank()) {
+            updateEditor { it.copy(results = emptyList()) }
+            return
+        }
+        searchJob = viewModelScope.launch(dispatcher) {
+            val results = alimentRepository.rechercher(query)
+            ensureActive()
+            updateEditor { if (it.query == query) it.copy(results = results) else it }
+        }
+    }
+
+    fun onEditorAlimentClick(aliment: Aliment) {
+        updateEditor {
+            it.copy(selectedAliment = aliment, quantityInput = "", quantityError = null)
+        }
+    }
+
+    fun onEditorQuantityChange(saisie: String) {
+        updateEditor { it.copy(quantityInput = saisie, quantityError = null) }
+    }
+
+    fun onEditorAddLigne() {
+        val editor = _state.value.editor ?: return
+        val aliment = editor.selectedAliment ?: return
+        when (val result = validerQuantiteG(editor.quantityInput)) {
+            is ResultatQuantite.Invalide -> updateEditor { it.copy(quantityError = result.erreur) }
+            is ResultatQuantite.Valide -> updateEditor {
+                it.copy(
+                    lignes = it.lignes + LigneCombinaison(aliment.id, aliment.nom, result.grammes),
+                    selectedAliment = null,
+                    quantityInput = "",
+                    quantityError = null,
+                    validationError = null,
+                )
+            }
+        }
+    }
+
+    fun onEditorRemoveLigne(index: Int) {
+        updateEditor { it.copy(lignes = it.lignes.filterIndexed { i, _ -> i != index }) }
+    }
+
+    fun onEditorConfirm() {
+        val editor = _state.value.editor ?: return
+        val combinaison = Combinaison(id = editor.id ?: 0, nom = editor.nom, lignes = editor.lignes)
+        when (val result = validerCombinaison(combinaison)) {
+            is ResultatCombinaison.Invalide -> updateEditor { it.copy(validationError = result.erreur) }
+            is ResultatCombinaison.Valide -> {
+                _state.value = _state.value.copy(editor = null)
+                viewModelScope.launch(dispatcher) {
+                    if (editor.id == null) {
+                        journalRepository.enregistrerCombinaison(result.combinaison)
+                    } else {
+                        journalRepository.modifierCombinaison(result.combinaison)
+                    }
+                    val combinaisons = journalRepository.combinaisons()
+                    ensureActive()
+                    _state.value = _state.value.copy(combinaisons = combinaisons)
+                }
+            }
+        }
+    }
+
+    fun onEditorCancel() {
+        _state.value = _state.value.copy(editor = null)
+    }
+
+    private fun reload() {
+        viewModelScope.launch(dispatcher) {
+            val combinaisons = journalRepository.combinaisons()
+            ensureActive()
+            _state.value = _state.value.copy(combinaisons = combinaisons)
+        }
+    }
+
+    private fun updateEditor(transform: (CombinaisonEditorUiState) -> CombinaisonEditorUiState) {
+        val editor = _state.value.editor ?: return
+        _state.value = _state.value.copy(editor = transform(editor))
+    }
+}

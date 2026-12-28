@@ -2,10 +2,14 @@ package fr.rjayez.supersmashcalorie.domain
 
 import java.time.LocalDate
 
-/** Port de la base utilisateur pour les entrées du journal. */
+/** Port de la base utilisateur pour les entrées du journal et les combinaisons. */
 interface DepotJournal {
     fun entreesDuJour(jour: LocalDate): List<Entree>
     fun enregistrerEntree(entree: Entree): Long
     fun modifierEntree(entree: Entree)
     fun supprimerEntree(id: Long)
+    fun combinaisons(): List<Combinaison>
+    fun enregistrerCombinaison(combinaison: Combinaison): Long
+    fun modifierCombinaison(combinaison: Combinaison)
+    fun supprimerCombinaison(id: Long)
 }

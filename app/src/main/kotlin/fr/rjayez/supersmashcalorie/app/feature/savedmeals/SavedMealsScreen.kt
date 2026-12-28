@@ -1,11 +1,214 @@
 package fr.rjayez.supersmashcalorie.app.feature.savedmeals
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
-import fr.rjayez.supersmashcalorie.app.ui.EmptyScreen
+import fr.rjayez.supersmashcalorie.app.ui.QuantityField
+import fr.rjayez.supersmashcalorie.app.ui.formatGrammes
+import fr.rjayez.supersmashcalorie.app.ui.messageRes
+import fr.rjayez.supersmashcalorie.domain.Aliment
+import fr.rjayez.supersmashcalorie.domain.Combinaison
+import fr.rjayez.supersmashcalorie.domain.LigneCombinaison
 
 @Composable
-fun SavedMealsScreen(modifier: Modifier = Modifier) {
-    EmptyScreen(titleRes = R.string.screen_saved_meals, modifier = modifier)
+fun SavedMealsScreen(
+    state: SavedMealsUiState,
+    onAddClick: () -> Unit,
+    onEditClick: (Combinaison) -> Unit,
+    onDeleteClick: (Combinaison) -> Unit,
+    onEditorNomChange: (String) -> Unit,
+    onEditorQueryChange: (String) -> Unit,
+    onEditorAlimentClick: (Aliment) -> Unit,
+    onEditorQuantityChange: (String) -> Unit,
+    onEditorAddLigne: () -> Unit,
+    onEditorRemoveLigne: (Int) -> Unit,
+    onEditorConfirm: () -> Unit,
+    onEditorCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+    ) {
+        Button(onClick = onAddClick) {
+            Text(stringResource(R.string.combinaison_add))
+        }
+        if (state.combinaisons.isEmpty()) {
+            Text(
+                text = stringResource(R.string.combinaison_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(top = 16.dp),
+            )
+        }
+        state.combinaisons.forEach { combinaison ->
+            CombinaisonRow(
+                combinaison = combinaison,
+                onEditClick = { onEditClick(combinaison) },
+                onDeleteClick = { onDeleteClick(combinaison) },
+            )
+        }
+    }
+    val editor = state.editor
+    if (editor != null) {
+        CombinaisonEditorDialog(
+            editor = editor,
+            onNomChange = onEditorNomChange,
+            onQueryChange = onEditorQueryChange,
+            onAlimentClick = onEditorAlimentClick,
+            onQuantityChange = onEditorQuantityChange,
+            onAddLigne = onEditorAddLigne,
+            onRemoveLigne = onEditorRemoveLigne,
+            onConfirm = onEditorConfirm,
+            onCancel = onEditorCancel,
+        )
+    }
+}
+
+@Composable
+private fun CombinaisonRow(
+    combinaison: Combinaison,
+    onEditClick: () -> Unit,
+    onDeleteClick: () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Text(text = combinaison.nom, style = MaterialTheme.typography.titleMedium)
+        combinaison.lignes.forEach { ligne ->
+            Text(text = formatLigne(ligne), style = MaterialTheme.typography.bodyMedium)
+        }
+        Row {
+            TextButton(onClick = onEditClick) {
+                Text(stringResource(R.string.edit_action))
+            }
+            TextButton(onClick = onDeleteClick) {
+                Text(stringResource(R.string.delete_action))
+            }
+        }
+        HorizontalDivider()
+    }
+}
+
+@Composable
+private fun formatLigne(ligne: LigneCombinaison): String = listOf(
+    ligne.alimentNom,
+    stringResource(R.string.entry_quantity, formatGrammes(ligne.quantiteG)),
+).joinToString(" · ")
+
+@Composable
+private fun CombinaisonEditorDialog(
+    editor: CombinaisonEditorUiState,
+    onNomChange: (String) -> Unit,
+    onQueryChange: (String) -> Unit,
+    onAlimentClick: (Aliment) -> Unit,
+    onQuantityChange: (String) -> Unit,
+    onAddLigne: () -> Unit,
+    onRemoveLigne: (Int) -> Unit,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = {
+            Text(
+                stringResource(
+                    if (editor.id == null) R.string.combinaison_new_title else R.string.combinaison_edit_title,
+                ),
+            )
+        },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                OutlinedTextField(
+                    value = editor.nom,
+                    onValueChange = onNomChange,
+                    label = { Text(stringResource(R.string.combinaison_name_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                editor.lignes.forEachIndexed { index, ligne ->
+                    Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                        Text(
+                            text = formatLigne(ligne),
+                            modifier = Modifier.weight(1f).padding(top = 12.dp),
+                        )
+                        TextButton(onClick = { onRemoveLigne(index) }) {
+                            Text(stringResource(R.string.combinaison_remove_line))
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = editor.query,
+                    onValueChange = onQueryChange,
+                    label = { Text(stringResource(R.string.search_food)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+                LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 160.dp)) {
+                    items(editor.results, key = { it.id }) { aliment ->
+                        Text(
+                            text = aliment.nom,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onAlimentClick(aliment) }
+                                .padding(vertical = 8.dp),
+                        )
+                    }
+                }
+                val selectedAliment = editor.selectedAliment
+                if (selectedAliment != null) {
+                    Text(
+                        text = selectedAliment.nom,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    QuantityField(
+                        value = editor.quantityInput,
+                        onValueChange = onQuantityChange,
+                        error = editor.quantityError,
+                    )
+                    TextButton(onClick = onAddLigne) {
+                        Text(stringResource(R.string.combinaison_add_line))
+                    }
+                }
+                editor.validationError?.let { erreur ->
+                    Text(
+                        text = stringResource(erreur.messageRes()),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.confirm_action))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onCancel) {
+                Text(stringResource(R.string.cancel_action))
+            }
+        },
+    )
 }

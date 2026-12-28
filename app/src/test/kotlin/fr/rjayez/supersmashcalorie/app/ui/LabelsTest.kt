@@ -1,6 +1,7 @@
 package fr.rjayez.supersmashcalorie.app.ui
 
 import fr.rjayez.supersmashcalorie.domain.Creneau
+import fr.rjayez.supersmashcalorie.domain.ErreurCombinaison
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -14,5 +15,10 @@ class LabelsTest {
     @Test
     fun `chaque erreur de quantité a un message distinct`() {
         assertEquals(ErreurQuantite.entries.size, ErreurQuantite.entries.map { it.messageRes() }.distinct().size)
+    }
+
+    @Test
+    fun `chaque erreur de combinaison a un message distinct`() {
+        assertEquals(ErreurCombinaison.entries.size, ErreurCombinaison.entries.map { it.messageRes() }.distinct().size)
     }
 }

@@ -7,6 +7,7 @@ import fr.rjayez.supersmashcalorie.app.data.aliments.LocalAlimentRepository
 import fr.rjayez.supersmashcalorie.app.data.aliments.copyBundledDatabase
 import fr.rjayez.supersmashcalorie.app.data.journal.JOURNAL_DATABASE_NAME
 import fr.rjayez.supersmashcalorie.app.data.journal.JournalDatabase
+import fr.rjayez.supersmashcalorie.app.data.journal.MIGRATION_1_2
 import fr.rjayez.supersmashcalorie.app.data.journal.RoomJournalRepository
 import fr.rjayez.supersmashcalorie.app.feature.add.AddViewModel
 import fr.rjayez.supersmashcalorie.app.feature.day.DayViewModel
@@ -24,7 +25,7 @@ import org.koin.dsl.module
 
 val dayModule = module { viewModel { DayViewModel(get()) } }
 val addModule = module { viewModel { AddViewModel(get(), get()) } }
-val savedMealsModule = module { viewModelOf(::SavedMealsViewModel) }
+val savedMealsModule = module { viewModel { SavedMealsViewModel(get(), get()) } }
 val recipesModule = module { viewModelOf(::RecipesViewModel) }
 val profileWeightModule = module { viewModelOf(::ProfileWeightViewModel) }
 
@@ -43,9 +44,14 @@ val alimentsModule = module {
 
 val journalModule = module {
     single {
-        Room.databaseBuilder(androidContext(), JournalDatabase::class.java, JOURNAL_DATABASE_NAME).build()
+        Room.databaseBuilder(androidContext(), JournalDatabase::class.java, JOURNAL_DATABASE_NAME)
+            .addMigrations(MIGRATION_1_2)
+            .build()
     }
-    single<DepotJournal> { RoomJournalRepository(get<JournalDatabase>().entreeDao()) }
+    single<DepotJournal> {
+        val database = get<JournalDatabase>()
+        RoomJournalRepository(database.entreeDao(), database.combinaisonDao())
+    }
 }
 
 val preparationModule = module { viewModel { PreparationViewModel(get()) } }

@@ -1,5 +1,6 @@
 package fr.rjayez.supersmashcalorie.app.feature.day
 
+import fr.rjayez.supersmashcalorie.domain.Combinaison
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
 import fr.rjayez.supersmashcalorie.domain.Entree
@@ -285,5 +286,13 @@ class DayViewModelTest {
             supprimees += id
             entrees.removeAll { it.id == id }
         }
+
+        override fun combinaisons(): List<Combinaison> = emptyList()
+
+        override fun enregistrerCombinaison(combinaison: Combinaison): Long = 0L
+
+        override fun modifierCombinaison(combinaison: Combinaison) = Unit
+
+        override fun supprimerCombinaison(id: Long) = Unit
     }
 }

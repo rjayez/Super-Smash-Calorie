@@ -1,21 +1,47 @@
 package fr.rjayez.supersmashcalorie.app.data.journal
 
+import fr.rjayez.supersmashcalorie.domain.Combinaison
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
 import fr.rjayez.supersmashcalorie.domain.Entree
+import fr.rjayez.supersmashcalorie.domain.LigneCombinaison
 import java.time.LocalDate
 
-/** Dépôt des entrées du journal adossé à la base utilisateur Room. */
-class RoomJournalRepository(private val dao: EntreeDao) : DepotJournal {
+/** Dépôt des entrées du journal et des combinaisons adossé à la base utilisateur Room. */
+class RoomJournalRepository(
+    private val entreeDao: EntreeDao,
+    private val combinaisonDao: CombinaisonDao,
+) : DepotJournal {
     override fun entreesDuJour(jour: LocalDate): List<Entree> =
-        dao.entreesDuJour(jour.toString()).map { it.toEntree() }
+        entreeDao.entreesDuJour(jour.toString()).map { it.toEntree() }
 
     override fun enregistrerEntree(entree: Entree): Long =
-        dao.inserer(entree.toEntity())
+        entreeDao.inserer(entree.toEntity())
 
-    override fun modifierEntree(entree: Entree) = dao.modifier(entree.toEntity())
+    override fun modifierEntree(entree: Entree) = entreeDao.modifier(entree.toEntity())
 
-    override fun supprimerEntree(id: Long) = dao.supprimer(id)
+    override fun supprimerEntree(id: Long) = entreeDao.supprimer(id)
+
+    override fun combinaisons(): List<Combinaison> =
+        combinaisonDao.combinaisons().map { entite ->
+            Combinaison(
+                id = entite.id,
+                nom = entite.nom,
+                lignes = combinaisonDao.lignes(entite.id).map { it.toLigne() },
+            )
+        }
+
+    override fun enregistrerCombinaison(combinaison: Combinaison): Long = combinaisonDao.enregistrerAvecLignes(
+        CombinaisonEntity(nom = combinaison.nom),
+        combinaison.lignes.map { it.toEntity(0) },
+    )
+
+    override fun modifierCombinaison(combinaison: Combinaison) = combinaisonDao.modifierAvecLignes(
+        CombinaisonEntity(id = combinaison.id, nom = combinaison.nom),
+        combinaison.lignes.map { it.toEntity(combinaison.id) },
+    )
+
+    override fun supprimerCombinaison(id: Long) = combinaisonDao.supprimerAvecLignes(id)
 }
 
 /** Convertit une ligne Room en entrée du domaine. */
@@ -45,3 +71,17 @@ internal fun Entree.toEntity(): EntreeEntity = EntreeEntity(
     glucidesPour100g = glucidesPour100g,
     lipidesPour100g = lipidesPour100g,
 )
+
+internal fun LigneCombinaisonEntity.toLigne(): LigneCombinaison = LigneCombinaison(
+    alimentId = alimentId,
+    alimentNom = alimentNom,
+    quantiteG = quantiteG,
+)
+
+internal fun LigneCombinaison.toEntity(combinaisonId: Long): LigneCombinaisonEntity =
+    LigneCombinaisonEntity(
+        combinaisonId = combinaisonId,
+        alimentId = alimentId,
+        alimentNom = alimentNom,
+        quantiteG = quantiteG,
+    )

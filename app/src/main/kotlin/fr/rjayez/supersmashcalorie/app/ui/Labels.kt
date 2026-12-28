@@ -3,6 +3,7 @@ package fr.rjayez.supersmashcalorie.app.ui
 import androidx.annotation.StringRes
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.domain.Creneau
+import fr.rjayez.supersmashcalorie.domain.ErreurCombinaison
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
 
 @StringRes
@@ -18,4 +19,11 @@ internal fun ErreurQuantite.messageRes(): Int = when (this) {
     ErreurQuantite.VIDE -> R.string.quantity_error_empty
     ErreurQuantite.NON_NUMERIQUE -> R.string.quantity_error_not_number
     ErreurQuantite.NON_POSITIVE -> R.string.quantity_error_not_positive
+}
+
+@StringRes
+internal fun ErreurCombinaison.messageRes(): Int = when (this) {
+    ErreurCombinaison.NOM_VIDE -> R.string.combinaison_error_nom_vide
+    ErreurCombinaison.SANS_LIGNE -> R.string.combinaison_error_sans_ligne
+    ErreurCombinaison.QUANTITE_INVALIDE -> R.string.combinaison_error_quantite_invalide
 }

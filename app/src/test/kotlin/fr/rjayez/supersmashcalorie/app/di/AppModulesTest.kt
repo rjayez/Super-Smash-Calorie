@@ -6,6 +6,7 @@ import fr.rjayez.supersmashcalorie.app.feature.profile.ProfileWeightViewModel
 import fr.rjayez.supersmashcalorie.app.feature.recipes.RecipesViewModel
 import fr.rjayez.supersmashcalorie.app.feature.savedmeals.SavedMealsViewModel
 import fr.rjayez.supersmashcalorie.domain.Aliment
+import fr.rjayez.supersmashcalorie.domain.Combinaison
 import fr.rjayez.supersmashcalorie.domain.DepotAliments
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
 import fr.rjayez.supersmashcalorie.domain.Entree
@@ -50,5 +51,13 @@ class AppModulesTest {
         override fun modifierEntree(entree: Entree) = Unit
 
         override fun supprimerEntree(id: Long) = Unit
+
+        override fun combinaisons(): List<Combinaison> = emptyList()
+
+        override fun enregistrerCombinaison(combinaison: Combinaison): Long = 1L
+
+        override fun modifierCombinaison(combinaison: Combinaison) = Unit
+
+        override fun supprimerCombinaison(id: Long) = Unit
     }
 }

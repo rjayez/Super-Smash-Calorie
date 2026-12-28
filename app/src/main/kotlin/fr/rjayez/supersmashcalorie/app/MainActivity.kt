@@ -11,6 +11,7 @@ import fr.rjayez.supersmashcalorie.app.feature.day.DayViewModel
 import fr.rjayez.supersmashcalorie.app.feature.preparation.PreparationScreen
 import fr.rjayez.supersmashcalorie.app.feature.preparation.PreparationState
 import fr.rjayez.supersmashcalorie.app.feature.preparation.PreparationViewModel
+import fr.rjayez.supersmashcalorie.app.feature.savedmeals.SavedMealsViewModel
 import fr.rjayez.supersmashcalorie.app.ui.SmashApp
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -18,6 +19,7 @@ class MainActivity : ComponentActivity() {
     private val preparationViewModel: PreparationViewModel by viewModel()
     private val addViewModel: AddViewModel by viewModel()
     private val dayViewModel: DayViewModel by viewModel()
+    private val savedMealsViewModel: SavedMealsViewModel by viewModel()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -25,7 +27,11 @@ class MainActivity : ComponentActivity() {
             MaterialTheme {
                 val state by preparationViewModel.state.collectAsState()
                 if (state == PreparationState.Ready) {
-                    SmashApp(addViewModel = addViewModel, dayViewModel = dayViewModel)
+                    SmashApp(
+                        addViewModel = addViewModel,
+                        dayViewModel = dayViewModel,
+                        savedMealsViewModel = savedMealsViewModel,
+                    )
                 } else {
                     PreparationScreen(state = state)
                 }

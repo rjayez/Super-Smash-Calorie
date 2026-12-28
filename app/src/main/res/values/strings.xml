@@ -40,4 +40,14 @@
     <string name="entry_fat">Lipides %1$s g</string>
     <string name="slot_total">Total : %1$s kcal · Protéines %2$s g · Glucides %3$s g · Lipides %4$s g</string>
     <string name="slot_empty">Aucune entrée</string>
+    <string name="combinaison_add">Ajouter une combinaison</string>
+    <string name="combinaison_empty">Aucune combinaison</string>
+    <string name="combinaison_new_title">Nouvelle combinaison</string>
+    <string name="combinaison_edit_title">Modifier la combinaison</string>
+    <string name="combinaison_name_label">Nom</string>
+    <string name="combinaison_add_line">Ajouter la ligne</string>
+    <string name="combinaison_remove_line">Retirer</string>
+    <string name="combinaison_error_nom_vide">Saisis un nom.</string>
+    <string name="combinaison_error_sans_ligne">Ajoute au moins une ligne avec une quantité valide.</string>
+    <string name="combinaison_error_quantite_invalide">Chaque quantité doit être supérieure à 0.</string>
 </resources>
