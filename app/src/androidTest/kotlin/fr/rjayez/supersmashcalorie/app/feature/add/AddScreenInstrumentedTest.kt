@@ -1,5 +1,6 @@
 package fr.rjayez.supersmashcalorie.app.feature.add
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
@@ -66,12 +67,12 @@ class AddScreenInstrumentedTest {
 
     @Test
     fun saisir_dans_le_champ_transmet_la_requête() {
-        var derniereRequete: String? = null
+        val requete = mutableStateOf("")
 
         composeRule.setContent {
             AddScreen(
-                state = AddUiState(),
-                onQueryChange = { derniereRequete = it },
+                state = AddUiState(query = requete.value),
+                onQueryChange = { requete.value = it },
                 onAlimentClick = {},
                 onCreneauChange = {},
                 onQuantityChange = {},
@@ -82,7 +83,7 @@ class AddScreenInstrumentedTest {
 
         composeRule.onNode(hasSetTextAction()).performTextInput("yaourt")
         composeRule.runOnIdle {
-            assertEquals("yaourt", derniereRequete)
+            assertEquals("yaourt", requete.value)
         }
     }
 
