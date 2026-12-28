@@ -117,6 +117,7 @@ fun SmashApp(
                         onEditorAlimentClick = savedMealsViewModel::onEditorAlimentClick,
                         onEditorQuantityChange = savedMealsViewModel::onEditorQuantityChange,
                         onEditorAddLigne = savedMealsViewModel::onEditorAddLigne,
+                        onEditorLigneQuantiteChange = savedMealsViewModel::onEditorLigneQuantiteChange,
                         onEditorRemoveLigne = savedMealsViewModel::onEditorRemoveLigne,
                         onEditorConfirm = savedMealsViewModel::onEditorConfirm,
                         onEditorCancel = savedMealsViewModel::onEditorCancel,

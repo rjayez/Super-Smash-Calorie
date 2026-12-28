@@ -143,9 +143,12 @@ class SavedMealsViewModelTest {
 
         viewModel.onEditClick(existante)
         assertEquals("Petit-déjeuner", viewModel.state.value.editor!!.nom)
-        assertEquals(existante.lignes, viewModel.state.value.editor!!.lignes)
+        assertEquals(
+            listOf(LigneCombinaisonEditorUiState(pain.id, pain.nom, "60")),
+            viewModel.state.value.editor!!.lignes,
+        )
         viewModel.onEditorNomChange("Petit-déjeuner salé")
-        viewModel.onEditorRemoveLigne(0)
+        viewModel.onEditorLigneQuantiteChange(0, "40")
         ajouterLigne(viewModel, "beurre", beurre, "15")
         viewModel.onEditorConfirm()
         advanceUntilIdle()
@@ -153,7 +156,96 @@ class SavedMealsViewModelTest {
         assertEquals(listOf(7L), journal.modifiees.map { it.id })
         val modifiee = viewModel.state.value.combinaisons.single()
         assertEquals("Petit-déjeuner salé", modifiee.nom)
-        assertEquals(listOf(LigneCombinaison(beurre.id, beurre.nom, 15.0)), modifiee.lignes)
+        assertEquals(
+            listOf(
+                LigneCombinaison(pain.id, pain.nom, 40.0),
+                LigneCombinaison(beurre.id, beurre.nom, 15.0),
+            ),
+            modifiee.lignes,
+        )
+    }
+
+    @Test
+    fun `une quantité décimale d'une ligne existante s'affiche sans décimale inutile`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val existante = Combinaison(
+            id = 7,
+            nom = "Petit-déjeuner",
+            lignes = listOf(LigneCombinaison(pain.id, pain.nom, 12.5)),
+        )
+        journal.combinaisons += existante
+        val viewModel = SavedMealsViewModel(journal, FakeAlimentRepository(emptyMap()), dispatcher)
+        advanceUntilIdle()
+
+        viewModel.onEditClick(existante)
+
+        assertEquals("12.5", viewModel.state.value.editor!!.lignes.single().quantiteInput)
+    }
+
+    @Test
+    fun `une quantité invalide sur une ligne existante affiche l'erreur sans enregistrer`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val existante = Combinaison(
+            id = 7,
+            nom = "Petit-déjeuner",
+            lignes = listOf(LigneCombinaison(pain.id, pain.nom, 60.0)),
+        )
+        journal.combinaisons += existante
+        val viewModel = SavedMealsViewModel(journal, FakeAlimentRepository(emptyMap()), dispatcher)
+        advanceUntilIdle()
+        viewModel.onEditClick(existante)
+
+        viewModel.onEditorLigneQuantiteChange(0, "0")
+        viewModel.onEditorConfirm()
+        advanceUntilIdle()
+
+        assertEquals(ErreurQuantite.NON_POSITIVE, viewModel.state.value.editor!!.lignes.single().quantiteError)
+        assertTrue(journal.modifiees.isEmpty())
+        assertEquals(60.0, journal.combinaisons.single().lignes.single().quantiteG, 0.0)
+    }
+
+    @Test
+    fun `changer la quantité d'une ligne existante efface son erreur`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val existante = Combinaison(
+            id = 7,
+            nom = "Petit-déjeuner",
+            lignes = listOf(LigneCombinaison(pain.id, pain.nom, 60.0)),
+        )
+        journal.combinaisons += existante
+        val viewModel = SavedMealsViewModel(journal, FakeAlimentRepository(emptyMap()), dispatcher)
+        advanceUntilIdle()
+        viewModel.onEditClick(existante)
+        viewModel.onEditorLigneQuantiteChange(0, "abc")
+        viewModel.onEditorConfirm()
+        assertEquals(ErreurQuantite.NON_NUMERIQUE, viewModel.state.value.editor!!.lignes.single().quantiteError)
+
+        viewModel.onEditorLigneQuantiteChange(0, "80")
+
+        val ligne = viewModel.state.value.editor!!.lignes.single()
+        assertEquals("80", ligne.quantiteInput)
+        assertNull(ligne.quantiteError)
+    }
+
+    @Test
+    fun `changer la quantité d'une ligne à un index inconnu ne change rien`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val existante = Combinaison(
+            id = 7,
+            nom = "Petit-déjeuner",
+            lignes = listOf(LigneCombinaison(pain.id, pain.nom, 60.0)),
+        )
+        journal.combinaisons += existante
+        val viewModel = SavedMealsViewModel(journal, FakeAlimentRepository(emptyMap()), dispatcher)
+        advanceUntilIdle()
+        viewModel.onEditClick(existante)
+
+        viewModel.onEditorLigneQuantiteChange(3, "80")
+
+        assertEquals(
+            listOf(LigneCombinaisonEditorUiState(pain.id, pain.nom, "60")),
+            viewModel.state.value.editor!!.lignes,
+        )
     }
 
     @Test
@@ -352,6 +444,7 @@ class SavedMealsViewModelTest {
         viewModel.onEditorAlimentClick(pain)
         viewModel.onEditorQuantityChange("60")
         viewModel.onEditorAddLigne()
+        viewModel.onEditorLigneQuantiteChange(0, "80")
         viewModel.onEditorRemoveLigne(0)
         viewModel.onEditorConfirm()
         advanceUntilIdle()

@@ -1,6 +1,5 @@
 package fr.rjayez.supersmashcalorie.app.feature.add
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,12 +21,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
+import fr.rjayez.supersmashcalorie.app.ui.AlimentResultRow
 import fr.rjayez.supersmashcalorie.app.ui.QuantityField
-import fr.rjayez.supersmashcalorie.app.ui.formatKcal
 import fr.rjayez.supersmashcalorie.app.ui.labelRes
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Creneau
-import fr.rjayez.supersmashcalorie.domain.Source
 
 @Composable
 fun AddScreen(
@@ -63,30 +61,6 @@ fun AddScreen(
             onQuantityChange = onQuantityChange,
             onConfirmAdd = onConfirmAdd,
             onCancelAdd = onCancelAdd,
-        )
-    }
-}
-
-@Composable
-private fun AlimentResultRow(aliment: Aliment, onClick: () -> Unit) {
-    val sourceLabel = stringResource(
-        when (aliment.source) {
-            Source.CIQUAL -> R.string.source_ciqual
-            Source.OPEN_FOOD_FACTS -> R.string.source_open_food_facts
-        }
-    )
-    val marque = aliment.marque?.takeIf { it.isNotBlank() }
-    Column(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp),
-    ) {
-        Text(text = aliment.nom, style = MaterialTheme.typography.bodyLarge)
-        Text(
-            text = listOfNotNull(sourceLabel, marque).joinToString(" · "),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Text(
-            text = stringResource(R.string.kcal_per_100g, formatKcal(aliment.kcal)),
-            style = MaterialTheme.typography.bodyMedium,
         )
     }
 }

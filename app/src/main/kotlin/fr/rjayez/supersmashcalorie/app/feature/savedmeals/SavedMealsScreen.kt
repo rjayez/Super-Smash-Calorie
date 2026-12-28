@@ -1,6 +1,5 @@
 package fr.rjayez.supersmashcalorie.app.feature.savedmeals
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,10 +18,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
+import fr.rjayez.supersmashcalorie.app.ui.AlimentResultRow
 import fr.rjayez.supersmashcalorie.app.ui.QuantityField
 import fr.rjayez.supersmashcalorie.app.ui.formatGrammes
 import fr.rjayez.supersmashcalorie.app.ui.messageRes
@@ -41,6 +42,7 @@ fun SavedMealsScreen(
     onEditorAlimentClick: (Aliment) -> Unit,
     onEditorQuantityChange: (String) -> Unit,
     onEditorAddLigne: () -> Unit,
+    onEditorLigneQuantiteChange: (Int, String) -> Unit,
     onEditorRemoveLigne: (Int) -> Unit,
     onEditorConfirm: () -> Unit,
     onEditorCancel: () -> Unit,
@@ -79,6 +81,7 @@ fun SavedMealsScreen(
             onAlimentClick = onEditorAlimentClick,
             onQuantityChange = onEditorQuantityChange,
             onAddLigne = onEditorAddLigne,
+            onLigneQuantiteChange = onEditorLigneQuantiteChange,
             onRemoveLigne = onEditorRemoveLigne,
             onConfirm = onEditorConfirm,
             onCancel = onEditorCancel,
@@ -123,6 +126,7 @@ private fun CombinaisonEditorDialog(
     onAlimentClick: (Aliment) -> Unit,
     onQuantityChange: (String) -> Unit,
     onAddLigne: () -> Unit,
+    onLigneQuantiteChange: (Int, String) -> Unit,
     onRemoveLigne: (Int) -> Unit,
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
@@ -146,15 +150,20 @@ private fun CombinaisonEditorDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 editor.lignes.forEachIndexed { index, ligne ->
-                    Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                        Text(
-                            text = formatLigne(ligne),
-                            modifier = Modifier.weight(1f).padding(top = 12.dp),
-                        )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(text = ligne.alimentNom, modifier = Modifier.weight(1f))
                         TextButton(onClick = { onRemoveLigne(index) }) {
                             Text(stringResource(R.string.combinaison_remove_line))
                         }
                     }
+                    QuantityField(
+                        value = ligne.quantiteInput,
+                        onValueChange = { saisie -> onLigneQuantiteChange(index, saisie) },
+                        error = ligne.quantiteError,
+                    )
                 }
                 OutlinedTextField(
                     value = editor.query,
@@ -165,14 +174,7 @@ private fun CombinaisonEditorDialog(
                 )
                 LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 160.dp)) {
                     items(editor.results, key = { it.id }) { aliment ->
-                        Text(
-                            text = aliment.nom,
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onAlimentClick(aliment) }
-                                .padding(vertical = 8.dp),
-                        )
+                        AlimentResultRow(aliment = aliment, onClick = { onAlimentClick(aliment) })
                     }
                 }
                 val selectedAliment = editor.selectedAliment

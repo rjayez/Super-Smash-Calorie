@@ -22,10 +22,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+/** Ligne en cours d'édition : aliment et quantité en grammes saisie au clavier. */
+data class LigneCombinaisonEditorUiState(
+    val alimentId: String,
+    val alimentNom: String,
+    val quantiteInput: String,
+    val quantiteError: ErreurQuantite? = null,
+)
+
 data class CombinaisonEditorUiState(
     val id: Long? = null,
     val nom: String = "",
-    val lignes: List<LigneCombinaison> = emptyList(),
+    val lignes: List<LigneCombinaisonEditorUiState> = emptyList(),
     val query: String = "",
     val results: List<Aliment> = emptyList(),
     val selectedAliment: Aliment? = null,
@@ -61,7 +69,13 @@ class SavedMealsViewModel(
             editor = CombinaisonEditorUiState(
                 id = combinaison.id,
                 nom = combinaison.nom,
-                lignes = combinaison.lignes,
+                lignes = combinaison.lignes.map { ligne ->
+                    LigneCombinaisonEditorUiState(
+                        alimentId = ligne.alimentId,
+                        alimentNom = ligne.alimentNom,
+                        quantiteInput = formatInput(ligne.quantiteG),
+                    )
+                },
             ),
         )
     }
@@ -111,7 +125,11 @@ class SavedMealsViewModel(
             is ResultatQuantite.Invalide -> updateEditor { it.copy(quantityError = result.erreur) }
             is ResultatQuantite.Valide -> updateEditor {
                 it.copy(
-                    lignes = it.lignes + LigneCombinaison(aliment.id, aliment.nom, result.grammes),
+                    lignes = it.lignes + LigneCombinaisonEditorUiState(
+                        alimentId = aliment.id,
+                        alimentNom = aliment.nom,
+                        quantiteInput = formatInput(result.grammes),
+                    ),
                     selectedAliment = null,
                     quantityInput = "",
                     quantityError = null,
@@ -121,13 +139,43 @@ class SavedMealsViewModel(
         }
     }
 
+    fun onEditorLigneQuantiteChange(index: Int, saisie: String) {
+        updateEditor { editor ->
+            if (index !in editor.lignes.indices) return@updateEditor editor
+            editor.copy(
+                lignes = editor.lignes.mapIndexed { i, ligne ->
+                    if (i == index) ligne.copy(quantiteInput = saisie, quantiteError = null) else ligne
+                },
+                validationError = null,
+            )
+        }
+    }
+
     fun onEditorRemoveLigne(index: Int) {
         updateEditor { it.copy(lignes = it.lignes.filterIndexed { i, _ -> i != index }) }
     }
 
     fun onEditorConfirm() {
         val editor = _state.value.editor ?: return
-        val combinaison = Combinaison(id = editor.id ?: 0, nom = editor.nom, lignes = editor.lignes)
+        val quantites = editor.lignes.map { validerQuantiteG(it.quantiteInput) }
+        if (quantites.any { it is ResultatQuantite.Invalide }) {
+            updateEditor { current ->
+                current.copy(
+                    lignes = current.lignes.mapIndexed { index, ligne ->
+                        when (val resultat = quantites[index]) {
+                            is ResultatQuantite.Invalide -> ligne.copy(quantiteError = resultat.erreur)
+                            is ResultatQuantite.Valide -> ligne
+                        }
+                    },
+                )
+            }
+            return
+        }
+        val lignes = editor.lignes.mapIndexed { index, ligne ->
+            val resultat = quantites[index] as ResultatQuantite.Valide
+            LigneCombinaison(ligne.alimentId, ligne.alimentNom, resultat.grammes)
+        }
+        val combinaison = Combinaison(id = editor.id ?: 0, nom = editor.nom, lignes = lignes)
         when (val result = validerCombinaison(combinaison)) {
             is ResultatCombinaison.Invalide -> updateEditor { it.copy(validationError = result.erreur) }
             is ResultatCombinaison.Valide -> {
@@ -162,4 +210,7 @@ class SavedMealsViewModel(
         val editor = _state.value.editor ?: return
         _state.value = _state.value.copy(editor = transform(editor))
     }
+
+    private fun formatInput(quantite: Double): String =
+        if (quantite % 1.0 == 0.0) quantite.toLong().toString() else quantite.toString()
 }
