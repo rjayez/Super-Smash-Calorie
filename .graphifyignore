@@ -1,0 +1,4 @@
+# Skills tiers : ils ne font pas partie du code ni de la doc du projet.
+.agents/skills/graphify/references/
+.agents/skills/
+graphify-out/

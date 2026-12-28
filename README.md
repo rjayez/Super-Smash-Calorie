@@ -42,6 +42,14 @@ Architecture hexagonale légère, sans couche de cas d'usage. Détails dans [ADR
 - **`:app`** : Kotlin + Jetpack Compose, `minSdk 26`. Organisé par fonctionnalité. Deux bases : la base d'aliments livrée en lecture seule (copiée au premier lancement) et la base utilisateur en Room. Koin et les adaptateurs vivent ici.
 - **Tests** : tests unitaires JUnit sur `:domain`, faux dépôts, faux scanner et fausse proposition. Les ViewModels se construisent à la main dans les tests. Un test de câblage vérifie les modules Koin.
 
+## Carte du code (Graphify)
+
+Le dépôt utilise [Graphify](https://github.com/Graphify-Labs/graphify) (moteur open source, Apache 2.0) pour donner à l'agent une carte du code. Le skill est dans `.agents/skills/graphify/`. Les fichiers générés vont dans `graphify-out/`, ignoré par git. `.graphifyignore` retire les skills tiers du graphe.
+
+- Installation : `python -m pip install --user graphifyy` (Python 3.11 à 3.14). Sur Windows, ajouter `%APPDATA%\Python\Python312\Scripts` au `PATH` de l'utilisateur, puis ouvrir un nouveau terminal.
+- Construire le graphe complet, code et docs : demander `/graphify .` à l'agent. Sans backend LLM, les docs ne sont pas extraites.
+- Reconstruire le graphe du code seul : `graphify extract . --code-only`, puis `graphify cluster-only . --no-label` pour produire `GRAPH_REPORT.md` et `graph.html`.
+
 ## Hors périmètre de la version 1
 
 Photo, compte, cloud, partage, Play Store, sauvegarde exportable, autres langues, micronutriments, consultation des jours passés.
