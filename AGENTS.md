@@ -18,6 +18,7 @@ Ne pas recopier ces documents dans le code ou dans un autre fichier. Y renvoyer 
 - Respecter l'architecture et les règles métier décrites dans les docs. Ne pas les réinterpréter.
 - En cas de doute sur une règle métier, demander plutôt que deviner.
 - Consigner une décision d'architecture dans un nouvel ADR sous `docs/adr/` et un nouveau terme du domaine dans `GLOSSARY.md`.
+- Le projet utilise Graphify pour la carte du code (`graphify-out/`, ignoré par git) : après une évolution conséquente du code, mettre à jour le graphe (voir la section « Carte du code (Graphify) » du `README.md`).
 - Ne pas commiter, pousser, déployer ou fermer une issue sans que l'utilisateur le demande, sauf instruction explicite d'une issue.
 - Dire ce qui n'a pas été vérifié au lieu d'affirmer que tout marche.
 
