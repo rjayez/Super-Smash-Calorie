@@ -205,6 +205,32 @@ class SavedMealsViewModelTest {
     }
 
     @Test
+    fun `une ligne invalide laisse les autres lignes sans erreur sans enregistrer`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val existante = Combinaison(
+            id = 7,
+            nom = "Petit-déjeuner",
+            lignes = listOf(
+                LigneCombinaison(pain.id, pain.nom, 60.0),
+                LigneCombinaison(beurre.id, beurre.nom, 10.0),
+            ),
+        )
+        journal.combinaisons += existante
+        val viewModel = SavedMealsViewModel(journal, FakeAlimentRepository(emptyMap()), dispatcher)
+        advanceUntilIdle()
+        viewModel.onEditClick(existante)
+
+        viewModel.onEditorLigneQuantiteChange(1, "abc")
+        viewModel.onEditorConfirm()
+        advanceUntilIdle()
+
+        val lignes = viewModel.state.value.editor!!.lignes
+        assertNull(lignes[0].quantiteError)
+        assertEquals(ErreurQuantite.NON_NUMERIQUE, lignes[1].quantiteError)
+        assertTrue(journal.modifiees.isEmpty())
+    }
+
+    @Test
     fun `changer la quantité d'une ligne existante efface son erreur`() = runTest(dispatcher) {
         val journal = FakeJournalRepository()
         val existante = Combinaison(
