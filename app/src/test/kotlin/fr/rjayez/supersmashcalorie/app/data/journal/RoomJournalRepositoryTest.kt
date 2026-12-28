@@ -67,6 +67,19 @@ class RoomJournalRepositoryTest {
     }
 
     @Test
+    fun `le dépôt enregistre plusieurs entrées en une fois`() {
+        val repository = RoomJournalRepository(FakeEntreeDao(), FakeCombinaisonDao())
+        val pomme = banane.copy(id = 0, alimentId = "ciqual:13039", alimentNom = "Pomme", quantiteG = 100.0)
+
+        repository.enregistrerEntrees(listOf(banane.copy(id = 0), pomme))
+
+        assertEquals(
+            listOf(banane.copy(id = 1), pomme.copy(id = 2)),
+            repository.entreesDuJour(jour),
+        )
+    }
+
+    @Test
     fun `la conversion préserve une valeur inconnue sans la remplacer par zéro`() {
         val entree = banane.copy(kcalPour100g = null, glucidesPour100g = null)
 
