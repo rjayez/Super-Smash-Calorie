@@ -3,7 +3,6 @@ package fr.rjayez.supersmashcalorie.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import fr.rjayez.supersmashcalorie.app.feature.add.AddViewModel
@@ -14,6 +13,7 @@ import fr.rjayez.supersmashcalorie.app.feature.preparation.PreparationViewModel
 import fr.rjayez.supersmashcalorie.app.feature.recipes.RecipesViewModel
 import fr.rjayez.supersmashcalorie.app.feature.savedmeals.SavedMealsViewModel
 import fr.rjayez.supersmashcalorie.app.ui.SmashApp
+import fr.rjayez.supersmashcalorie.app.ui.theme.SmashTheme
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class MainActivity : ComponentActivity() {
@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
+            SmashTheme {
                 val state by preparationViewModel.state.collectAsState()
                 if (state == PreparationState.Ready) {
                     SmashApp(
