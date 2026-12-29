@@ -10,6 +10,7 @@ import fr.rjayez.supersmashcalorie.domain.ErreurAjoutCombinaison
 import fr.rjayez.supersmashcalorie.domain.ErreurCombinaison
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
 import fr.rjayez.supersmashcalorie.domain.LigneCombinaison
+import fr.rjayez.supersmashcalorie.domain.Recette
 import fr.rjayez.supersmashcalorie.domain.Source
 import fr.rjayez.supersmashcalorie.domain.apport
 import java.time.LocalDate
@@ -751,5 +752,13 @@ class SavedMealsViewModelTest {
             supprimees += id
             combinaisons.removeAll { it.id == id }
         }
+
+        override fun recettes(): List<Recette> = emptyList()
+
+        override fun enregistrerRecette(recette: Recette): Long = 0L
+
+        override fun modifierRecette(recette: Recette) = Unit
+
+        override fun supprimerRecette(id: Long) = Unit
     }
 }

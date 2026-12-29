@@ -6,6 +6,7 @@ import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.ErreurAjoutCombinaison
 import fr.rjayez.supersmashcalorie.domain.ErreurCombinaison
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
+import fr.rjayez.supersmashcalorie.domain.ErreurRecette
 import fr.rjayez.supersmashcalorie.domain.Unite
 
 @StringRes
@@ -34,4 +35,13 @@ internal fun ErreurCombinaison.messageRes(): Int = when (this) {
 internal fun ErreurAjoutCombinaison.messageRes(): Int = when (this) {
     ErreurAjoutCombinaison.ALIMENT_INTROUVABLE -> R.string.combinaison_error_aliment_introuvable
     ErreurAjoutCombinaison.QUANTITE_INVALIDE -> R.string.combinaison_error_quantite_invalide
+}
+
+@StringRes
+internal fun ErreurRecette.messageRes(): Int = when (this) {
+    ErreurRecette.NOM_VIDE -> R.string.recette_error_nom_vide
+    ErreurRecette.SANS_INGREDIENT -> R.string.recette_error_sans_ingredient
+    ErreurRecette.QUANTITE_INVALIDE -> R.string.recette_error_quantite_invalide
+    ErreurRecette.POIDS_CUIT_INVALIDE -> R.string.recette_error_poids_cuit_invalide
+    ErreurRecette.NOMBRE_PARTS_INVALIDE -> R.string.recette_error_nombre_parts_invalide
 }

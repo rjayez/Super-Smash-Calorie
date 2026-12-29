@@ -57,4 +57,24 @@
     <string name="combinaison_error_sans_ligne">Ajoute au moins une ligne avec une quantité valide.</string>
     <string name="combinaison_error_quantite_invalide">Chaque quantité doit être supérieure à 0.</string>
     <string name="combinaison_error_aliment_introuvable">Un aliment de cette combinaison est introuvable dans la base.</string>
+    <string name="close_action">Fermer</string>
+    <string name="recette_add">Ajouter une recette</string>
+    <string name="recette_empty">Aucune recette</string>
+    <string name="recette_new_title">Nouvelle recette</string>
+    <string name="recette_edit_title">Modifier la recette</string>
+    <string name="recette_fiche_title">Fiche de la recette</string>
+    <string name="recette_name_label">Nom</string>
+    <string name="recette_add_ingredient">Ajouter l\'ingrédient</string>
+    <string name="recette_remove_ingredient">Retirer</string>
+    <string name="recette_ingredients_label">Ingrédients</string>
+    <string name="recette_poids_cuit_label">Poids cuit (g)</string>
+    <string name="recette_nombre_parts_label">Nombre de parts</string>
+    <string name="recette_valeurs_pour_100g">Pour 100 g : %1$s kcal · Protéines %2$s g · Glucides %3$s g · Lipides %4$s g</string>
+    <string name="recette_poids_part">Une part : %1$s g</string>
+    <string name="recette_valeurs_part">Une part : %1$s kcal · Protéines %2$s g · Glucides %3$s g · Lipides %4$s g</string>
+    <string name="recette_error_nom_vide">Saisis un nom.</string>
+    <string name="recette_error_sans_ingredient">Ajoute au moins un ingrédient avec une quantité valide.</string>
+    <string name="recette_error_quantite_invalide">Chaque quantité doit être supérieure à 0.</string>
+    <string name="recette_error_poids_cuit_invalide">Le poids cuit doit être supérieur à 0.</string>
+    <string name="recette_error_nombre_parts_invalide">Le nombre de parts doit être un entier supérieur à 0.</string>
 </resources>

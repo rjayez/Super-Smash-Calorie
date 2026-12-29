@@ -4,6 +4,7 @@ import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.ErreurAjoutCombinaison
 import fr.rjayez.supersmashcalorie.domain.ErreurCombinaison
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
+import fr.rjayez.supersmashcalorie.domain.ErreurRecette
 import fr.rjayez.supersmashcalorie.domain.Unite
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -40,5 +41,10 @@ class LabelsTest {
             ErreurAjoutCombinaison.entries.size,
             ErreurAjoutCombinaison.entries.map { it.messageRes() }.distinct().size,
         )
+    }
+
+    @Test
+    fun `chaque erreur de recette a un message distinct`() {
+        assertEquals(ErreurRecette.entries.size, ErreurRecette.entries.map { it.messageRes() }.distinct().size)
     }
 }

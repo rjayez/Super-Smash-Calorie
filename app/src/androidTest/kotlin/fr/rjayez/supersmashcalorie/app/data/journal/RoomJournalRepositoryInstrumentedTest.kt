@@ -8,7 +8,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import fr.rjayez.supersmashcalorie.domain.Combinaison
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.Entree
+import fr.rjayez.supersmashcalorie.domain.Ingredient
 import fr.rjayez.supersmashcalorie.domain.LigneCombinaison
+import fr.rjayez.supersmashcalorie.domain.Recette
 import fr.rjayez.supersmashcalorie.domain.Unite
 import java.time.LocalDate
 import org.junit.After
@@ -92,7 +94,7 @@ class RoomJournalRepositoryInstrumentedTest {
     }
 
     @Test
-    fun une_entrée_de_la_base_version_1_reste_en_grammes_après_migration_vers_la_version_3() {
+    fun une_entrée_de_la_base_version_1_reste_en_grammes_après_migration_vers_la_version_4() {
         val fichier = context.getDatabasePath(databaseName)
         fichier.parentFile?.mkdirs()
         SQLiteDatabase.openOrCreateDatabase(fichier, null).use { base ->
@@ -120,7 +122,7 @@ class RoomJournalRepositoryInstrumentedTest {
         assertEquals(Unite.G, entree.unite)
         assertEquals(150.0, entree.quantiteG, 0.0)
         assertEquals(banane.copy(id = 1), entree)
-        assertEquals(3, database!!.openHelper.readableDatabase.version)
+        assertEquals(4, database!!.openHelper.readableDatabase.version)
         assertTrue(repository.combinaisons().isEmpty())
     }
 
@@ -165,13 +167,30 @@ class RoomJournalRepositoryInstrumentedTest {
         assertTrue(troisieme.combinaisons().isEmpty())
     }
 
+    @Test
+    fun les_recettes_sont_conservées_après_réouverture_de_la_base() {
+        val premier = openRepository()
+        val id = premier.enregistrerRecette(recette)
+        closeDatabase()
+
+        val second = openRepository()
+        assertEquals(listOf(recette.copy(id = id)), second.recettes())
+
+        second.modifierRecette(recette.copy(id = id, nom = "Gâteau léger", nombreParts = 6))
+        second.supprimerRecette(id)
+        closeDatabase()
+
+        val troisieme = openRepository()
+        assertTrue(troisieme.recettes().isEmpty())
+    }
+
     private fun openRepository(): RoomJournalRepository {
         val db = Room.databaseBuilder(context, JournalDatabase::class.java, databaseName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .allowMainThreadQueries()
             .build()
         database = db
-        return RoomJournalRepository(db.entreeDao(), db.combinaisonDao())
+        return RoomJournalRepository(db.entreeDao(), db.combinaisonDao(), db.recetteDao())
     }
 
     private fun closeDatabase() {
@@ -188,6 +207,16 @@ class RoomJournalRepositoryInstrumentedTest {
                 LigneCombinaison("ciqual:7003", "Pain baguette", 60.0),
                 LigneCombinaison("ciqual:17001", "Beurre doux", 10.0),
             ),
+        )
+        val recette = Recette(
+            id = 0,
+            nom = "Gâteau",
+            ingredients = listOf(
+                Ingredient("ciqual:4001", "Farine de blé", 400.0),
+                Ingredient("ciqual:22000", "Œuf", 400.0),
+            ),
+            poidsCuitG = 800.0,
+            nombreParts = 4,
         )
         val banane = Entree(
             id = 0,

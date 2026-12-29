@@ -77,6 +77,53 @@ interface CombinaisonDao {
     }
 }
 
+@Dao
+interface RecetteDao {
+    @Query("SELECT * FROM recette ORDER BY id")
+    fun recettes(): List<RecetteEntity>
+
+    @Query("SELECT * FROM ingredient_recette WHERE recetteId = :recetteId ORDER BY id")
+    fun ingredients(recetteId: Long): List<IngredientEntity>
+
+    @Insert
+    fun inserer(recette: RecetteEntity): Long
+
+    @Update
+    fun modifier(recette: RecetteEntity)
+
+    @Query("DELETE FROM recette WHERE id = :id")
+    fun supprimer(id: Long)
+
+    @Insert
+    fun insererIngredients(ingredients: List<IngredientEntity>)
+
+    @Query("DELETE FROM ingredient_recette WHERE recetteId = :recetteId")
+    fun supprimerIngredients(recetteId: Long)
+
+    /** Insère une recette et ses ingrédients dans une seule transaction. */
+    @Transaction
+    fun enregistrerAvecIngredients(recette: RecetteEntity, ingredients: List<IngredientEntity>): Long {
+        val id = inserer(recette)
+        insererIngredients(ingredients.map { it.copy(recetteId = id) })
+        return id
+    }
+
+    /** Remplace les champs et les ingrédients d'une recette dans une seule transaction. */
+    @Transaction
+    fun modifierAvecIngredients(recette: RecetteEntity, ingredients: List<IngredientEntity>) {
+        modifier(recette)
+        supprimerIngredients(recette.id)
+        insererIngredients(ingredients)
+    }
+
+    /** Supprime une recette et ses ingrédients dans une seule transaction. */
+    @Transaction
+    fun supprimerAvecIngredients(id: Long) {
+        supprimerIngredients(id)
+        supprimer(id)
+    }
+}
+
 /** Ajoute les tables des combinaisons à la base utilisateur version 1. */
 val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -100,12 +147,36 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
+/** Ajoute les tables des recettes à la base utilisateur version 3. */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `recette` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `nom` TEXT NOT NULL, " +
+                "`poidsCuitG` REAL NOT NULL, `nombreParts` INTEGER NOT NULL)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `ingredient_recette` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`recetteId` INTEGER NOT NULL, `alimentId` TEXT NOT NULL, " +
+                "`alimentNom` TEXT NOT NULL, `quantiteG` REAL NOT NULL)",
+        )
+    }
+}
+
 @Database(
-    entities = [EntreeEntity::class, CombinaisonEntity::class, LigneCombinaisonEntity::class],
-    version = 3,
+    entities = [
+        EntreeEntity::class,
+        CombinaisonEntity::class,
+        LigneCombinaisonEntity::class,
+        RecetteEntity::class,
+        IngredientEntity::class,
+    ],
+    version = 4,
     exportSchema = false,
 )
 abstract class JournalDatabase : RoomDatabase() {
     abstract fun entreeDao(): EntreeDao
     abstract fun combinaisonDao(): CombinaisonDao
+    abstract fun recetteDao(): RecetteDao
 }

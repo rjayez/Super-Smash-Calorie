@@ -7,6 +7,7 @@ import fr.rjayez.supersmashcalorie.domain.DepotAliments
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
 import fr.rjayez.supersmashcalorie.domain.Entree
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
+import fr.rjayez.supersmashcalorie.domain.Recette
 import fr.rjayez.supersmashcalorie.domain.Source
 import fr.rjayez.supersmashcalorie.domain.Unite
 import fr.rjayez.supersmashcalorie.domain.apport
@@ -426,5 +427,13 @@ class AddViewModelTest {
         override fun modifierCombinaison(combinaison: Combinaison) = Unit
 
         override fun supprimerCombinaison(id: Long) = Unit
+
+        override fun recettes(): List<Recette> = emptyList()
+
+        override fun enregistrerRecette(recette: Recette): Long = 0L
+
+        override fun modifierRecette(recette: Recette) = Unit
+
+        override fun supprimerRecette(id: Long) = Unit
     }
 }

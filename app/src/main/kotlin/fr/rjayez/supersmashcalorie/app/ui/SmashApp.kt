@@ -28,6 +28,7 @@ import fr.rjayez.supersmashcalorie.app.feature.day.DayScreen
 import fr.rjayez.supersmashcalorie.app.feature.day.DayViewModel
 import fr.rjayez.supersmashcalorie.app.feature.profile.ProfileWeightScreen
 import fr.rjayez.supersmashcalorie.app.feature.recipes.RecipesScreen
+import fr.rjayez.supersmashcalorie.app.feature.recipes.RecipesViewModel
 import fr.rjayez.supersmashcalorie.app.feature.savedmeals.SavedMealsScreen
 import fr.rjayez.supersmashcalorie.app.feature.savedmeals.SavedMealsViewModel
 
@@ -47,6 +48,7 @@ fun SmashApp(
     addViewModel: AddViewModel,
     dayViewModel: DayViewModel,
     savedMealsViewModel: SavedMealsViewModel,
+    recipesViewModel: RecipesViewModel,
 ) {
     var destination by rememberSaveable { mutableStateOf(AppDestination.DAY) }
 
@@ -128,7 +130,28 @@ fun SmashApp(
                         onEditorCancel = savedMealsViewModel::onEditorCancel,
                     )
                 }
-                AppDestination.RECIPES -> RecipesScreen()
+                AppDestination.RECIPES -> {
+                    val state by recipesViewModel.state.collectAsState()
+                    RecipesScreen(
+                        state = state,
+                        onAddClick = recipesViewModel::onAddClick,
+                        onRecetteClick = recipesViewModel::onRecetteClick,
+                        onFicheClose = recipesViewModel::onFicheClose,
+                        onEditClick = { recipesViewModel.onEditClick(it.recette) },
+                        onDeleteClick = { recipesViewModel.onDeleteClick(it.recette) },
+                        onEditorNomChange = recipesViewModel::onEditorNomChange,
+                        onEditorPoidsCuitChange = recipesViewModel::onEditorPoidsCuitChange,
+                        onEditorNombrePartsChange = recipesViewModel::onEditorNombrePartsChange,
+                        onEditorQueryChange = recipesViewModel::onEditorQueryChange,
+                        onEditorAlimentClick = recipesViewModel::onEditorAlimentClick,
+                        onEditorQuantityChange = recipesViewModel::onEditorQuantityChange,
+                        onEditorAddIngredient = recipesViewModel::onEditorAddIngredient,
+                        onEditorIngredientQuantiteChange = recipesViewModel::onEditorIngredientQuantiteChange,
+                        onEditorRemoveIngredient = recipesViewModel::onEditorRemoveIngredient,
+                        onEditorConfirm = recipesViewModel::onEditorConfirm,
+                        onEditorCancel = recipesViewModel::onEditorCancel,
+                    )
+                }
                 AppDestination.PROFILE_WEIGHT -> ProfileWeightScreen()
             }
         }

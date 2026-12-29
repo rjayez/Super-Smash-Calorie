@@ -4,14 +4,17 @@ import fr.rjayez.supersmashcalorie.domain.Combinaison
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
 import fr.rjayez.supersmashcalorie.domain.Entree
+import fr.rjayez.supersmashcalorie.domain.Ingredient
 import fr.rjayez.supersmashcalorie.domain.LigneCombinaison
+import fr.rjayez.supersmashcalorie.domain.Recette
 import fr.rjayez.supersmashcalorie.domain.Unite
 import java.time.LocalDate
 
-/** Dépôt des entrées du journal et des combinaisons adossé à la base utilisateur Room. */
+/** Dépôt des entrées du journal, des combinaisons et des recettes adossé à la base utilisateur Room. */
 class RoomJournalRepository(
     private val entreeDao: EntreeDao,
     private val combinaisonDao: CombinaisonDao,
+    private val recetteDao: RecetteDao,
 ) : DepotJournal {
     override fun entreesDuJour(jour: LocalDate): List<Entree> =
         entreeDao.entreesDuJour(jour.toString()).map { it.toEntree() }
@@ -47,6 +50,38 @@ class RoomJournalRepository(
     )
 
     override fun supprimerCombinaison(id: Long) = combinaisonDao.supprimerAvecLignes(id)
+
+    override fun recettes(): List<Recette> =
+        recetteDao.recettes().map { entite ->
+            Recette(
+                id = entite.id,
+                nom = entite.nom,
+                ingredients = recetteDao.ingredients(entite.id).map { it.toIngredient() },
+                poidsCuitG = entite.poidsCuitG,
+                nombreParts = entite.nombreParts,
+            )
+        }
+
+    override fun enregistrerRecette(recette: Recette): Long = recetteDao.enregistrerAvecIngredients(
+        RecetteEntity(
+            nom = recette.nom,
+            poidsCuitG = recette.poidsCuitG,
+            nombreParts = recette.nombreParts,
+        ),
+        recette.ingredients.map { it.toEntity(0) },
+    )
+
+    override fun modifierRecette(recette: Recette) = recetteDao.modifierAvecIngredients(
+        RecetteEntity(
+            id = recette.id,
+            nom = recette.nom,
+            poidsCuitG = recette.poidsCuitG,
+            nombreParts = recette.nombreParts,
+        ),
+        recette.ingredients.map { it.toEntity(recette.id) },
+    )
+
+    override fun supprimerRecette(id: Long) = recetteDao.supprimerAvecIngredients(id)
 }
 
 /** Convertit une ligne Room en entrée du domaine. */
@@ -92,3 +127,16 @@ internal fun LigneCombinaison.toEntity(combinaisonId: Long): LigneCombinaisonEnt
         alimentNom = alimentNom,
         quantiteG = quantiteG,
     )
+
+internal fun IngredientEntity.toIngredient(): Ingredient = Ingredient(
+    alimentId = alimentId,
+    alimentNom = alimentNom,
+    quantiteG = quantiteG,
+)
+
+internal fun Ingredient.toEntity(recetteId: Long): IngredientEntity = IngredientEntity(
+    recetteId = recetteId,
+    alimentId = alimentId,
+    alimentNom = alimentNom,
+    quantiteG = quantiteG,
+)

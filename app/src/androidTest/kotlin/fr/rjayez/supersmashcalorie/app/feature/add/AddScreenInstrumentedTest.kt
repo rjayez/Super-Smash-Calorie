@@ -18,6 +18,7 @@ import fr.rjayez.supersmashcalorie.domain.DepotAliments
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
 import fr.rjayez.supersmashcalorie.domain.Entree
 import fr.rjayez.supersmashcalorie.domain.LigneCombinaison
+import fr.rjayez.supersmashcalorie.domain.Recette
 import fr.rjayez.supersmashcalorie.domain.Source
 import fr.rjayez.supersmashcalorie.domain.Unite
 import java.time.LocalDate
@@ -275,6 +276,14 @@ class AddScreenInstrumentedTest {
         override fun modifierCombinaison(combinaison: Combinaison) = Unit
 
         override fun supprimerCombinaison(id: Long) = Unit
+
+        override fun recettes(): List<Recette> = emptyList()
+
+        override fun enregistrerRecette(recette: Recette): Long = 1L
+
+        override fun modifierRecette(recette: Recette) = Unit
+
+        override fun supprimerRecette(id: Long) = Unit
     }
 
     private fun aliment(
