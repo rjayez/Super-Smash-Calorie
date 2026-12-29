@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import fr.rjayez.supersmashcalorie.domain.Ingredient
 import fr.rjayez.supersmashcalorie.domain.Recette
+import fr.rjayez.supersmashcalorie.domain.Unite
 import java.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -35,7 +36,7 @@ class JournalDatabaseMigrationInstrumentedTest {
     }
 
     @Test
-    fun la_migration_de_la_version_2_vers_la_version_4_conserve_les_données_et_ajoute_les_recettes() {
+    fun la_migration_de_la_version_3_vers_la_version_4_conserve_les_données_et_ajoute_les_recettes() {
         val fichier = context.getDatabasePath(databaseName)
         fichier.parentFile?.mkdirs()
         val sqlite = SQLiteDatabase.openOrCreateDatabase(fichier, null)
@@ -44,7 +45,7 @@ class JournalDatabaseMigrationInstrumentedTest {
                 "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `jour` TEXT NOT NULL, " +
                 "`creneau` TEXT NOT NULL, `alimentId` TEXT NOT NULL, `alimentNom` TEXT NOT NULL, " +
                 "`quantiteG` REAL NOT NULL, `kcalPour100g` REAL, `proteinesPour100g` REAL, " +
-                "`glucidesPour100g` REAL, `lipidesPour100g` REAL)",
+                "`glucidesPour100g` REAL, `lipidesPour100g` REAL, `unite` TEXT NOT NULL)",
         )
         sqlite.execSQL(
             "CREATE TABLE `combinaison` (" +
@@ -56,15 +57,15 @@ class JournalDatabaseMigrationInstrumentedTest {
                 "`alimentId` TEXT NOT NULL, `alimentNom` TEXT NOT NULL, `quantiteG` REAL NOT NULL)",
         )
         sqlite.execSQL(
-            "INSERT INTO entree (jour, creneau, alimentId, alimentNom, quantiteG, kcalPour100g) " +
-                "VALUES ('2026-12-27', 'PETIT_DEJEUNER', 'ciqual:13005', 'Banane', 150.0, 89.0)",
+            "INSERT INTO entree (jour, creneau, alimentId, alimentNom, quantiteG, kcalPour100g, unite) " +
+                "VALUES ('2026-12-27', 'PETIT_DEJEUNER', 'ciqual:13005', 'Banane', 150.0, 89.0, 'G')",
         )
         sqlite.execSQL("INSERT INTO combinaison (nom) VALUES ('Petit-déjeuner')")
         sqlite.execSQL(
             "INSERT INTO ligne_combinaison (combinaisonId, alimentId, alimentNom, quantiteG) " +
                 "VALUES (1, 'ciqual:7003', 'Pain baguette', 60.0)",
         )
-        sqlite.version = 2
+        sqlite.version = 3
         sqlite.close()
 
         val db = Room.databaseBuilder(context, JournalDatabase::class.java, databaseName)
@@ -76,6 +77,7 @@ class JournalDatabaseMigrationInstrumentedTest {
 
         val entree = repository.entreesDuJour(LocalDate.of(2026, 12, 27)).single()
         assertEquals("Banane", entree.alimentNom)
+        assertEquals(Unite.G, entree.unite)
         assertEquals(150.0, entree.quantiteG, 0.0)
         assertNull(entree.lipidesPour100g)
         assertEquals("Petit-déjeuner", repository.combinaisons().single().nom)
