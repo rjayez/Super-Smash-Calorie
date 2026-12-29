@@ -1,6 +1,7 @@
 package fr.rjayez.supersmashcalorie.app.data.journal
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -88,6 +89,39 @@ class RoomJournalRepositoryInstrumentedTest {
         assertEquals(banane.alimentNom, entree.alimentNom)
         assertEquals(1, second.entreesDuJour(jour.plusDays(1)).size)
         assertTrue(second.entreesDuJour(jour.plusDays(2)).isEmpty())
+    }
+
+    @Test
+    fun une_entrée_de_la_base_version_1_reste_en_grammes_après_migration_vers_la_version_3() {
+        val fichier = context.getDatabasePath(databaseName)
+        fichier.parentFile?.mkdirs()
+        SQLiteDatabase.openOrCreateDatabase(fichier, null).use { base ->
+            base.execSQL(
+                "CREATE TABLE IF NOT EXISTS `entree` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`jour` TEXT NOT NULL, `creneau` TEXT NOT NULL, " +
+                    "`alimentId` TEXT NOT NULL, `alimentNom` TEXT NOT NULL, " +
+                    "`quantiteG` REAL NOT NULL, `kcalPour100g` REAL, " +
+                    "`proteinesPour100g` REAL, `glucidesPour100g` REAL, " +
+                    "`lipidesPour100g` REAL)",
+            )
+            base.execSQL(
+                "INSERT INTO `entree` (`jour`, `creneau`, `alimentId`, `alimentNom`, `quantiteG`, " +
+                    "`kcalPour100g`, `proteinesPour100g`, `glucidesPour100g`, `lipidesPour100g`) " +
+                    "VALUES ('2026-12-27', 'PETIT_DEJEUNER', 'ciqual:13005', 'Banane', 150.0, " +
+                    "89.0, 1.1, 19.7, NULL)",
+            )
+            base.version = 1
+        }
+
+        val repository = openRepository()
+
+        val entree = repository.entreesDuJour(jour).single()
+        assertEquals(Unite.G, entree.unite)
+        assertEquals(150.0, entree.quantiteG, 0.0)
+        assertEquals(banane.copy(id = 1), entree)
+        assertEquals(3, database!!.openHelper.readableDatabase.version)
+        assertTrue(repository.combinaisons().isEmpty())
     }
 
     @Test
