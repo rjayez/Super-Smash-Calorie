@@ -18,6 +18,7 @@ import fr.rjayez.supersmashcalorie.domain.DepotAliments
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
 import fr.rjayez.supersmashcalorie.domain.Entree
 import fr.rjayez.supersmashcalorie.domain.LigneCombinaison
+import fr.rjayez.supersmashcalorie.domain.PortionParDefaut
 import fr.rjayez.supersmashcalorie.domain.Source
 import fr.rjayez.supersmashcalorie.domain.Unite
 import java.time.LocalDate
@@ -231,6 +232,38 @@ class AddScreenInstrumentedTest {
 
         composeRule.onNodeWithText("Quantité (g)").assertIsDisplayed()
         composeRule.onAllNodesWithText("Unité").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Portion proposée", substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun la_fiche_d_un_aliment_affiche_sa_portion_par_défaut() {
+        val pates = aliment(
+            id = "ciqual:9811",
+            source = Source.CIQUAL,
+            nom = "Pâtes cuites",
+            marque = null,
+            kcal = 167.0,
+        ).copy(categorie = "pâtes, riz et céréales")
+
+        composeRule.setContent {
+            AddScreen(
+                state = AddUiState(
+                    selectedAliment = pates,
+                    portionParDefaut = PortionParDefaut("1 bol", 250.0),
+                    quantityInput = "250",
+                ),
+                onQueryChange = {},
+                onAlimentClick = {},
+                onCreneauChange = {},
+                onUniteChange = {},
+                onQuantityChange = {},
+                onConfirmAdd = {},
+                onCancelAdd = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Portion proposée : 1 bol (250 g)").assertIsDisplayed()
+        composeRule.onNodeWithText("250").assertIsDisplayed()
     }
 
     private class FakeAlimentRepository(

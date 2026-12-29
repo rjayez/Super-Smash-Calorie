@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.AlimentResultRow
 import fr.rjayez.supersmashcalorie.app.ui.QuantityField
+import fr.rjayez.supersmashcalorie.app.ui.formatGrammes
 import fr.rjayez.supersmashcalorie.app.ui.labelRes
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Creneau
@@ -116,6 +117,16 @@ private fun AddEntreeDialog(
                             )
                         }
                     }
+                }
+                state.portionParDefaut?.let { portion ->
+                    Text(
+                        text = stringResource(
+                            R.string.default_portion,
+                            portion.nom,
+                            formatGrammes(portion.grammes),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
                 QuantityField(
                     value = state.quantityInput,

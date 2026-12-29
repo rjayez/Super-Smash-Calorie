@@ -1,0 +1,64 @@
+package fr.rjayez.supersmashcalorie.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PortionParDefautTest {
+    private fun aliment(categorie: String?): Aliment = Aliment(
+        id = "ciqual:9811",
+        source = Source.CIQUAL,
+        nom = "Pâtes sèches, standard, cuites, sans sel ajouté",
+        nomNormalise = "pates seches, standard, cuites, sans sel ajoute",
+        marque = null,
+        codeBarres = null,
+        categorie = categorie,
+        kcal = 167.0,
+        proteines = 6.1,
+        glucides = 31.4,
+        lipides = 1.1,
+    )
+
+    @Test
+    fun `chaque portion de la table a un nom et des grammes strictement positifs`() {
+        assertTrue(tablePortionsParDefaut.isNotEmpty())
+        tablePortionsParDefaut.forEach { (categorie, portion) ->
+            assertEquals(categorie, normaliser(categorie))
+            assertTrue(portion.nom.isNotBlank())
+            assertTrue(portion.grammes.isFinite() && portion.grammes > 0.0)
+        }
+    }
+
+    @Test
+    fun `un aliment de catégorie connue propose sa portion par défaut`() {
+        val portion = portionParDefaut(aliment("pâtes, riz et céréales"))
+
+        assertEquals(PortionParDefaut("1 bol", 250.0), portion)
+    }
+
+    @Test
+    fun `la catégorie est reconnue sans tenir compte des accents ni des majuscules`() {
+        val portion = portionParDefaut(aliment("LÉGUMES"))
+
+        assertEquals(PortionParDefaut("1 portion de légumes", 200.0), portion)
+    }
+
+    @Test
+    fun `une catégorie hiérarchique Open Food Facts trouve sa portion par un segment`() {
+        val portion = portionParDefaut(aliment("Snacks, Snacks sucrés, Biscuits et gâteaux"))
+
+        assertEquals(PortionParDefaut("1 portion", 30.0), portion)
+    }
+
+    @Test
+    fun `un aliment sans catégorie n'a pas de portion par défaut`() {
+        assertNull(portionParDefaut(aliment(null)))
+    }
+
+    @Test
+    fun `un aliment de catégorie inconnue n'a pas de portion par défaut`() {
+        assertNull(portionParDefaut(aliment("catégorie inconnue")))
+        assertNull(portionParDefaut(aliment("en:cheeses")))
+    }
+}

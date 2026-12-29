@@ -2,15 +2,19 @@ package fr.rjayez.supersmashcalorie.app.feature.add
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import fr.rjayez.supersmashcalorie.app.ui.formatValeur
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.DepotAliments
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
+import fr.rjayez.supersmashcalorie.domain.GRAMMES_PAR_CENTILITRE
+import fr.rjayez.supersmashcalorie.domain.PortionParDefaut
 import fr.rjayez.supersmashcalorie.domain.ResultatQuantite
 import fr.rjayez.supersmashcalorie.domain.Unite
 import fr.rjayez.supersmashcalorie.domain.creerEntree
 import fr.rjayez.supersmashcalorie.domain.journeeDe
+import fr.rjayez.supersmashcalorie.domain.portionParDefaut
 import fr.rjayez.supersmashcalorie.domain.validerQuantite
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineDispatcher
@@ -28,6 +32,7 @@ data class AddUiState(
     val selectedAliment: Aliment? = null,
     val selectedCreneau: Creneau? = null,
     val selectedUnite: Unite = Unite.G,
+    val portionParDefaut: PortionParDefaut? = null,
     val quantityInput: String = "",
     val quantityError: ErreurQuantite? = null,
 )
@@ -57,11 +62,14 @@ class AddViewModel(
     }
 
     fun onAlimentClick(aliment: Aliment) {
+        val unite = if (aliment.liquide) Unite.CL else Unite.G
+        val portion = portionParDefaut(aliment)
         _state.value = _state.value.copy(
             selectedAliment = aliment,
             selectedCreneau = null,
-            selectedUnite = if (aliment.liquide) Unite.CL else Unite.G,
-            quantityInput = "",
+            selectedUnite = unite,
+            portionParDefaut = portion,
+            quantityInput = quantiteDePortion(portion, unite),
             quantityError = null,
         )
     }
@@ -71,9 +79,16 @@ class AddViewModel(
     }
 
     fun onUniteChange(unite: Unite) {
-        val aliment = _state.value.selectedAliment ?: return
+        val current = _state.value
+        val aliment = current.selectedAliment ?: return
         if (unite == Unite.CL && !aliment.liquide) return
-        _state.value = _state.value.copy(selectedUnite = unite, quantityError = null)
+        // Reconvertit la portion proposée si elle n'a pas été corrigée par l'utilisateur.
+        val quantite = if (current.quantityInput == quantiteDePortion(current.portionParDefaut, current.selectedUnite)) {
+            quantiteDePortion(current.portionParDefaut, unite)
+        } else {
+            current.quantityInput
+        }
+        _state.value = current.copy(selectedUnite = unite, quantityInput = quantite, quantityError = null)
     }
 
     fun onQuantityChange(saisie: String) {
@@ -85,6 +100,7 @@ class AddViewModel(
             selectedAliment = null,
             selectedCreneau = null,
             selectedUnite = Unite.G,
+            portionParDefaut = null,
             quantityInput = "",
             quantityError = null,
         )
@@ -110,6 +126,7 @@ class AddViewModel(
                     selectedAliment = null,
                     selectedCreneau = null,
                     selectedUnite = Unite.G,
+                    portionParDefaut = null,
                     quantityInput = "",
                     quantityError = null,
                 )
@@ -119,4 +136,10 @@ class AddViewModel(
             }
         }
     }
+
+    private fun quantiteDePortion(portion: PortionParDefaut?, unite: Unite): String =
+        portion?.let {
+            val dansUnite = if (unite == Unite.CL) it.grammes / GRAMMES_PAR_CENTILITRE else it.grammes
+            formatValeur(dansUnite)
+        }.orEmpty()
 }
