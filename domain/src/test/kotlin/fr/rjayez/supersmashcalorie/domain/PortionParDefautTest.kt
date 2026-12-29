@@ -68,6 +68,99 @@ class PortionParDefautTest {
     @Test
     fun `un aliment de catégorie inconnue n'a pas de portion par défaut`() {
         assertNull(portionParDefaut(aliment("catégorie inconnue")))
-        assertNull(portionParDefaut(aliment("en:cheeses")))
+        assertNull(portionParDefaut(aliment("en:mystery-food")))
+    }
+
+    @Test
+    fun `chaque règle du mapping vise une clé de la table`() {
+        assertTrue(reglesSegments.isNotEmpty())
+        reglesSegments.forEach { regle ->
+            assertTrue("clé absente de la table : ${regle.cle}", tablePortionsParDefaut.containsKey(regle.cle))
+            assertEquals(regle.cle, normaliser(regle.cle))
+        }
+    }
+
+    @Test
+    fun `le segment le plus spécifique d'une catégorie Open Food Facts gagne`() {
+        assertEquals(
+            PortionParDefaut("1 bière", 330.0),
+            portionParDefaut(aliment("Boissons, Boissons alcoolisées, Bières")),
+        )
+        assertEquals(
+            PortionParDefaut("1 verre de vin", 150.0),
+            portionParDefaut(aliment("Boissons, Boissons alcoolisées, Vins, Vins français, Bordeaux")),
+        )
+        assertEquals(
+            PortionParDefaut("1 portion", 50.0),
+            portionParDefaut(aliment("Viandes et dérivés, Viandes, Charcuteries, Jambons, Jambons blancs")),
+        )
+        assertEquals(
+            PortionParDefaut("1 portion", 125.0),
+            portionParDefaut(aliment("Viandes et dérivés, Viandes, Poulet et dérivés, Volailles, Poulets, Filets de poulet")),
+        )
+        assertEquals(
+            PortionParDefaut("1 part", 100.0),
+            portionParDefaut(aliment("Snacks, Snacks sucrés, Biscuits et gâteaux, Gâteaux, Donuts")),
+        )
+        assertEquals(
+            PortionParDefaut("1 portion", 125.0),
+            portionParDefaut(aliment("Produits de la mer, Poissons et dérivés, Poissons, Saumons, Poissons fumés, Saumons fumés")),
+        )
+        assertEquals(
+            PortionParDefaut("1 bol", 250.0),
+            portionParDefaut(aliment("Aliments et boissons à base de végétaux, Aliments d'origine végétale, Céréales et pommes de terre, Pâtes alimentaires")),
+        )
+    }
+
+    @Test
+    fun `les mots-clés français et anglais reconnaissent les catégories Open Food Facts`() {
+        assertEquals(
+            PortionParDefaut("1 portion", 30.0),
+            portionParDefaut(aliment("en:cheeses")),
+        )
+        assertEquals(
+            PortionParDefaut("1 pot", 125.0),
+            portionParDefaut(aliment("Dairies, Fermented foods, Fermented milk products")),
+        )
+        assertEquals(
+            PortionParDefaut("1 pot", 125.0),
+            portionParDefaut(aliment("Desserts lactés au chocolat")),
+        )
+        assertEquals(
+            PortionParDefaut("1 cuillère à soupe", 10.0),
+            portionParDefaut(aliment("en:extra-virgin-olive-oils")),
+        )
+        assertEquals(
+            PortionParDefaut("1 portion", 30.0),
+            portionParDefaut(aliment("en:shortbread-cookies")),
+        )
+        assertEquals(
+            PortionParDefaut("1 pièce", 60.0),
+            portionParDefaut(aliment("Snacks, Snacks sucrés, Viennoiseries, Pains au chocolat")),
+        )
+        assertEquals(
+            PortionParDefaut("1 bol", 250.0),
+            portionParDefaut(aliment("Riz au lait")),
+        )
+        assertEquals(
+            PortionParDefaut("1 portion de légumes", 200.0),
+            portionParDefaut(aliment("Aliments à base de fruits et de légumes, Haricots verts fins")),
+        )
+        assertEquals(
+            PortionParDefaut("1 verre", 200.0),
+            portionParDefaut(aliment("Boissons, Boissons aux fruits, Jus de pomme")),
+        )
+        assertEquals(
+            PortionParDefaut("1 fruit", 120.0),
+            portionParDefaut(aliment("Fruits et produits dérivés, Pommes")),
+        )
+    }
+
+    @Test
+    fun `les segments fourre-tout sont ignorés`() {
+        assertNull(portionParDefaut(aliment(" , ")))
+        assertNull(portionParDefaut(aliment("Aliments et boissons à base de végétaux, Aliments d'origine végétale")))
+        assertNull(portionParDefaut(aliment("Produits laitiers")))
+        assertNull(portionParDefaut(aliment("Matières grasses")))
     }
 }

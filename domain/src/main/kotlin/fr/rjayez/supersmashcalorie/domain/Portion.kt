@@ -52,14 +52,262 @@ val tablePortionsParDefaut: Map<String, PortionParDefaut> = listOf(
 
 /**
  * Retourne la portion par défaut d'un aliment selon sa catégorie, ou null s'il n'en a pas.
- * La catégorie est d'abord comparée en entier, puis segment par segment pour les catégories
- * hiérarchiques d'Open Food Facts.
+ * La catégorie est d'abord comparée en entier. Pour les catégories hiérarchiques d'Open Food
+ * Facts, les segments sont parcourus du plus spécifique au plus général : clé exacte de la
+ * table, puis mots-clés français et anglais.
  */
 fun portionParDefaut(aliment: Aliment): PortionParDefaut? {
     val categorie = aliment.categorie ?: return null
     val normalisee = normaliser(categorie)
-    return tablePortionsParDefaut[normalisee]
-        ?: normalisee.split(',').firstNotNullOfOrNull { segment ->
-            tablePortionsParDefaut[segment.trim()]
-        }
+    tablePortionsParDefaut[normalisee]?.let { return it }
+    return normalisee.split(',').asReversed().firstNotNullOfOrNull { segment ->
+        portionDuSegment(segment)
+    }
 }
+
+private fun portionDuSegment(segment: String): PortionParDefaut? {
+    val propre = normaliserSegment(segment)
+    if (propre.isEmpty() || segmentsIgnores.any { it.containsMatchIn(propre) }) return null
+    tablePortionsParDefaut[propre]?.let { return it }
+    val regle = reglesSegments.firstOrNull { it.motif.containsMatchIn(propre) } ?: return null
+    return tablePortionsParDefaut[regle.cle]
+}
+
+/** Retire le préfixe de langue (`en:`), les tirets et les apostrophes d'un segment. */
+private fun normaliserSegment(segment: String): String {
+    val sansLangue = normaliser(segment).replace(Regex("^[a-z]{2}:"), "")
+    return normaliser(sansLangue.replace('-', ' ').replace('\'', ' '))
+}
+
+/** Clé de la table et motif reconnus dans un segment de catégorie Open Food Facts. */
+internal data class RegleSegment(
+    val cle: String,
+    val motif: Regex,
+)
+
+/**
+ * Segments trop larges pour proposer une portion : ils regroupent des aliments très différents.
+ * Un segment de ce type est ignoré et le segment parent est examiné.
+ */
+private val segmentsIgnores = listOf(
+    Regex(" a base de "),
+    Regex(" d'origine "),
+    Regex(" et de "),
+    Regex("^matieres grasses$"),
+    Regex("^produits laitiers$"),
+    Regex("^produits a tartiner( |$)"),
+    Regex("^cereales et pommes de terre$"),
+    Regex("^boissons? et preparations de boissons?$"),
+)
+
+/**
+ * Règles du mapping Open Food Facts, ordonnées du plus spécifique au plus général.
+ * La première règle dont le motif correspond au segment donne sa portion.
+ * Chaque clé doit exister dans [tablePortionsParDefaut].
+ */
+internal val reglesSegments = listOf(
+    RegleSegment(
+        "pizzas, tartes et crepes salees",
+        Regex("""\b(pizzas?|tartes? salees?|crepes? salees?|quiches?|fougasse|pissaladiere|flammekueche)\b"""),
+    ),
+    RegleSegment(
+        "sandwichs",
+        Regex("""\b(sandwichs?|wraps?|burritos?)\b"""),
+    ),
+    RegleSegment(
+        "soupes",
+        Regex("""\b(soupes?|veloutes?|potages?|gaspacho|bouillons?)\b"""),
+    ),
+    RegleSegment(
+        "plats composes",
+        Regex(
+            """\b(plats? composes?|plats? prepares?|plats? cuisines?|lasagnes?|gratins?|""" +
+                """hachis parmentier|paella|risotto|tajine|curry|salades? composees?|prepared meals?)\b"""
+        ),
+    ),
+    RegleSegment(
+        "viennoiseries",
+        Regex(
+            """\b(viennoiseries?|croissants?|pains? au chocolat|chocolatines?|brioches?|""" +
+                """chaussons? aux pommes?|pains? aux raisins|panettone|pastries|pastry)\b"""
+        ),
+    ),
+    RegleSegment(
+        "pains et assimiles",
+        Regex("""\b(pains?|baguettes?|pain de mie|biscottes?|pains? grilles?|pains? et assimiles|breads?)\b"""),
+    ),
+    RegleSegment(
+        "snacks",
+        Regex(
+            """\b(snacks?|snacks? sucres?|snacks? sales?|amuse gueules?|chips|bonbons?|""" +
+                """confiseries?|confectioneries?|candies|candy|aperitifs?|biscuits? aperitifs?|biscuits?|""" +
+                """biscuits? et gateaux|madeleines?|marshmallows?|sweet snacks?|shortbread cookies?)\b"""
+        ),
+    ),
+    RegleSegment(
+        "produits laitiers frais et alternatives vegetales",
+        Regex(
+            """\b(yaourts?|yogourts?|yogurts?|fromages? blancs?|faisselle|skyr|quark|""" +
+                """desserts? lactes?|desserts? lactes? fermentes?|produits? laitiers? frais|""" +
+                """produits? laitiers? fermentes?|fermented milk products?)\b"""
+        ),
+    ),
+    RegleSegment(
+        "fromages et alternatives vegetales",
+        Regex(
+            """^(fromages?|comtes?|camemberts?|mozzarella|chevres?|bries?|emmental|raclette|fetas?|""" +
+                """parmesan)( |$)|\bcheeses?\b"""
+        ),
+    ),
+    RegleSegment(
+        "gateaux et patisseries",
+        Regex(
+            """\b(gateaux?|patisseries?|cakes?|brownies?|muffins?|tartes? sucrees?|eclairs?|""" +
+                """millefeuilles?|macarons?|donuts?|desserts?|cookies?)\b"""
+        ),
+    ),
+    RegleSegment(
+        "chocolats et produits a base de chocolat",
+        Regex("""\b(chocolats?|chocolates?|cacao|pate de cacao|chocolats? noirs?|chocolats? au lait)\b"""),
+    ),
+    RegleSegment(
+        "confitures et assimiles",
+        Regex(
+            """\b(confitures?|confitures? et marmelades?|marmelades?|jams?|pates? a tartiner|""" +
+                """produits? a tartiner sucres?|spreads?|sweet spreads?)\b"""
+        ),
+    ),
+    RegleSegment(
+        "fruits a coque et graines oleagineuses",
+        Regex(
+            """\b(fruits? a coques?|fruits? a coques? et derives?|noix|amandes?|noisettes?|pistaches?|""" +
+                """cacahuetes?|graines?|oleagineux|nuts?|peanuts?|almonds?|peanut butters?|seeds?)\b"""
+        ),
+    ),
+    RegleSegment(
+        "laits",
+        Regex("""^(laits?|laits? vegetaux|laits? de coco)( |$)|\b(milks?|plant based milks?)\b"""),
+    ),
+    RegleSegment(
+        "beurres",
+        Regex("""^beurres?( |$)"""),
+    ),
+    RegleSegment(
+        "margarines",
+        Regex("""^margarines?( |$)"""),
+    ),
+    RegleSegment(
+        "huiles et graisses vegetales",
+        Regex("""\b(huiles?|matieres? grasses? vegetales?|graisses? vegetales?|oils?)\b"""),
+    ),
+    RegleSegment(
+        "sauces",
+        Regex(
+            """\b(sauces?|condiments?|mayonnaises?|ketchups?|moutardes?|mustards?|vinaigrettes?|pestos?|""" +
+                """sauces? tomate|tomato sauces?|sauces? pour pates?|tapeno?ades?)\b"""
+        ),
+    ),
+    RegleSegment(
+        "oeufs",
+        Regex("""^(oeufs?|oeufs? durs?|oeufs? frais|oeufs? de poule|eggs?|chicken eggs?|large eggs?)$"""),
+    ),
+    RegleSegment(
+        "charcuteries",
+        Regex(
+            """\b(charcuteries?|jambons?|lardons?|bacons?|saucisses?|saucissons?|terrines?|rillettes?|""" +
+                """pates? en croute|boudins?|chorizos?|salamis?|mortadelles?|andouillettes?|cervelas|""" +
+                """coppas?|fuets?|foies? gras)\b"""
+        ),
+    ),
+    RegleSegment(
+        "viandes cuites",
+        Regex(
+            """\b(viandes?|volailles?|poulets?|dindes?|boeufs?|porcs?|veau|agneaux?|moutons?|canards?|""" +
+                """gigots?|escalopes?|steaks?|rotis?|filets? de poulet|cuisses? de poulet|meats?|poultry|""" +
+                """chickens?|turkeys?|beefs?|porks?)\b"""
+        ),
+    ),
+    RegleSegment(
+        "poissons cuits",
+        Regex(
+            """\b(poissons?|saumons?|thons?|thon en conserve|cabillauds?|truites?|sardines?|""" +
+                """maquereaux?|harengs?|fish|fishes|salmon|tuna|cod)\b"""
+        ),
+    ),
+    RegleSegment(
+        "produits a base de poissons et produits de la mer",
+        Regex(
+            """\b(produits? de la mer|fruits? de mer|crevettes?|crabe|crabes?|moules?|huitres?|""" +
+                """coquillages?|calmars?|poulpes?|surimi|seafoods?|shrimps?)\b"""
+        ),
+    ),
+    RegleSegment(
+        "legumineuses",
+        Regex(
+            """\b(legumineuses?|pois chiches?|lentilles?|feves?|pois casses?|legumes? secs?|""" +
+                """haricots? (blancs?|rouges?|noirs?|secs?))\b"""
+        ),
+    ),
+    RegleSegment(
+        "cereales de petit-dejeuner",
+        Regex(
+            """\b(cereales? (de|pour) petit dejeuner|mueslis?|corn flakes|petales? de cereales?|""" +
+                """breakfast cereals?)\b"""
+        ),
+    ),
+    RegleSegment(
+        "pates, riz et cereales",
+        Regex(
+            """\b(pates? alimentaires?|pates? a cuire|nouilles?|riz|rice|pastas?|semoule|quinoa|""" +
+                """boulgour|polenta|cereales? et derives?|cereals?)\b"""
+        ),
+    ),
+    RegleSegment(
+        "pommes de terre et autres tubercules",
+        Regex("""\b(pommes? de terre|patates?|potatos?|potatoes|tubercules?|manioc)\b"""),
+    ),
+    RegleSegment(
+        "legumes",
+        Regex(
+            """^(legumes?|legumes? et derives?|vegetables?|petits pois|tomates?( |$)|carottes?( |$)|""" +
+                """courgettes?( |$)|oignons?( |$)|epinards?( |$)|haricots? verts?( |$)|brocolis?( |$)|""" +
+                """concombres?( |$)|poivrons?( |$)|choux?( |$)|champignons?( |$)|salades?( |$))"""
+        ),
+    ),
+    RegleSegment(
+        "fruits",
+        Regex(
+            """^(fruits?|fruits? et produits? derives?|fruits? rouges|pommes?( |$)|bananes?( |$)|""" +
+                """oranges?( |$)|fraises?( |$)|raisins?( |$)|cerises?( |$)|peches?( |$)|poires?( |$)|""" +
+                """mangues?( |$)|kiwis?( |$)|ananas( |$)|melons?( |$)|framboises?( |$)|citrons?( |$)|""" +
+                """figues? seches?)"""
+        ),
+    ),
+    RegleSegment(
+        "eaux",
+        Regex("""^(eau|eaux|eaux? minerale|eaux? minerales?|eaux? de sources?|eaux? de coco|waters?|mineral waters?)( |$)"""),
+    ),
+    RegleSegment(
+        "bieres",
+        Regex("""\b(bieres?|beers?)\b"""),
+    ),
+    RegleSegment(
+        "vins",
+        Regex("""\b(vins?|wines?)\b"""),
+    ),
+    RegleSegment(
+        "boisson alcoolisees",
+        Regex("""\b(boissons? alcoolisees?|alcools?|spiritueux|liqueurs?|cidres?|champagne)\b"""),
+    ),
+    RegleSegment(
+        "boissons sans alcool",
+        Regex(
+            """\b(boissons? sans alcool|boissons? aux fruits|jus|nectars?|sodas?|limonades?|colas?|""" +
+                """jus et nectars?|soft drinks?|fruit juices?|juices?)\b"""
+        ),
+    ),
+    RegleSegment(
+        "boissons",
+        Regex("""\b(boissons?|boissons? chaudes?|cafes?|thes?|tisanes?|infusions?|beverages?|drinks?|coffees?|teas?)\b"""),
+    ),
+)
