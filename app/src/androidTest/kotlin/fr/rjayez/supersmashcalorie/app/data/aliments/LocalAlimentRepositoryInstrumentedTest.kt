@@ -9,6 +9,7 @@ import fr.rjayez.supersmashcalorie.domain.Source
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -28,7 +29,8 @@ class LocalAlimentRepositoryInstrumentedTest {
             database.execSQL(
                 "CREATE TABLE aliment (" +
                     "id TEXT PRIMARY KEY, source TEXT, nom TEXT, nom_normalise TEXT, marque TEXT, " +
-                    "code_barres TEXT, categorie TEXT, kcal REAL, proteines REAL, glucides REAL, lipides REAL)"
+                    "code_barres TEXT, categorie TEXT, kcal REAL, proteines REAL, glucides REAL, " +
+                    "lipides REAL, liquide INTEGER NOT NULL DEFAULT 0)"
             )
             insert(
                 database,
@@ -71,6 +73,7 @@ class LocalAlimentRepositoryInstrumentedTest {
                 proteines = 0.0,
                 glucides = 0.0,
                 lipides = 0.0,
+                liquide = true,
             )
             insert(
                 database,
@@ -138,6 +141,7 @@ class LocalAlimentRepositoryInstrumentedTest {
         assertEquals(4.0, ciqual.proteines!!, 0.0)
         assertEquals(5.0, ciqual.glucides!!, 0.0)
         assertEquals(2.0, ciqual.lipides!!, 0.0)
+        assertFalse(ciqual.liquide)
         val produit = resultats[1]
         assertEquals(Source.OPEN_FOOD_FACTS, produit.source)
         assertEquals("Danone", produit.marque)
@@ -169,6 +173,14 @@ class LocalAlimentRepositoryInstrumentedTest {
         assertEquals(listOf("ciqual:3"), repository.rechercher("a_b").map { it.id })
     }
 
+    @Test
+    fun un_aliment_liquide_est_relu_comme_liquide() {
+        val repository = LocalAlimentRepository(databaseFile)
+
+        assertTrue(repository.rechercher("100%").single().liquide)
+        assertFalse(repository.rechercher("1000").single().liquide)
+    }
+
     private fun insert(
         database: SQLiteDatabase,
         id: String,
@@ -182,6 +194,7 @@ class LocalAlimentRepositoryInstrumentedTest {
         proteines: Double?,
         glucides: Double?,
         lipides: Double?,
+        liquide: Boolean = false,
     ) {
         val values = ContentValues().apply {
             put("id", id)
@@ -195,6 +208,7 @@ class LocalAlimentRepositoryInstrumentedTest {
             put("proteines", proteines)
             put("glucides", glucides)
             put("lipides", lipides)
+            put("liquide", if (liquide) 1 else 0)
         }
         database.insertOrThrow("aliment", null, values)
     }

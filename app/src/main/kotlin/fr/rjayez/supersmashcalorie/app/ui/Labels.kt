@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
+import fr.rjayez.supersmashcalorie.domain.Unite
 
 @StringRes
 internal fun Creneau.labelRes(): Int = when (this) {
@@ -14,8 +15,8 @@ internal fun Creneau.labelRes(): Int = when (this) {
 }
 
 @StringRes
-internal fun ErreurQuantite.messageRes(): Int = when (this) {
-    ErreurQuantite.VIDE -> R.string.quantity_error_empty
+internal fun ErreurQuantite.messageRes(unite: Unite = Unite.G): Int = when (this) {
+    ErreurQuantite.VIDE -> if (unite == Unite.CL) R.string.quantity_error_empty_cl else R.string.quantity_error_empty
     ErreurQuantite.NON_NUMERIQUE -> R.string.quantity_error_not_number
     ErreurQuantite.NON_POSITIVE -> R.string.quantity_error_not_positive
 }

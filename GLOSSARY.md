@@ -29,6 +29,15 @@ Un aliment ou une portion de recette, avec une quantité, enregistré dans un cr
 
 Calcul : kcal et macros = valeur pour 100 g x grammes / 100. Une valeur inconnue n'est pas additionnée.
 
+## Unité
+
+Une quantité d'aliment s'exprime en grammes (g), ou en centilitres (cl) pour un aliment liquide.
+
+- Un aliment est **liquide** ou non selon sa catégorie dans la base d'aliments (boissons, eaux, laits, huiles, etc.).
+- 1 cl = 10 g. Les valeurs nutritionnelles restent calculées à partir des valeurs pour 100 g.
+- Une entrée garde l'unité choisie à l'ajout. La modification de quantité se fait dans cette même unité.
+- Les portions, combinaisons et recettes restent en grammes.
+
 ## Portion
 
 Une quantité d'aliment ou de recette proposée à la saisie :

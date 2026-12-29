@@ -7,6 +7,7 @@ import fr.rjayez.supersmashcalorie.domain.DepotJournal
 import fr.rjayez.supersmashcalorie.domain.Entree
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
 import fr.rjayez.supersmashcalorie.domain.Source
+import fr.rjayez.supersmashcalorie.domain.Unite
 import fr.rjayez.supersmashcalorie.domain.apport
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -52,6 +53,20 @@ class AddViewModelTest {
         proteines = 1.06,
         glucides = 19.7,
         lipides = null,
+    )
+    private val soda = Aliment(
+        id = "off:5449000000996",
+        source = Source.OPEN_FOOD_FACTS,
+        nom = "Soda au cola",
+        nomNormalise = "soda au cola",
+        marque = "Marque",
+        codeBarres = "5449000000996",
+        categorie = "Boissons, Boissons gazeuses, Sodas",
+        kcal = 42.0,
+        proteines = 0.0,
+        glucides = 10.6,
+        lipides = 0.0,
+        liquide = true,
     )
 
     @Before
@@ -261,6 +276,107 @@ class AddViewModelTest {
         assertNull(viewModel.state.value.selectedCreneau)
         assertEquals("", viewModel.state.value.quantityInput)
         assertNull(viewModel.state.value.quantityError)
+    }
+
+    @Test
+    fun `ajouter une boisson en centilitres la convertit en grammes`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val viewModel = AddViewModel(FakeAlimentRepository(emptyMap()), journal, dispatcher)
+
+        viewModel.onAlimentClick(soda)
+        assertEquals(Unite.CL, viewModel.state.value.selectedUnite)
+        viewModel.onCreneauChange(Creneau.COLLATION)
+        viewModel.onQuantityChange("33")
+        viewModel.onConfirmAdd()
+        advanceUntilIdle()
+
+        val entree = journal.enregistrees.single()
+        assertEquals(Unite.CL, entree.unite)
+        assertEquals(330.0, entree.quantiteG, 0.0)
+        assertEquals(42.0, entree.kcalPour100g!!, 0.0)
+        assertEquals(138.6, apport(entree).kcal!!, 1e-9)
+        assertEquals(Unite.G, viewModel.state.value.selectedUnite)
+    }
+
+    @Test
+    fun `choisir les grammes pour une boisson garde l'unité grammes`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val viewModel = AddViewModel(FakeAlimentRepository(emptyMap()), journal, dispatcher)
+
+        viewModel.onAlimentClick(soda)
+        viewModel.onUniteChange(Unite.G)
+        assertEquals(Unite.G, viewModel.state.value.selectedUnite)
+        viewModel.onCreneauChange(Creneau.DEJEUNER)
+        viewModel.onQuantityChange("330")
+        viewModel.onConfirmAdd()
+        advanceUntilIdle()
+
+        val entree = journal.enregistrees.single()
+        assertEquals(Unite.G, entree.unite)
+        assertEquals(330.0, entree.quantiteG, 0.0)
+    }
+
+    @Test
+    fun `un aliment solide reste en grammes et refuse les centilitres`() = runTest(dispatcher) {
+        val viewModel = AddViewModel(FakeAlimentRepository(emptyMap()), FakeJournalRepository(), dispatcher)
+
+        viewModel.onAlimentClick(banane)
+        assertEquals(Unite.G, viewModel.state.value.selectedUnite)
+
+        viewModel.onUniteChange(Unite.CL)
+
+        assertEquals(Unite.G, viewModel.state.value.selectedUnite)
+    }
+
+    @Test
+    fun `changer d'unité efface l'erreur de quantité`() = runTest(dispatcher) {
+        val viewModel = AddViewModel(FakeAlimentRepository(emptyMap()), FakeJournalRepository(), dispatcher)
+        viewModel.onAlimentClick(soda)
+        viewModel.onCreneauChange(Creneau.DEJEUNER)
+        viewModel.onConfirmAdd()
+        assertEquals(ErreurQuantite.VIDE, viewModel.state.value.quantityError)
+
+        viewModel.onUniteChange(Unite.G)
+
+        assertNull(viewModel.state.value.quantityError)
+        assertEquals(Unite.G, viewModel.state.value.selectedUnite)
+    }
+
+    @Test
+    fun `une quantité invalide en centilitres affiche l'erreur sans enregistrer`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val viewModel = AddViewModel(FakeAlimentRepository(emptyMap()), journal, dispatcher)
+        viewModel.onAlimentClick(soda)
+        viewModel.onCreneauChange(Creneau.DEJEUNER)
+
+        viewModel.onQuantityChange("0")
+        viewModel.onConfirmAdd()
+
+        assertEquals(ErreurQuantite.NON_POSITIVE, viewModel.state.value.quantityError)
+        advanceUntilIdle()
+        assertTrue(journal.enregistrees.isEmpty())
+        assertEquals(Unite.CL, viewModel.state.value.selectedUnite)
+    }
+
+    @Test
+    fun `changer d'unité sans aliment sélectionné ne fait rien`() = runTest(dispatcher) {
+        val viewModel = AddViewModel(FakeAlimentRepository(emptyMap()), FakeJournalRepository(), dispatcher)
+
+        viewModel.onUniteChange(Unite.CL)
+
+        assertEquals(Unite.G, viewModel.state.value.selectedUnite)
+    }
+
+    @Test
+    fun `annuler l'ajout d'une boisson remet l'unité par défaut`() = runTest(dispatcher) {
+        val viewModel = AddViewModel(FakeAlimentRepository(emptyMap()), FakeJournalRepository(), dispatcher)
+        viewModel.onAlimentClick(soda)
+        assertEquals(Unite.CL, viewModel.state.value.selectedUnite)
+
+        viewModel.onCancelAdd()
+
+        assertEquals(Unite.G, viewModel.state.value.selectedUnite)
+        assertNull(viewModel.state.value.selectedAliment)
     }
 
     private class FakeAlimentRepository(

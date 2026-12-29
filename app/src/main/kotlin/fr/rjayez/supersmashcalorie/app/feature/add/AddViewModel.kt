@@ -8,9 +8,10 @@ import fr.rjayez.supersmashcalorie.domain.DepotAliments
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
 import fr.rjayez.supersmashcalorie.domain.ResultatQuantite
+import fr.rjayez.supersmashcalorie.domain.Unite
 import fr.rjayez.supersmashcalorie.domain.creerEntree
 import fr.rjayez.supersmashcalorie.domain.journeeDe
-import fr.rjayez.supersmashcalorie.domain.validerQuantiteG
+import fr.rjayez.supersmashcalorie.domain.validerQuantite
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -26,6 +27,7 @@ data class AddUiState(
     val results: List<Aliment> = emptyList(),
     val selectedAliment: Aliment? = null,
     val selectedCreneau: Creneau? = null,
+    val selectedUnite: Unite = Unite.G,
     val quantityInput: String = "",
     val quantityError: ErreurQuantite? = null,
 )
@@ -58,6 +60,7 @@ class AddViewModel(
         _state.value = _state.value.copy(
             selectedAliment = aliment,
             selectedCreneau = null,
+            selectedUnite = if (aliment.liquide) Unite.CL else Unite.G,
             quantityInput = "",
             quantityError = null,
         )
@@ -65,6 +68,12 @@ class AddViewModel(
 
     fun onCreneauChange(creneau: Creneau) {
         _state.value = _state.value.copy(selectedCreneau = creneau)
+    }
+
+    fun onUniteChange(unite: Unite) {
+        val aliment = _state.value.selectedAliment ?: return
+        if (unite == Unite.CL && !aliment.liquide) return
+        _state.value = _state.value.copy(selectedUnite = unite, quantityError = null)
     }
 
     fun onQuantityChange(saisie: String) {
@@ -75,6 +84,7 @@ class AddViewModel(
         _state.value = _state.value.copy(
             selectedAliment = null,
             selectedCreneau = null,
+            selectedUnite = Unite.G,
             quantityInput = "",
             quantityError = null,
         )
@@ -84,7 +94,7 @@ class AddViewModel(
         val current = _state.value
         val aliment = current.selectedAliment ?: return
         val creneau = current.selectedCreneau ?: return
-        when (val result = validerQuantiteG(current.quantityInput)) {
+        when (val result = validerQuantite(current.quantityInput, current.selectedUnite)) {
             is ResultatQuantite.Invalide -> {
                 _state.value = current.copy(quantityError = result.erreur)
             }
@@ -94,10 +104,12 @@ class AddViewModel(
                     creneau = creneau,
                     aliment = aliment,
                     grammes = result.grammes,
+                    unite = current.selectedUnite,
                 )
                 _state.value = current.copy(
                     selectedAliment = null,
                     selectedCreneau = null,
+                    selectedUnite = Unite.G,
                     quantityInput = "",
                     quantityError = null,
                 )

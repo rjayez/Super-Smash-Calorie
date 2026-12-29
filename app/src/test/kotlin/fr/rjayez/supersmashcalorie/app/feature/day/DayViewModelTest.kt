@@ -4,6 +4,8 @@ import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
 import fr.rjayez.supersmashcalorie.domain.Entree
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
+import fr.rjayez.supersmashcalorie.domain.Unite
+import fr.rjayez.supersmashcalorie.domain.apport
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlinx.coroutines.Dispatchers
@@ -239,6 +241,58 @@ class DayViewModelTest {
         assertEquals(listOf("Jour"), dejeuner.entrees.map { it.entree.alimentNom })
     }
 
+    @Test
+    fun `modifier la quantité d'une boisson se fait en centilitres et garde l'unité`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val soda = entree(
+            id = 1,
+            creneau = Creneau.DEJEUNER,
+            nom = "Soda",
+            quantiteG = 330.0,
+            kcal = 42.0,
+            unite = Unite.CL,
+        )
+        journal.entrees += soda
+        val viewModel = DayViewModel(journal, dispatcher, midi)
+        advanceUntilIdle()
+
+        viewModel.onEditClick(soda)
+        assertEquals("33", viewModel.state.value.editQuantity!!.quantityInput)
+        viewModel.onEditQuantityChange("50")
+        viewModel.onEditConfirm()
+        advanceUntilIdle()
+
+        val modifiee = journal.modifiees.single()
+        assertEquals(Unite.CL, modifiee.unite)
+        assertEquals(500.0, modifiee.quantiteG, 0.0)
+        assertEquals(210.0, apport(journal.entrees.single()).kcal!!, 1e-9)
+    }
+
+    @Test
+    fun `une quantité vide en centilitres donne l'erreur VIDE sans enregistrer`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val soda = entree(
+            id = 1,
+            creneau = Creneau.DEJEUNER,
+            nom = "Soda",
+            quantiteG = 330.0,
+            kcal = 42.0,
+            unite = Unite.CL,
+        )
+        journal.entrees += soda
+        val viewModel = DayViewModel(journal, dispatcher, midi)
+        advanceUntilIdle()
+
+        viewModel.onEditClick(soda)
+        viewModel.onEditQuantityChange("")
+        viewModel.onEditConfirm()
+        advanceUntilIdle()
+
+        assertEquals(ErreurQuantite.VIDE, viewModel.state.value.editQuantity!!.quantityError)
+        assertEquals(Unite.CL, viewModel.state.value.editQuantity!!.entree.unite)
+        assertTrue(journal.modifiees.isEmpty())
+    }
+
     private fun entree(
         id: Long,
         creneau: Creneau,
@@ -246,6 +300,7 @@ class DayViewModelTest {
         quantiteG: Double,
         kcal: Double?,
         jour: LocalDate = this.jour,
+        unite: Unite = Unite.G,
     ): Entree = Entree(
         id = id,
         jour = jour,
@@ -257,6 +312,7 @@ class DayViewModelTest {
         proteinesPour100g = 1.0,
         glucidesPour100g = 10.0,
         lipidesPour100g = 0.5,
+        unite = unite,
     )
 
     private class FakeJournalRepository : DepotJournal {

@@ -28,6 +28,11 @@ OFF_FICHIER = "food.parquet"
 REFERENCE_NORMALISATION = RACINE / "normalisation_reference.json"
 SORTIE_DEFAUT = RACINE.parent / "app" / "src" / "main" / "assets" / "aliments.db.gz"
 
+# Un segment de catégorie qui commence par un de ces mots désigne un liquide.
+CATEGORIE_LIQUIDE = re.compile(
+    r"^(boissons?|eaux?|laits?|jus|sodas?|thes?|cafes?|infusions?|tisanes?|vins?|bieres?|cidre|champagnes?|alcools?|spiritueux|liqueurs?|huiles?)\b"
+)
+
 CREATION_TABLE = """
 CREATE TABLE aliment (
     id TEXT PRIMARY KEY NOT NULL,
@@ -40,15 +45,16 @@ CREATE TABLE aliment (
     kcal REAL,
     proteines REAL,
     glucides REAL,
-    lipides REAL
+    lipides REAL,
+    liquide INTEGER NOT NULL DEFAULT 0
 )
 """
 
 INSERTION = """
 INSERT INTO aliment (
     id, source, nom, nom_normalise, marque, code_barres, categorie,
-    kcal, proteines, glucides, lipides
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    kcal, proteines, glucides, lipides, liquide
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 """
 
 
@@ -59,6 +65,13 @@ def normaliser(texte: str) -> str:
     )
     minuscules = sans_accents.lower().replace("œ", "oe").replace("æ", "ae")
     return " ".join(minuscules.split())
+
+
+def est_liquide(categorie: str | None) -> bool:
+    """Un aliment est liquide si un segment de sa catégorie commence par un mot de liquide."""
+    if not categorie:
+        return False
+    return any(CATEGORIE_LIQUIDE.match(normaliser(segment)) for segment in categorie.split(","))
 
 
 def verifier_normalisation() -> None:
@@ -137,6 +150,7 @@ def lire_ciqual(chemin: Path) -> list[tuple]:
                 valeur_ciqual(ligne[i_proteines]),
                 valeur_ciqual(ligne[i_glucides]),
                 valeur_ciqual(ligne[i_lipides]),
+                int(est_liquide(categorie)),
             )
         )
     classeur.close()
@@ -195,6 +209,7 @@ def lire_open_food_facts(chemin: Path):
                 float(proteines),
                 float(glucides),
                 float(lipides),
+                int(est_liquide(categorie)),
             )
     connexion.close()
 

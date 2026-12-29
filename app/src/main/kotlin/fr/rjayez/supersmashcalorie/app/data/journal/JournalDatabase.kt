@@ -6,6 +6,8 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Update
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 const val JOURNAL_DATABASE_NAME = "journal.db"
 
@@ -24,7 +26,14 @@ interface EntreeDao {
     fun supprimer(id: Long)
 }
 
-@Database(entities = [EntreeEntity::class], version = 1, exportSchema = false)
+/** Ajoute l'unité de quantité aux entrées existantes, qui restent en grammes. */
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `entree` ADD COLUMN `unite` TEXT NOT NULL DEFAULT 'G'")
+    }
+}
+
+@Database(entities = [EntreeEntity::class], version = 2, exportSchema = false)
 abstract class JournalDatabase : RoomDatabase() {
     abstract fun entreeDao(): EntreeDao
 }

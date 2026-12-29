@@ -32,5 +32,32 @@ class NormalisationTest(unittest.TestCase):
             self.assertEqual(build_food_db.normaliser(paire["entree"]), paire["normalise"])
 
 
+class EstLiquideTest(unittest.TestCase):
+    def test_les_categories_de_liquides_sont_reconnues(self):
+        self.assertTrue(build_food_db.est_liquide("boissons sans alcool"))
+        self.assertTrue(build_food_db.est_liquide("eaux"))
+        self.assertTrue(build_food_db.est_liquide("laits"))
+        self.assertTrue(build_food_db.est_liquide("huiles et graisses végétales"))
+        self.assertTrue(
+            build_food_db.est_liquide("Boissons, Boissons gazeuses, Sodas, Sodas au cola")
+        )
+        self.assertTrue(
+            build_food_db.est_liquide("Aliments et boissons à base de végétaux, Boissons, Thés")
+        )
+
+    def test_les_categories_solides_et_absentes_ne_sont_pas_liquides(self):
+        self.assertFalse(build_food_db.est_liquide(None))
+        self.assertFalse(build_food_db.est_liquide(""))
+        self.assertFalse(build_food_db.est_liquide("fruits"))
+        self.assertFalse(build_food_db.est_liquide("produits laitiers frais et alternatives végétales"))
+        self.assertFalse(build_food_db.est_liquide("légumes"))
+        self.assertFalse(build_food_db.est_liquide("Snacks, Chocolats, Chocolats au lait"))
+        self.assertFalse(
+            build_food_db.est_liquide(
+                "Aliments et boissons à base de végétaux, Aliments d'origine végétale, Pains"
+            )
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

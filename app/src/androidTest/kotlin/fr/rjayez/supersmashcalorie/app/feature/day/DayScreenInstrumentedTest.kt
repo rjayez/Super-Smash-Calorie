@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performTextReplacement
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.Entree
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
+import fr.rjayez.supersmashcalorie.domain.Unite
 import fr.rjayez.supersmashcalorie.domain.apport
 import fr.rjayez.supersmashcalorie.domain.totalApport
 import java.time.LocalDate
@@ -136,6 +137,58 @@ class DayScreenInstrumentedTest {
 
         composeRule.onNodeWithText("Modifier la quantité").assertIsDisplayed()
         composeRule.onNodeWithText("La quantité doit être supérieure à 0.").assertIsDisplayed()
+    }
+
+    @Test
+    fun une_entrée_en_centilitres_s_affiche_et_se_modifie_en_centilitres() {
+        val soda = banane.copy(
+            id = 2,
+            alimentNom = "Soda",
+            quantiteG = 330.0,
+            kcalPour100g = 42.0,
+            proteinesPour100g = 0.0,
+            glucidesPour100g = 10.6,
+            lipidesPour100g = 0.0,
+            unite = Unite.CL,
+        )
+        composeRule.setContent {
+            DayScreen(
+                state = state(
+                    entreesPetitDejeuner = listOf(soda),
+                    editQuantity = EditQuantityUiState(soda, "33"),
+                ),
+                onEditClick = {},
+                onEditQuantityChange = {},
+                onEditConfirm = {},
+                onEditCancel = {},
+                onDeleteClick = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Soda").assertIsDisplayed()
+        composeRule.onNodeWithText("33 cl · 138,6 kcal").assertIsDisplayed()
+        composeRule.onNodeWithText("Modifier la quantité").assertIsDisplayed()
+        composeRule.onNodeWithText("Quantité (cl)").assertIsDisplayed()
+    }
+
+    @Test
+    fun le_dialogue_affiche_l_erreur_de_quantité_vide_en_centilitres() {
+        val soda = banane.copy(unite = Unite.CL, quantiteG = 330.0)
+        composeRule.setContent {
+            DayScreen(
+                state = state(
+                    entreesPetitDejeuner = listOf(soda),
+                    editQuantity = EditQuantityUiState(soda, "", ErreurQuantite.VIDE),
+                ),
+                onEditClick = {},
+                onEditQuantityChange = {},
+                onEditConfirm = {},
+                onEditCancel = {},
+                onDeleteClick = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Saisis une quantité en centilitres.").assertIsDisplayed()
     }
 
     private fun state(

@@ -20,8 +20,11 @@ import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.QuantityField
 import fr.rjayez.supersmashcalorie.app.ui.formatGrammes
 import fr.rjayez.supersmashcalorie.app.ui.formatKcal
+import fr.rjayez.supersmashcalorie.app.ui.formatValeur
 import fr.rjayez.supersmashcalorie.app.ui.labelRes
 import fr.rjayez.supersmashcalorie.domain.Entree
+import fr.rjayez.supersmashcalorie.domain.Unite
+import fr.rjayez.supersmashcalorie.domain.quantiteDansUnite
 
 @Composable
 fun DayScreen(
@@ -107,11 +110,18 @@ private fun EntreeRow(
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
 ) {
+    val entree = entreeUi.entree
+    val quantite = formatValeur(quantiteDansUnite(entree))
+    val quantiteTexte = if (entree.unite == Unite.CL) {
+        stringResource(R.string.entry_quantity_cl, quantite)
+    } else {
+        stringResource(R.string.entry_quantity, quantite)
+    }
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Text(text = entreeUi.entree.alimentNom, style = MaterialTheme.typography.bodyLarge)
+        Text(text = entree.alimentNom, style = MaterialTheme.typography.bodyLarge)
         Text(
             text = listOf(
-                stringResource(R.string.entry_quantity, formatGrammes(entreeUi.entree.quantiteG)),
+                quantiteTexte,
                 stringResource(R.string.entry_kcal, formatKcal(entreeUi.apport.kcal)),
             ).joinToString(" · "),
             style = MaterialTheme.typography.bodyMedium,
@@ -152,6 +162,7 @@ private fun EditQuantityDialog(
                     value = editQuantity.quantityInput,
                     onValueChange = onQuantityChange,
                     error = editQuantity.quantityError,
+                    unite = editQuantity.entree.unite,
                 )
             }
         },

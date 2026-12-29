@@ -16,4 +16,5 @@ data class EntreeEntity(
     val proteinesPour100g: Double?,
     val glucidesPour100g: Double?,
     val lipidesPour100g: Double?,
+    val unite: String = "G",
 )

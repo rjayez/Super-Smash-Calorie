@@ -3,8 +3,10 @@ package fr.rjayez.supersmashcalorie.app.data.aliments
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Source
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LocalAlimentRepositoryTest {
@@ -42,6 +44,28 @@ class LocalAlimentRepositoryTest {
         )
         assertNull(aliment.kcal)
         assertNull(aliment.glucides)
+        assertFalse(aliment.liquide)
+    }
+
+    @Test
+    fun `la conversion lit l'indicateur liquide`() {
+        val aliment = rowToAliment(
+            id = "off:5449000000996",
+            source = "OPEN_FOOD_FACTS",
+            nom = "Soda au cola",
+            nomNormalise = "soda au cola",
+            marque = "Marque",
+            codeBarres = "5449000000996",
+            categorie = "Boissons, Boissons gazeuses, Sodas",
+            kcal = 42.0,
+            proteines = 0.0,
+            glucides = 10.6,
+            lipides = 0.0,
+            liquide = true,
+        )
+
+        assertTrue(aliment.liquide)
+        assertEquals(42.0, aliment.kcal!!, 0.0)
     }
 
     @Test

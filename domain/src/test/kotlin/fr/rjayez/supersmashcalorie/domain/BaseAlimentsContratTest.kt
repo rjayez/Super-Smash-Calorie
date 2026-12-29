@@ -8,6 +8,7 @@ import java.time.LocalDate
 import java.util.zip.GZIPInputStream
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -47,7 +48,7 @@ class BaseAlimentsContratTest {
     private fun trouver(id: String): Aliment? {
         val requete = """
             SELECT id, source, nom, nom_normalise, marque, code_barres, categorie,
-                   kcal, proteines, glucides, lipides
+                   kcal, proteines, glucides, lipides, liquide
             FROM aliment
             WHERE id = ?
         """.trimIndent()
@@ -66,7 +67,7 @@ class BaseAlimentsContratTest {
         val where = termes.joinToString(" AND ") { "nom_normalise LIKE ?" }
         val requeteSql = """
             SELECT id, source, nom, nom_normalise, marque, code_barres, categorie,
-                   kcal, proteines, glucides, lipides
+                   kcal, proteines, glucides, lipides, liquide
             FROM aliment
             WHERE $where
         """.trimIndent()
@@ -92,6 +93,7 @@ class BaseAlimentsContratTest {
         proteines = valeur("proteines"),
         glucides = valeur("glucides"),
         lipides = valeur("lipides"),
+        liquide = getInt("liquide") != 0,
     )
 
     private fun ResultSet.valeur(colonne: String): Double? =
@@ -104,6 +106,28 @@ class BaseAlimentsContratTest {
                 curseur.getInt(1)
             }
         }
+
+    private fun identifiantParCategorie(categorie: String): String =
+        connexion.prepareStatement(
+            "SELECT id FROM aliment WHERE source = 'CIQUAL' AND categorie = ? LIMIT 1",
+        ).use { instruction ->
+            instruction.setString(1, categorie)
+            instruction.executeQuery().use { curseur ->
+                assertTrue(curseur.next())
+                curseur.getString(1)
+            }
+        }
+
+    @Test
+    fun `la base marque les aliments liquides et les solides`() {
+        val eau = trouver(identifiantParCategorie("eaux"))!!
+        val boisson = trouver(identifiantParCategorie("boissons sans alcool"))!!
+
+        assertTrue(eau.liquide)
+        assertTrue(boisson.liquide)
+        assertFalse(trouver("ciqual:13005")!!.liquide)
+        assertTrue(compter("SELECT COUNT(*) FROM aliment WHERE source = 'OPEN_FOOD_FACTS' AND liquide = 1") > 0)
+    }
 
     @Test
     fun `les cinq aliments Ciqual connus ont les valeurs de la table`() {

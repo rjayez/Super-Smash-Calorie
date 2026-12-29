@@ -50,6 +50,7 @@ class LocalAlimentRepository(private val databaseFile: File) : DepotAliments {
         proteines = nullableDouble(8),
         glucides = nullableDouble(9),
         lipides = nullableDouble(10),
+        liquide = getInt(11) != 0,
     )
 
     private fun Cursor.nullableDouble(index: Int): Double? =
@@ -61,7 +62,7 @@ class LocalAlimentRepository(private val databaseFile: File) : DepotAliments {
     private companion object {
         const val SELECT_COLUMNS =
             "SELECT id, source, nom, nom_normalise, marque, code_barres, categorie, " +
-                "kcal, proteines, glucides, lipides"
+                "kcal, proteines, glucides, lipides, liquide"
         const val QUERY_BY_ID = "$SELECT_COLUMNS FROM aliment WHERE id = ?"
     }
 }
@@ -79,6 +80,7 @@ internal fun rowToAliment(
     proteines: Double?,
     glucides: Double?,
     lipides: Double?,
+    liquide: Boolean = false,
 ): Aliment = Aliment(
     id = id,
     source = Source.valueOf(source),
@@ -91,4 +93,5 @@ internal fun rowToAliment(
     proteines = proteines,
     glucides = glucides,
     lipides = lipides,
+    liquide = liquide,
 )

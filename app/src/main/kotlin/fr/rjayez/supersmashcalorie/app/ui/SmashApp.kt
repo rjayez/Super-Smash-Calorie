@@ -95,6 +95,7 @@ fun SmashApp(addViewModel: AddViewModel, dayViewModel: DayViewModel) {
                         onQueryChange = addViewModel::onQueryChange,
                         onAlimentClick = addViewModel::onAlimentClick,
                         onCreneauChange = addViewModel::onCreneauChange,
+                        onUniteChange = addViewModel::onUniteChange,
                         onQuantityChange = addViewModel::onQuantityChange,
                         onConfirmAdd = addViewModel::onConfirmAdd,
                         onCancelAdd = addViewModel::onCancelAdd,

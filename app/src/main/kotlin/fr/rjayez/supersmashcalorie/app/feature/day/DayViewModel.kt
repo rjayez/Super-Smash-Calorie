@@ -11,7 +11,8 @@ import fr.rjayez.supersmashcalorie.domain.Journee
 import fr.rjayez.supersmashcalorie.domain.ResultatQuantite
 import fr.rjayez.supersmashcalorie.domain.apport
 import fr.rjayez.supersmashcalorie.domain.journeeDe
-import fr.rjayez.supersmashcalorie.domain.validerQuantiteG
+import fr.rjayez.supersmashcalorie.domain.quantiteDansUnite
+import fr.rjayez.supersmashcalorie.domain.validerQuantite
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineDispatcher
@@ -70,7 +71,10 @@ class DayViewModel(
 
     fun onEditClick(entree: Entree) {
         _state.value = _state.value.copy(
-            editQuantity = EditQuantityUiState(entree = entree, quantityInput = formatInput(entree.quantiteG)),
+            editQuantity = EditQuantityUiState(
+                entree = entree,
+                quantityInput = formatInput(quantiteDansUnite(entree)),
+            ),
         )
     }
 
@@ -87,7 +91,7 @@ class DayViewModel(
 
     fun onEditConfirm() {
         val editQuantity = _state.value.editQuantity ?: return
-        when (val result = validerQuantiteG(editQuantity.quantityInput)) {
+        when (val result = validerQuantite(editQuantity.quantityInput, editQuantity.entree.unite)) {
             is ResultatQuantite.Invalide -> {
                 _state.value = _state.value.copy(editQuantity = editQuantity.copy(quantityError = result.erreur))
             }

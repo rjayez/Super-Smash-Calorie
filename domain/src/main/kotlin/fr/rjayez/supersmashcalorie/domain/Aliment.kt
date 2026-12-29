@@ -22,4 +22,5 @@ data class Aliment(
     val proteines: Double?,
     val glucides: Double?,
     val lipides: Double?,
+    val liquide: Boolean = false,
 )

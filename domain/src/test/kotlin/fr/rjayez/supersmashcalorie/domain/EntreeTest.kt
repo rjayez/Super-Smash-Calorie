@@ -168,4 +168,55 @@ class EntreeTest {
         assertEquals(175.2, journee.totalDuCreneau(Creneau.DINER).kcal!!, 1e-9)
         assertEquals(0.0, journee.totalDuCreneau(Creneau.PETIT_DEJEUNER).kcal!!, 0.0)
     }
+
+    @Test
+    fun `33 cl de soda donnent les apports de 330 g`() {
+        val soda = banane.copy(
+            id = "off:5449000000996",
+            nom = "Soda au cola",
+            nomNormalise = "soda au cola",
+            categorie = "Boissons, Boissons gazeuses, Sodas",
+            kcal = 42.0,
+            proteines = 0.0,
+            glucides = 10.6,
+            lipides = 0.0,
+            liquide = true,
+        )
+        val entree = creerEntree(jour, Creneau.DEJEUNER, soda, 330.0, Unite.CL)
+
+        val apport = apport(entree)
+
+        assertEquals(Unite.CL, entree.unite)
+        assertEquals(330.0, entree.quantiteG, 0.0)
+        assertEquals(33.0, quantiteDansUnite(entree), 1e-9)
+        assertEquals(138.6, apport.kcal!!, 1e-9)
+        assertEquals(34.98, apport.glucides!!, 1e-9)
+    }
+
+    @Test
+    fun `valider une quantité en centilitres la convertit en grammes`() {
+        assertEquals(ResultatQuantite.Valide(330.0), validerQuantite("33", Unite.CL))
+        assertEquals(ResultatQuantite.Valide(125.0), validerQuantite(" 12,5 ", Unite.CL))
+        assertEquals(ResultatQuantite.Valide(150.0), validerQuantite("150", Unite.G))
+        assertEquals(ResultatQuantite.Invalide(ErreurQuantite.VIDE), validerQuantite("", Unite.CL))
+        assertEquals(ResultatQuantite.Invalide(ErreurQuantite.NON_NUMERIQUE), validerQuantite("abc", Unite.CL))
+        assertEquals(ResultatQuantite.Invalide(ErreurQuantite.NON_POSITIVE), validerQuantite("0", Unite.CL))
+    }
+
+    @Test
+    fun `quantiteDansUnite exprime l'entrée dans son unité`() {
+        val enG = creerEntree(jour, Creneau.DINER, banane, 150.0)
+        val enCl = creerEntree(jour, Creneau.DINER, banane.copy(liquide = true), 330.0, Unite.CL)
+
+        assertEquals(Unite.G, enG.unite)
+        assertEquals(150.0, quantiteDansUnite(enG), 0.0)
+        assertEquals(33.0, quantiteDansUnite(enCl), 1e-9)
+    }
+
+    @Test
+    fun `un aliment solide ne peut pas être saisi en centilitres`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            creerEntree(jour, Creneau.DINER, banane, 330.0, Unite.CL)
+        }
+    }
 }

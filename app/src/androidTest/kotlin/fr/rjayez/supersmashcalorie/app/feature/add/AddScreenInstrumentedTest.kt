@@ -6,10 +6,21 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import fr.rjayez.supersmashcalorie.domain.Aliment
+import fr.rjayez.supersmashcalorie.domain.Creneau
+import fr.rjayez.supersmashcalorie.domain.DepotAliments
+import fr.rjayez.supersmashcalorie.domain.DepotJournal
+import fr.rjayez.supersmashcalorie.domain.Entree
 import fr.rjayez.supersmashcalorie.domain.Source
+import fr.rjayez.supersmashcalorie.domain.Unite
+import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 
@@ -47,6 +58,7 @@ class AddScreenInstrumentedTest {
                 onQueryChange = {},
                 onAlimentClick = {},
                 onCreneauChange = {},
+                onUniteChange = {},
                 onQuantityChange = {},
                 onConfirmAdd = {},
                 onCancelAdd = {},
@@ -74,6 +86,7 @@ class AddScreenInstrumentedTest {
                 onQueryChange = { derniereRequete = it },
                 onAlimentClick = {},
                 onCreneauChange = {},
+                onUniteChange = {},
                 onQuantityChange = {},
                 onConfirmAdd = {},
                 onCancelAdd = {},
@@ -94,6 +107,7 @@ class AddScreenInstrumentedTest {
                 onQueryChange = {},
                 onAlimentClick = {},
                 onCreneauChange = {},
+                onUniteChange = {},
                 onQuantityChange = {},
                 onConfirmAdd = {},
                 onCancelAdd = {},
@@ -101,6 +115,151 @@ class AddScreenInstrumentedTest {
         }
 
         composeRule.onNode(hasSetTextAction()).assertIsDisplayed()
+    }
+
+    @Test
+    fun la_fiche_d_un_aliment_liquide_propose_les_centilitres_par_défaut() {
+        val eau = aliment(
+            id = "ciqual:1",
+            source = Source.CIQUAL,
+            nom = "Eau",
+            marque = null,
+            kcal = 0.0,
+        ).copy(liquide = true)
+        var confirme = false
+
+        composeRule.setContent {
+            AddScreen(
+                state = AddUiState(
+                    selectedAliment = eau,
+                    selectedCreneau = Creneau.COLLATION,
+                    selectedUnite = Unite.CL,
+                    quantityInput = "33",
+                ),
+                onQueryChange = {},
+                onAlimentClick = {},
+                onCreneauChange = {},
+                onUniteChange = {},
+                onQuantityChange = {},
+                onConfirmAdd = { confirme = true },
+                onCancelAdd = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Unité").assertIsDisplayed()
+        composeRule.onNodeWithText("cl").assertIsDisplayed()
+        composeRule.onNodeWithText("g").assertIsDisplayed()
+        composeRule.onNodeWithText("Quantité (cl)").assertIsDisplayed()
+        composeRule.onNodeWithText("Ajouter").performClick()
+        composeRule.runOnIdle { assertEquals(true, confirme) }
+    }
+
+    @Test
+    fun ajouter_une_boisson_en_centilitres_enregistre_une_entrée_en_cl() {
+        val soda = aliment(
+            id = "off:5449000000996",
+            source = Source.OPEN_FOOD_FACTS,
+            nom = "Soda au cola",
+            marque = "Marque",
+            kcal = 42.0,
+        ).copy(liquide = true)
+        val journal = FakeJournalRepository()
+        val viewModel = AddViewModel(
+            alimentRepository = FakeAlimentRepository(listOf(soda)),
+            journalRepository = journal,
+            dispatcher = Dispatchers.Unconfined,
+        )
+
+        composeRule.setContent {
+            val state by viewModel.state.collectAsState()
+            AddScreen(
+                state = state,
+                onQueryChange = viewModel::onQueryChange,
+                onAlimentClick = viewModel::onAlimentClick,
+                onCreneauChange = viewModel::onCreneauChange,
+                onUniteChange = viewModel::onUniteChange,
+                onQuantityChange = viewModel::onQuantityChange,
+                onConfirmAdd = viewModel::onConfirmAdd,
+                onCancelAdd = viewModel::onCancelAdd,
+            )
+        }
+        composeRule.runOnUiThread { viewModel.onAlimentClick(soda) }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Quantité (cl)").assertIsDisplayed()
+        composeRule.onNodeWithText("g").performClick()
+        composeRule.onNodeWithText("cl").performClick()
+        composeRule.onNodeWithText("Collation").performClick()
+        composeRule.onAllNodes(hasSetTextAction())[1].performTextInput("33")
+        composeRule.onNodeWithText("Ajouter").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.runOnIdle {
+            val entree = journal.enregistrees.single()
+            assertEquals(Unite.CL, entree.unite)
+            assertEquals(330.0, entree.quantiteG, 0.0)
+            assertEquals(Creneau.COLLATION, entree.creneau)
+            assertNull(viewModel.state.value.selectedAliment)
+        }
+    }
+
+    @Test
+    fun la_fiche_d_un_aliment_solide_ne_propose_pas_d_unité() {
+        val yaourt = aliment(
+            id = "ciqual:1",
+            source = Source.CIQUAL,
+            nom = "Yaourt nature",
+            marque = null,
+            kcal = 50.0,
+        )
+
+        composeRule.setContent {
+            AddScreen(
+                state = AddUiState(selectedAliment = yaourt),
+                onQueryChange = {},
+                onAlimentClick = {},
+                onCreneauChange = {},
+                onUniteChange = {},
+                onQuantityChange = {},
+                onConfirmAdd = {},
+                onCancelAdd = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Quantité (g)").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Unité").assertCountEquals(0)
+    }
+
+    private class FakeAlimentRepository(
+        private val aliments: List<Aliment>,
+    ) : DepotAliments {
+        override fun trouverParId(id: String): Aliment? = aliments.firstOrNull { it.id == id }
+
+        override fun rechercher(requete: String): List<Aliment> =
+            aliments.filter { it.nomNormalise.contains(requete.lowercase()) }
+    }
+
+    private class FakeJournalRepository : DepotJournal {
+        val enregistrees = mutableListOf<Entree>()
+        private var nextId = 1L
+
+        override fun entreesDuJour(jour: LocalDate): List<Entree> =
+            enregistrees.filter { it.jour == jour }
+
+        override fun enregistrerEntree(entree: Entree): Long {
+            val id = nextId++
+            enregistrees += entree.copy(id = id)
+            return id
+        }
+
+        override fun modifierEntree(entree: Entree) {
+            val index = enregistrees.indexOfFirst { it.id == entree.id }
+            if (index >= 0) enregistrees[index] = entree
+        }
+
+        override fun supprimerEntree(id: Long) {
+            enregistrees.removeAll { it.id == id }
+        }
     }
 
     private fun aliment(

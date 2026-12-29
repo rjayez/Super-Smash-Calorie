@@ -2,6 +2,7 @@ package fr.rjayez.supersmashcalorie.app.data.journal
 
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.Entree
+import fr.rjayez.supersmashcalorie.domain.Unite
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -73,6 +74,29 @@ class RoomJournalRepositoryTest {
     fun `un créneau inconnu dans la base est refusé`() {
         assertThrows(IllegalArgumentException::class.java) {
             banane.toEntity().copy(creneau = "BRUNCH").toEntree()
+        }
+    }
+
+    @Test
+    fun `la conversion conserve l'unité en centilitres`() {
+        val boisson = banane.copy(unite = Unite.CL, quantiteG = 330.0)
+
+        val entite = boisson.toEntity()
+
+        assertEquals("CL", entite.unite)
+        assertEquals(boisson, entite.toEntree())
+    }
+
+    @Test
+    fun `une entrée existante reste en grammes par défaut`() {
+        assertEquals("G", banane.toEntity().unite)
+        assertEquals(Unite.G, banane.toEntity().toEntree().unite)
+    }
+
+    @Test
+    fun `une unité inconnue dans la base est refusée`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            banane.toEntity().copy(unite = "L").toEntree()
         }
     }
 

@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
+import fr.rjayez.supersmashcalorie.domain.Unite
 
 @Composable
 internal fun QuantityField(
@@ -17,15 +18,22 @@ internal fun QuantityField(
     onValueChange: (String) -> Unit,
     error: ErreurQuantite?,
     modifier: Modifier = Modifier,
+    unite: Unite = Unite.G,
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(stringResource(R.string.quantity_label)) },
+        label = {
+            Text(
+                stringResource(
+                    if (unite == Unite.CL) R.string.quantity_label_cl else R.string.quantity_label,
+                ),
+            )
+        },
         singleLine = true,
         isError = error != null,
         supportingText = error?.let { erreur ->
-            { Text(stringResource(erreur.messageRes())) }
+            { Text(stringResource(erreur.messageRes(unite))) }
         },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         modifier = modifier.fillMaxWidth(),

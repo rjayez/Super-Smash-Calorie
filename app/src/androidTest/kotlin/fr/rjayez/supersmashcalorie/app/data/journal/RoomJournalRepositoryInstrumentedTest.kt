@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.Entree
+import fr.rjayez.supersmashcalorie.domain.Unite
 import java.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -87,8 +88,22 @@ class RoomJournalRepositoryInstrumentedTest {
         assertTrue(second.entreesDuJour(jour.plusDays(2)).isEmpty())
     }
 
+    @Test
+    fun l_unité_est_conservée_après_réouverture_de_la_base() {
+        val premier = openRepository()
+        premier.enregistrerEntree(banane.copy(id = 0, quantiteG = 330.0, unite = Unite.CL))
+        closeDatabase()
+
+        val second = openRepository()
+
+        val entree = second.entreesDuJour(jour).single()
+        assertEquals(Unite.CL, entree.unite)
+        assertEquals(330.0, entree.quantiteG, 0.0)
+    }
+
     private fun openRepository(): RoomJournalRepository {
         val db = Room.databaseBuilder(context, JournalDatabase::class.java, databaseName)
+            .addMigrations(MIGRATION_1_2)
             .allowMainThreadQueries()
             .build()
         database = db
