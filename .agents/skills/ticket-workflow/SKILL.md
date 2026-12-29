@@ -16,6 +16,7 @@ Appliquer les étapes dans l'ordre. Ne pas passer à l'étape suivante tant que 
 - Vérifier les bloqueurs ouverts du ticket (`gh api repos/<owner>/<repo>/issues/<n> --jq .issue_dependencies_summary.blocked_by`). Si un bloqueur est encore ouvert, le signaler avant de commencer.
 - Lire le contexte utile : `README.md`, `GLOSSARY.md`, les ADR concernés. Utiliser le vocabulaire du glossaire tel quel, dans le code, les titres et les noms de tests.
 - Annoncer le titre du ticket et son périmètre. En cas de doute sur une règle métier, demander plutôt que deviner. Si un changement contredit un ADR, le signaler au lieu de l'écraser.
+- Toujours démarrer le ticket sur une branche à jour de `origin/main` : `git fetch origin`, puis créer la branche du ticket depuis `origin/main` (`git switch -c <branche> origin/main`), ou mettre à jour la branche existante par rebase sur `origin/main` (`git rebase origin/main`). Ne jamais partir d'un `main` local non mis à jour.
 
 ## 1. Implémenter avec ponytail
 
