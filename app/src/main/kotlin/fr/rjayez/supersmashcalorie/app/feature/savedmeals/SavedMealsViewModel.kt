@@ -52,6 +52,7 @@ data class AjoutCombinaisonUiState(
     val combinaison: Combinaison,
     val creneau: Creneau? = null,
     val erreur: ErreurAjoutCombinaison? = null,
+    val enCours: Boolean = false,
 )
 
 data class SavedMealsUiState(
@@ -100,30 +101,37 @@ class SavedMealsViewModel(
 
     fun onAjoutCreneauChange(creneau: Creneau) {
         val ajout = _state.value.ajout ?: return
+        if (ajout.enCours) return
         _state.value = _state.value.copy(ajout = ajout.copy(creneau = creneau, erreur = null))
     }
 
     fun onAjoutConfirm() {
         val ajout = _state.value.ajout ?: return
         val creneau = ajout.creneau ?: return
+        if (ajout.enCours) return
+        // Marque l'ajout comme en cours avant de lancer la coroutine pour bloquer un double appui.
+        val ajoutEnCours = ajout.copy(erreur = null, enCours = true)
+        _state.value = _state.value.copy(ajout = ajoutEnCours)
         viewModelScope.launch(dispatcher) {
             val resultat = creerEntreesCombinaison(
                 jour = journeeDe(clock()),
                 creneau = creneau,
-                combinaison = ajout.combinaison,
+                combinaison = ajoutEnCours.combinaison,
                 trouverAliment = alimentRepository::trouverParId,
             )
             ensureActive()
             when (resultat) {
                 is ResultatAjoutCombinaison.Invalide -> {
-                    if (_state.value.ajout == ajout) {
-                        _state.value = _state.value.copy(ajout = ajout.copy(erreur = resultat.erreur))
+                    if (_state.value.ajout == ajoutEnCours) {
+                        _state.value = _state.value.copy(
+                            ajout = ajoutEnCours.copy(erreur = resultat.erreur, enCours = false),
+                        )
                     }
                 }
                 is ResultatAjoutCombinaison.Valide -> {
                     journalRepository.enregistrerEntrees(resultat.entrees)
                     ensureActive()
-                    if (_state.value.ajout == ajout) {
+                    if (_state.value.ajout == ajoutEnCours) {
                         _state.value = _state.value.copy(ajout = null)
                     }
                 }

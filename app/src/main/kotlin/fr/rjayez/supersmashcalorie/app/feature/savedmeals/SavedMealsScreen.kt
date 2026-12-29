@@ -171,7 +171,7 @@ private fun AjoutCombinaisonDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm, enabled = ajout.creneau != null) {
+            TextButton(onClick = onConfirm, enabled = ajout.creneau != null && !ajout.enCours) {
                 Text(stringResource(R.string.add_action))
             }
         },

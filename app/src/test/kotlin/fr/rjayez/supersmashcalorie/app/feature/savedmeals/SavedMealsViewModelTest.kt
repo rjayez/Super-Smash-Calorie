@@ -610,6 +610,35 @@ class SavedMealsViewModelTest {
     }
 
     @Test
+    fun `deux validations successives n'ajoutent qu'une fois les entrées`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val combinaison = Combinaison(
+            id = 3,
+            nom = "Petit-déjeuner",
+            lignes = listOf(
+                LigneCombinaison(pain.id, pain.nom, 60.0),
+                LigneCombinaison(beurre.id, beurre.nom, 10.0),
+            ),
+        )
+        val viewModel = SavedMealsViewModel(
+            journal,
+            FakeAlimentRepository(emptyMap(), mapOf(pain.id to pain, beurre.id to beurre)),
+            dispatcher,
+        )
+        advanceUntilIdle()
+        viewModel.onAjouterClick(combinaison)
+        viewModel.onAjoutCreneauChange(Creneau.DEJEUNER)
+
+        viewModel.onAjoutConfirm()
+        assertTrue(viewModel.state.value.ajout!!.enCours)
+        viewModel.onAjoutConfirm()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.ajout)
+        assertEquals(2, journal.entrees.size)
+    }
+
+    @Test
     fun `valider l'ajout sans créneau ne fait rien et annuler ferme le dialogue`() = runTest(dispatcher) {
         val journal = FakeJournalRepository()
         val combinaison = Combinaison(

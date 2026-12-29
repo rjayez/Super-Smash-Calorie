@@ -32,4 +32,5 @@ internal fun ErreurCombinaison.messageRes(): Int = when (this) {
 @StringRes
 internal fun ErreurAjoutCombinaison.messageRes(): Int = when (this) {
     ErreurAjoutCombinaison.ALIMENT_INTROUVABLE -> R.string.combinaison_error_aliment_introuvable
+    ErreurAjoutCombinaison.QUANTITE_INVALIDE -> R.string.combinaison_error_quantite_invalide
 }

@@ -45,6 +45,7 @@ fun validerCombinaison(combinaison: Combinaison): ResultatCombinaison {
 /** Erreurs de l'ajout rapide d'une combinaison à un créneau. */
 enum class ErreurAjoutCombinaison {
     ALIMENT_INTROUVABLE,
+    QUANTITE_INVALIDE,
 }
 
 /** Résultat explicite de l'ajout rapide d'une combinaison. */
@@ -65,6 +66,9 @@ fun creerEntreesCombinaison(
 ): ResultatAjoutCombinaison {
     val entrees = mutableListOf<Entree>()
     for (ligne in combinaison.lignes) {
+        if (!ligne.quantiteG.isFinite() || ligne.quantiteG <= 0.0) {
+            return ResultatAjoutCombinaison.Invalide(ErreurAjoutCombinaison.QUANTITE_INVALIDE)
+        }
         val aliment = trouverAliment(ligne.alimentId)
             ?: return ResultatAjoutCombinaison.Invalide(ErreurAjoutCombinaison.ALIMENT_INTROUVABLE)
         entrees += creerEntree(jour, creneau, aliment, ligne.quantiteG)

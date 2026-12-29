@@ -119,6 +119,25 @@ class CombinaisonTest {
     }
 
     @Test
+    fun `ajouter une combinaison avec une quantité invalide donne l'erreur typée`() {
+        val aliment = aliment(pain.alimentId, kcal = 280.0, lipides = 1.5)
+
+        val zero = creerEntreesCombinaison(
+            LocalDate.of(2026, 12, 28),
+            Creneau.DINER,
+            Combinaison(nom = "Vide", lignes = listOf(pain.copy(quantiteG = 0.0))),
+        ) { aliment }
+        val negative = creerEntreesCombinaison(
+            LocalDate.of(2026, 12, 28),
+            Creneau.DINER,
+            Combinaison(nom = "Vide", lignes = listOf(pain.copy(quantiteG = -10.0))),
+        ) { aliment }
+
+        assertEquals(ResultatAjoutCombinaison.Invalide(ErreurAjoutCombinaison.QUANTITE_INVALIDE), zero)
+        assertEquals(ResultatAjoutCombinaison.Invalide(ErreurAjoutCombinaison.QUANTITE_INVALIDE), negative)
+    }
+
+    @Test
     fun `ajouter une combinaison sans ligne ne crée aucune entrée`() {
         val resultat = creerEntreesCombinaison(
             LocalDate.of(2026, 12, 28),
