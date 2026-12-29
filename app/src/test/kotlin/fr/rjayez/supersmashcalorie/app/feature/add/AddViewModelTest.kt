@@ -1,6 +1,7 @@
 package fr.rjayez.supersmashcalorie.app.feature.add
 
 import fr.rjayez.supersmashcalorie.domain.Aliment
+import fr.rjayez.supersmashcalorie.domain.Combinaison
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.DepotAliments
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
@@ -405,6 +406,10 @@ class AddViewModelTest {
             return id
         }
 
+        override fun enregistrerEntrees(entrees: List<Entree>) {
+            entrees.forEach { enregistrerEntree(it) }
+        }
+
         override fun modifierEntree(entree: Entree) {
             val index = enregistrees.indexOfFirst { it.id == entree.id }
             if (index >= 0) enregistrees[index] = entree
@@ -413,5 +418,13 @@ class AddViewModelTest {
         override fun supprimerEntree(id: Long) {
             enregistrees.removeAll { it.id == id }
         }
+
+        override fun combinaisons(): List<Combinaison> = emptyList()
+
+        override fun enregistrerCombinaison(combinaison: Combinaison): Long = 0L
+
+        override fun modifierCombinaison(combinaison: Combinaison) = Unit
+
+        override fun supprimerCombinaison(id: Long) = Unit
     }
 }

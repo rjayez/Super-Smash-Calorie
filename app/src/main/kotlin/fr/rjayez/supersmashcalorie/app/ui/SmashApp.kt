@@ -29,6 +29,7 @@ import fr.rjayez.supersmashcalorie.app.feature.day.DayViewModel
 import fr.rjayez.supersmashcalorie.app.feature.profile.ProfileWeightScreen
 import fr.rjayez.supersmashcalorie.app.feature.recipes.RecipesScreen
 import fr.rjayez.supersmashcalorie.app.feature.savedmeals.SavedMealsScreen
+import fr.rjayez.supersmashcalorie.app.feature.savedmeals.SavedMealsViewModel
 
 enum class AppDestination(
     @StringRes val labelRes: Int,
@@ -42,7 +43,11 @@ enum class AppDestination(
 }
 
 @Composable
-fun SmashApp(addViewModel: AddViewModel, dayViewModel: DayViewModel) {
+fun SmashApp(
+    addViewModel: AddViewModel,
+    dayViewModel: DayViewModel,
+    savedMealsViewModel: SavedMealsViewModel,
+) {
     var destination by rememberSaveable { mutableStateOf(AppDestination.DAY) }
 
     LaunchedEffect(destination) {
@@ -101,7 +106,28 @@ fun SmashApp(addViewModel: AddViewModel, dayViewModel: DayViewModel) {
                         onCancelAdd = addViewModel::onCancelAdd,
                     )
                 }
-                AppDestination.SAVED_MEALS -> SavedMealsScreen()
+                AppDestination.SAVED_MEALS -> {
+                    val state by savedMealsViewModel.state.collectAsState()
+                    SavedMealsScreen(
+                        state = state,
+                        onAddClick = savedMealsViewModel::onAddClick,
+                        onAjouterClick = savedMealsViewModel::onAjouterClick,
+                        onAjoutCreneauChange = savedMealsViewModel::onAjoutCreneauChange,
+                        onAjoutConfirm = savedMealsViewModel::onAjoutConfirm,
+                        onAjoutCancel = savedMealsViewModel::onAjoutCancel,
+                        onEditClick = savedMealsViewModel::onEditClick,
+                        onDeleteClick = savedMealsViewModel::onDeleteClick,
+                        onEditorNomChange = savedMealsViewModel::onEditorNomChange,
+                        onEditorQueryChange = savedMealsViewModel::onEditorQueryChange,
+                        onEditorAlimentClick = savedMealsViewModel::onEditorAlimentClick,
+                        onEditorQuantityChange = savedMealsViewModel::onEditorQuantityChange,
+                        onEditorAddLigne = savedMealsViewModel::onEditorAddLigne,
+                        onEditorLigneQuantiteChange = savedMealsViewModel::onEditorLigneQuantiteChange,
+                        onEditorRemoveLigne = savedMealsViewModel::onEditorRemoveLigne,
+                        onEditorConfirm = savedMealsViewModel::onEditorConfirm,
+                        onEditorCancel = savedMealsViewModel::onEditorCancel,
+                    )
+                }
                 AppDestination.RECIPES -> RecipesScreen()
                 AppDestination.PROFILE_WEIGHT -> ProfileWeightScreen()
             }

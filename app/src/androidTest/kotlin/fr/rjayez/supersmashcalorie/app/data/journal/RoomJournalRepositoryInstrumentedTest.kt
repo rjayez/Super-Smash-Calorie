@@ -4,8 +4,10 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import fr.rjayez.supersmashcalorie.domain.Combinaison
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.Entree
+import fr.rjayez.supersmashcalorie.domain.LigneCombinaison
 import fr.rjayez.supersmashcalorie.domain.Unite
 import java.time.LocalDate
 import org.junit.After
@@ -101,13 +103,41 @@ class RoomJournalRepositoryInstrumentedTest {
         assertEquals(330.0, entree.quantiteG, 0.0)
     }
 
+    @Test
+    fun les_combinaisons_sont_conservées_après_réouverture_de_la_base() {
+        val premier = openRepository()
+        premier.enregistrerCombinaison(combinaison)
+        closeDatabase()
+
+        val second = openRepository()
+
+        assertEquals(listOf(combinaison.copy(id = 1)), second.combinaisons())
+    }
+
+    @Test
+    fun la_modification_et_la_suppression_d_une_combinaison_sont_persistées() {
+        val premier = openRepository()
+        val id = premier.enregistrerCombinaison(combinaison)
+        premier.modifierCombinaison(combinaison.copy(id = id, nom = "Petit-déjeuner léger"))
+        closeDatabase()
+
+        val second = openRepository()
+        assertEquals("Petit-déjeuner léger", second.combinaisons().single().nom)
+
+        second.supprimerCombinaison(id)
+        closeDatabase()
+
+        val troisieme = openRepository()
+        assertTrue(troisieme.combinaisons().isEmpty())
+    }
+
     private fun openRepository(): RoomJournalRepository {
         val db = Room.databaseBuilder(context, JournalDatabase::class.java, databaseName)
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .allowMainThreadQueries()
             .build()
         database = db
-        return RoomJournalRepository(db.entreeDao())
+        return RoomJournalRepository(db.entreeDao(), db.combinaisonDao())
     }
 
     private fun closeDatabase() {
@@ -117,6 +147,14 @@ class RoomJournalRepositoryInstrumentedTest {
 
     private companion object {
         val jour: LocalDate = LocalDate.of(2026, 12, 27)
+        val combinaison = Combinaison(
+            id = 0,
+            nom = "Petit-déjeuner",
+            lignes = listOf(
+                LigneCombinaison("ciqual:7003", "Pain baguette", 60.0),
+                LigneCombinaison("ciqual:17001", "Beurre doux", 10.0),
+            ),
+        )
         val banane = Entree(
             id = 0,
             jour = jour,

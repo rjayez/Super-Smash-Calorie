@@ -1,6 +1,8 @@
 package fr.rjayez.supersmashcalorie.app.ui
 
 import fr.rjayez.supersmashcalorie.domain.Creneau
+import fr.rjayez.supersmashcalorie.domain.ErreurAjoutCombinaison
+import fr.rjayez.supersmashcalorie.domain.ErreurCombinaison
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
 import fr.rjayez.supersmashcalorie.domain.Unite
 import org.junit.Assert.assertEquals
@@ -25,5 +27,18 @@ class LabelsTest {
             ErreurQuantite.VIDE.messageRes(Unite.CL),
         )
         assertEquals(ErreurQuantite.VIDE.messageRes(Unite.G), ErreurQuantite.VIDE.messageRes())
+    }
+
+    @Test
+    fun `chaque erreur de combinaison a un message distinct`() {
+        assertEquals(ErreurCombinaison.entries.size, ErreurCombinaison.entries.map { it.messageRes() }.distinct().size)
+    }
+
+    @Test
+    fun `chaque erreur d'ajout de combinaison a un message distinct`() {
+        assertEquals(
+            ErreurAjoutCombinaison.entries.size,
+            ErreurAjoutCombinaison.entries.map { it.messageRes() }.distinct().size,
+        )
     }
 }

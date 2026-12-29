@@ -1,5 +1,6 @@
 package fr.rjayez.supersmashcalorie.app.feature.add
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
@@ -11,10 +12,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import fr.rjayez.supersmashcalorie.domain.Aliment
+import fr.rjayez.supersmashcalorie.domain.Combinaison
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.DepotAliments
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
 import fr.rjayez.supersmashcalorie.domain.Entree
+import fr.rjayez.supersmashcalorie.domain.LigneCombinaison
 import fr.rjayez.supersmashcalorie.domain.Source
 import fr.rjayez.supersmashcalorie.domain.Unite
 import java.time.LocalDate
@@ -78,12 +81,12 @@ class AddScreenInstrumentedTest {
 
     @Test
     fun saisir_dans_le_champ_transmet_la_requête() {
-        var derniereRequete: String? = null
+        val requete = mutableStateOf("")
 
         composeRule.setContent {
             AddScreen(
-                state = AddUiState(),
-                onQueryChange = { derniereRequete = it },
+                state = AddUiState(query = requete.value),
+                onQueryChange = { requete.value = it },
                 onAlimentClick = {},
                 onCreneauChange = {},
                 onUniteChange = {},
@@ -95,7 +98,7 @@ class AddScreenInstrumentedTest {
 
         composeRule.onNode(hasSetTextAction()).performTextInput("yaourt")
         composeRule.runOnIdle {
-            assertEquals("yaourt", derniereRequete)
+            assertEquals("yaourt", requete.value)
         }
     }
 
@@ -252,6 +255,10 @@ class AddScreenInstrumentedTest {
             return id
         }
 
+        override fun enregistrerEntrees(entrees: List<Entree>) {
+            entrees.forEach { enregistrerEntree(it) }
+        }
+
         override fun modifierEntree(entree: Entree) {
             val index = enregistrees.indexOfFirst { it.id == entree.id }
             if (index >= 0) enregistrees[index] = entree
@@ -260,6 +267,14 @@ class AddScreenInstrumentedTest {
         override fun supprimerEntree(id: Long) {
             enregistrees.removeAll { it.id == id }
         }
+
+        override fun combinaisons(): List<Combinaison> = emptyList()
+
+        override fun enregistrerCombinaison(combinaison: Combinaison): Long = 1L
+
+        override fun modifierCombinaison(combinaison: Combinaison) = Unit
+
+        override fun supprimerCombinaison(id: Long) = Unit
     }
 
     private fun aliment(
