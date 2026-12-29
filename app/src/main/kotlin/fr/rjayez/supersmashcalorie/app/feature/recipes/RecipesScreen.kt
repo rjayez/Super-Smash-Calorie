@@ -1,6 +1,7 @@
 package fr.rjayez.supersmashcalorie.app.feature.recipes
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,7 +15,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -27,11 +27,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.AlimentResultRow
+import fr.rjayez.supersmashcalorie.app.ui.ErrorMessage
 import fr.rjayez.supersmashcalorie.app.ui.QuantityField
+import fr.rjayez.supersmashcalorie.app.ui.SmashCard
 import fr.rjayez.supersmashcalorie.app.ui.formatKcal
 import fr.rjayez.supersmashcalorie.app.ui.formatGrammes
 import fr.rjayez.supersmashcalorie.app.ui.formatValeur
 import fr.rjayez.supersmashcalorie.app.ui.messageRes
+import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Apport
 
@@ -60,7 +63,8 @@ fun RecipesScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(Spacings.md),
+        verticalArrangement = Arrangement.spacedBy(Spacings.sm),
     ) {
         Button(onClick = onAddClick) {
             Text(stringResource(R.string.recette_add))
@@ -69,7 +73,7 @@ fun RecipesScreen(
             Text(
                 text = stringResource(R.string.recette_empty),
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 16.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         state.recettes.forEach { item ->
@@ -111,17 +115,17 @@ private fun RecetteRow(
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
-    ) {
+    SmashCard(modifier = Modifier.clickable(onClick = onClick)) {
         Text(text = item.recette.nom, style = MaterialTheme.typography.titleMedium)
-        Text(text = formatValeursPour100g(item.valeursPour100g), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            text = formatValeursPour100g(item.valeursPour100g),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Text(
             text = stringResource(R.string.recette_poids_part, formatGrammes(item.poidsPartG)),
             style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row {
             TextButton(onClick = onEditClick) {
@@ -131,7 +135,6 @@ private fun RecetteRow(
                 Text(stringResource(R.string.delete_action))
             }
         }
-        HorizontalDivider()
     }
 }
 
@@ -157,7 +160,7 @@ private fun RecetteFicheDialog(
                 Text(
                     text = stringResource(R.string.recette_ingredients_label),
                     style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(top = 8.dp),
+                    modifier = Modifier.padding(top = Spacings.sm),
                 )
                 fiche.recette.ingredients.forEach { ingredient ->
                     Text(
@@ -212,7 +215,7 @@ private fun RecetteEditorDialog(
                 )
                 editor.ingredients.forEachIndexed { index, ingredient ->
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = Spacings.sm),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(text = ingredient.alimentNom, modifier = Modifier.weight(1f))
@@ -231,7 +234,7 @@ private fun RecetteEditorDialog(
                     onValueChange = onQueryChange,
                     label = { Text(stringResource(R.string.search_food)) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = Spacings.sm),
                 )
                 LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 160.dp)) {
                     items(editor.results, key = { it.id }) { aliment ->
@@ -243,7 +246,7 @@ private fun RecetteEditorDialog(
                     Text(
                         text = selectedAliment.nom,
                         style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(top = 8.dp),
+                        modifier = Modifier.padding(top = Spacings.sm),
                     )
                     QuantityField(
                         value = editor.quantityInput,
@@ -261,10 +264,10 @@ private fun RecetteEditorDialog(
                     singleLine = true,
                     isError = editor.poidsCuitError != null,
                     supportingText = editor.poidsCuitError?.let { erreur ->
-                        { Text(stringResource(erreur.messageRes())) }
+                        { ErrorMessage(erreur.messageRes()) }
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = Spacings.sm),
                 )
                 OutlinedTextField(
                     value = editor.nombrePartsInput,
@@ -273,17 +276,13 @@ private fun RecetteEditorDialog(
                     singleLine = true,
                     isError = editor.nombrePartsError != null,
                     supportingText = editor.nombrePartsError?.let { erreur ->
-                        { Text(stringResource(erreur.messageRes())) }
+                        { ErrorMessage(erreur.messageRes()) }
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 editor.validationError?.let { erreur ->
-                    Text(
-                        text = stringResource(erreur.messageRes()),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                    ErrorMessage(messageRes = erreur.messageRes())
                 }
             }
         },

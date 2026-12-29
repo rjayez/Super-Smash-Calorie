@@ -1,5 +1,6 @@
 package fr.rjayez.supersmashcalorie.app.feature.savedmeals
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,7 +14,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -27,10 +27,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.AlimentResultRow
+import fr.rjayez.supersmashcalorie.app.ui.ErrorMessage
 import fr.rjayez.supersmashcalorie.app.ui.QuantityField
+import fr.rjayez.supersmashcalorie.app.ui.SmashCard
 import fr.rjayez.supersmashcalorie.app.ui.formatGrammes
 import fr.rjayez.supersmashcalorie.app.ui.labelRes
 import fr.rjayez.supersmashcalorie.app.ui.messageRes
+import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Combinaison
 import fr.rjayez.supersmashcalorie.domain.Creneau
@@ -61,7 +64,8 @@ fun SavedMealsScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(Spacings.md),
+        verticalArrangement = Arrangement.spacedBy(Spacings.sm),
     ) {
         Button(onClick = onAddClick) {
             Text(stringResource(R.string.combinaison_add))
@@ -70,7 +74,7 @@ fun SavedMealsScreen(
             Text(
                 text = stringResource(R.string.combinaison_empty),
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 16.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         state.combinaisons.forEach { combinaison ->
@@ -115,10 +119,14 @@ private fun CombinaisonRow(
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+    SmashCard {
         Text(text = combinaison.nom, style = MaterialTheme.typography.titleMedium)
         combinaison.lignes.forEach { ligne ->
-            Text(text = formatLigne(ligne), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = formatLigne(ligne),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         Row {
             TextButton(onClick = onAjouterClick) {
@@ -131,7 +139,6 @@ private fun CombinaisonRow(
                 Text(stringResource(R.string.delete_action))
             }
         }
-        HorizontalDivider()
     }
 }
 
@@ -162,11 +169,7 @@ private fun AjoutCombinaisonDialog(
                     }
                 }
                 ajout.erreur?.let { erreur ->
-                    Text(
-                        text = stringResource(erreur.messageRes()),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                    ErrorMessage(messageRes = erreur.messageRes())
                 }
             }
         },
@@ -222,7 +225,7 @@ private fun CombinaisonEditorDialog(
                 )
                 editor.lignes.forEachIndexed { index, ligne ->
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = Spacings.sm),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(text = ligne.alimentNom, modifier = Modifier.weight(1f))
@@ -241,7 +244,7 @@ private fun CombinaisonEditorDialog(
                     onValueChange = onQueryChange,
                     label = { Text(stringResource(R.string.search_food)) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = Spacings.sm),
                 )
                 LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 160.dp)) {
                     items(editor.results, key = { it.id }) { aliment ->
@@ -253,7 +256,7 @@ private fun CombinaisonEditorDialog(
                     Text(
                         text = selectedAliment.nom,
                         style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(top = 8.dp),
+                        modifier = Modifier.padding(top = Spacings.sm),
                     )
                     QuantityField(
                         value = editor.quantityInput,
@@ -265,11 +268,7 @@ private fun CombinaisonEditorDialog(
                     }
                 }
                 editor.validationError?.let { erreur ->
-                    Text(
-                        text = stringResource(erreur.messageRes()),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                    ErrorMessage(messageRes = erreur.messageRes())
                 }
             }
         },

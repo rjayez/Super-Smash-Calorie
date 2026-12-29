@@ -33,7 +33,7 @@ internal fun QuantityField(
         singleLine = true,
         isError = error != null,
         supportingText = error?.let { erreur ->
-            { Text(stringResource(erreur.messageRes(unite))) }
+            { ErrorMessage(erreur.messageRes(unite)) }
         },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         modifier = modifier.fillMaxWidth(),
