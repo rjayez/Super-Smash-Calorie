@@ -162,5 +162,27 @@ class PortionParDefautTest {
         assertNull(portionParDefaut(aliment("Aliments et boissons à base de végétaux, Aliments d'origine végétale")))
         assertNull(portionParDefaut(aliment("Produits laitiers")))
         assertNull(portionParDefaut(aliment("Matières grasses")))
+        assertNull(portionParDefaut(aliment("Poissons et viandes et oeufs")))
+        assertNull(portionParDefaut(aliment("Fruits et légumes")))
+    }
+
+    @Test
+    fun `les cas ambigus prennent la bonne portion`() {
+        assertEquals(
+            PortionParDefaut("1 cuillère à soupe", 15.0),
+            portionParDefaut(aliment("Condiments, Vinaigres, Vinaigres de vin, Vinaigres de vins blancs")),
+        )
+        assertEquals(
+            PortionParDefaut("1 fruit", 120.0),
+            portionParDefaut(aliment("Fruits et produits dérivés, Salades de fruits")),
+        )
+        assertEquals(
+            PortionParDefaut("1 portion", 125.0),
+            portionParDefaut(aliment("Produits de la mer, Salades de fruits de mer")),
+        )
+        assertEquals(
+            PortionParDefaut("1 portion", 50.0),
+            portionParDefaut(aliment("Viandes et dérivés, Charcuteries, Lard gras")),
+        )
     }
 }

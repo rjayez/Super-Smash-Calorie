@@ -67,7 +67,7 @@ fun portionParDefaut(aliment: Aliment): PortionParDefaut? {
 
 private fun portionDuSegment(segment: String): PortionParDefaut? {
     val propre = normaliserSegment(segment)
-    if (propre.isEmpty() || segmentsIgnores.any { it.containsMatchIn(propre) }) return null
+    if (propre.isEmpty() || segmentsIgnores.containsMatchIn(propre)) return null
     tablePortionsParDefaut[propre]?.let { return it }
     val regle = reglesSegments.firstOrNull { it.motif.containsMatchIn(propre) } ?: return null
     return tablePortionsParDefaut[regle.cle]
@@ -89,15 +89,10 @@ internal data class RegleSegment(
  * Segments trop larges pour proposer une portion : ils regroupent des aliments très différents.
  * Un segment de ce type est ignoré et le segment parent est examiné.
  */
-private val segmentsIgnores = listOf(
-    Regex(" a base de "),
-    Regex(" d'origine "),
-    Regex(" et de "),
-    Regex("^matieres grasses$"),
-    Regex("^produits laitiers$"),
-    Regex("^produits a tartiner( |$)"),
-    Regex("^cereales et pommes de terre$"),
-    Regex("^boissons? et preparations de boissons?$"),
+private val segmentsIgnores = Regex(
+    """ a base de | d'origine | et de |^matieres grasses$|^produits laitiers$|^produits a tartiner( |$)|""" +
+        """^cereales et pommes de terre$|^boissons? et preparations de boissons?$|""" +
+        """^poissons et viandes et oeufs$|^fruits? et legumes?$"""
 )
 
 /**
@@ -134,22 +129,21 @@ internal val reglesSegments = listOf(
     ),
     RegleSegment(
         "pains et assimiles",
-        Regex("""\b(pains?|baguettes?|pain de mie|biscottes?|pains? grilles?|pains? et assimiles|breads?)\b"""),
+        Regex("""\b(pains?|baguettes?|biscottes?|breads?)\b"""),
     ),
     RegleSegment(
         "snacks",
         Regex(
-            """\b(snacks?|snacks? sucres?|snacks? sales?|amuse gueules?|chips|bonbons?|""" +
-                """confiseries?|confectioneries?|candies|candy|aperitifs?|biscuits? aperitifs?|biscuits?|""" +
-                """biscuits? et gateaux|madeleines?|marshmallows?|sweet snacks?|shortbread cookies?)\b"""
+            """\b(snacks?|amuse gueules?|chips|bonbons?|confiseries?|confectioneries?|candies|candy|""" +
+                """aperitifs?|biscuits?|madeleines?|marshmallows?|shortbread cookies?)\b"""
         ),
     ),
     RegleSegment(
         "produits laitiers frais et alternatives vegetales",
         Regex(
             """\b(yaourts?|yogourts?|yogurts?|fromages? blancs?|faisselle|skyr|quark|""" +
-                """desserts? lactes?|desserts? lactes? fermentes?|produits? laitiers? frais|""" +
-                """produits? laitiers? fermentes?|fermented milk products?)\b"""
+                """desserts? lactes?|produits? laitiers? frais|produits? laitiers? fermentes?|""" +
+                """fermented milk products?)\b"""
         ),
     ),
     RegleSegment(
@@ -168,25 +162,25 @@ internal val reglesSegments = listOf(
     ),
     RegleSegment(
         "chocolats et produits a base de chocolat",
-        Regex("""\b(chocolats?|chocolates?|cacao|pate de cacao|chocolats? noirs?|chocolats? au lait)\b"""),
+        Regex("""\b(chocolats?|chocolates?|cacao|pate de cacao)\b"""),
     ),
     RegleSegment(
         "confitures et assimiles",
         Regex(
-            """\b(confitures?|confitures? et marmelades?|marmelades?|jams?|pates? a tartiner|""" +
-                """produits? a tartiner sucres?|spreads?|sweet spreads?)\b"""
+            """\b(confitures?|marmelades?|jams?|pates? a tartiner|""" +
+                """produits? a tartiner sucres?|spreads?)\b"""
         ),
     ),
     RegleSegment(
         "fruits a coque et graines oleagineuses",
         Regex(
-            """\b(fruits? a coques?|fruits? a coques? et derives?|noix|amandes?|noisettes?|pistaches?|""" +
+            """\b(fruits? a coques?|noix|amandes?|noisettes?|pistaches?|""" +
                 """cacahuetes?|graines?|oleagineux|nuts?|peanuts?|almonds?|peanut butters?|seeds?)\b"""
         ),
     ),
     RegleSegment(
         "laits",
-        Regex("""^(laits?|laits? vegetaux|laits? de coco)( |$)|\b(milks?|plant based milks?)\b"""),
+        Regex("""^laits?( |$)|\b(milks?|plant based milks?)\b"""),
     ),
     RegleSegment(
         "beurres",
@@ -203,8 +197,8 @@ internal val reglesSegments = listOf(
     RegleSegment(
         "sauces",
         Regex(
-            """\b(sauces?|condiments?|mayonnaises?|ketchups?|moutardes?|mustards?|vinaigrettes?|pestos?|""" +
-                """sauces? tomate|tomato sauces?|sauces? pour pates?|tapeno?ades?)\b"""
+            """\b(sauces?|condiments?|mayonnaises?|ketchups?|moutardes?|mustards?|vinaigrettes?|vinaigres?|""" +
+                """pestos?|tomato sauces?|tapeno?ades?)\b"""
         ),
     ),
     RegleSegment(
@@ -214,31 +208,30 @@ internal val reglesSegments = listOf(
     RegleSegment(
         "charcuteries",
         Regex(
-            """\b(charcuteries?|jambons?|lardons?|bacons?|saucisses?|saucissons?|terrines?|rillettes?|""" +
-                """pates? en croute|boudins?|chorizos?|salamis?|mortadelles?|andouillettes?|cervelas|""" +
-                """coppas?|fuets?|foies? gras)\b"""
+            """\b(charcuteries?|jambons?|lardons?|lards?|bacons?|saucisses?|saucissons?|terrines?|""" +
+                """rillettes?|pates? en croute|boudins?|chorizos?|salamis?|mortadelles?|andouillettes?|""" +
+                """cervelas|coppas?|fuets?|foies? gras)\b"""
         ),
     ),
     RegleSegment(
         "viandes cuites",
         Regex(
-            """\b(viandes?|volailles?|poulets?|dindes?|boeufs?|porcs?|veau|agneaux?|moutons?|canards?|""" +
-                """gigots?|escalopes?|steaks?|rotis?|filets? de poulet|cuisses? de poulet|meats?|poultry|""" +
-                """chickens?|turkeys?|beefs?|porks?)\b"""
+            """\b(viandes?|volailles?|poulets?|dindes?|boeufs?|porcs?|veaux?|agneaux?|moutons?|canards?|""" +
+                """gigots?|escalopes?|steaks?|rotis?|meats?|poultry|chickens?|turkeys?|beefs?|porks?)\b"""
         ),
     ),
     RegleSegment(
         "poissons cuits",
         Regex(
-            """\b(poissons?|saumons?|thons?|thon en conserve|cabillauds?|truites?|sardines?|""" +
-                """maquereaux?|harengs?|fish|fishes|salmon|tuna|cod)\b"""
+            """\b(poissons?|saumons?|thons?|cabillauds?|truites?|sardines?|""" +
+                """maquereaux?|harengs?|fish(es)?|salmon|tuna|cod)\b"""
         ),
     ),
     RegleSegment(
         "produits a base de poissons et produits de la mer",
         Regex(
-            """\b(produits? de la mer|fruits? de mer|crevettes?|crabe|crabes?|moules?|huitres?|""" +
-                """coquillages?|calmars?|poulpes?|surimi|seafoods?|shrimps?)\b"""
+            """\b(produits? de la mer|fruits? de mer|salades? de fruits de mer|crevettes?|crabes?|moules?|""" +
+                """huitres?|coquillages?|calmars?|poulpes?|surimi|seafoods?|shrimps?)\b"""
         ),
     ),
     RegleSegment(
@@ -267,33 +260,33 @@ internal val reglesSegments = listOf(
         Regex("""\b(pommes? de terre|patates?|potatos?|potatoes|tubercules?|manioc)\b"""),
     ),
     RegleSegment(
-        "legumes",
-        Regex(
-            """^(legumes?|legumes? et derives?|vegetables?|petits pois|tomates?( |$)|carottes?( |$)|""" +
-                """courgettes?( |$)|oignons?( |$)|epinards?( |$)|haricots? verts?( |$)|brocolis?( |$)|""" +
-                """concombres?( |$)|poivrons?( |$)|choux?( |$)|champignons?( |$)|salades?( |$))"""
-        ),
-    ),
-    RegleSegment(
         "fruits",
         Regex(
-            """^(fruits?|fruits? et produits? derives?|fruits? rouges|pommes?( |$)|bananes?( |$)|""" +
+            """^(fruits?|salades? de fruits( |$)|pommes?( |$)|bananes?( |$)|""" +
                 """oranges?( |$)|fraises?( |$)|raisins?( |$)|cerises?( |$)|peches?( |$)|poires?( |$)|""" +
                 """mangues?( |$)|kiwis?( |$)|ananas( |$)|melons?( |$)|framboises?( |$)|citrons?( |$)|""" +
                 """figues? seches?)"""
         ),
     ),
     RegleSegment(
+        "legumes",
+        Regex(
+            """^(legumes?|vegetables?|petits pois|tomates?( |$)|carottes?( |$)|""" +
+                """courgettes?( |$)|oignons?( |$)|epinards?( |$)|haricots? verts?( |$)|brocolis?( |$)|""" +
+                """concombres?( |$)|poivrons?( |$)|choux?( |$)|champignons?( |$)|salades?( |$))"""
+        ),
+    ),
+    RegleSegment(
         "eaux",
-        Regex("""^(eau|eaux|eaux? minerale|eaux? minerales?|eaux? de sources?|eaux? de coco|waters?|mineral waters?)( |$)"""),
+        Regex("""^(eaux?( (minerales?|de sources?|de coco))?|waters?|mineral waters?)( |$)"""),
     ),
     RegleSegment(
         "bieres",
-        Regex("""\b(bieres?|beers?)\b"""),
+        Regex("""^(bieres?|beers?)( |$)"""),
     ),
     RegleSegment(
         "vins",
-        Regex("""\b(vins?|wines?)\b"""),
+        Regex("""^(vins?|wines?)( |$)"""),
     ),
     RegleSegment(
         "boisson alcoolisees",
@@ -303,11 +296,11 @@ internal val reglesSegments = listOf(
         "boissons sans alcool",
         Regex(
             """\b(boissons? sans alcool|boissons? aux fruits|jus|nectars?|sodas?|limonades?|colas?|""" +
-                """jus et nectars?|soft drinks?|fruit juices?|juices?)\b"""
+                """soft drinks?|juices?)\b"""
         ),
     ),
     RegleSegment(
         "boissons",
-        Regex("""\b(boissons?|boissons? chaudes?|cafes?|thes?|tisanes?|infusions?|beverages?|drinks?|coffees?|teas?)\b"""),
+        Regex("""\b(boissons?|cafes?|thes?|tisanes?|infusions?|beverages?|drinks?|coffees?|teas?)\b"""),
     ),
 )
