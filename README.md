@@ -49,6 +49,7 @@ Le dépôt utilise [Graphify](https://github.com/Graphify-Labs/graphify) (moteur
 - Installation : `python -m pip install --user graphifyy` (Python 3.11 à 3.14). Sur Windows, ajouter `%APPDATA%\Python\Python312\Scripts` au `PATH` de l'utilisateur, puis ouvrir un nouveau terminal.
 - Construire le graphe complet, code et docs : demander `/graphify .` à l'agent. Sans backend LLM, les docs ne sont pas extraites.
 - Reconstruire le graphe du code seul : `graphify extract . --code-only`, puis `graphify cluster-only . --no-label` pour produire `GRAPH_REPORT.md` et `graph.html`.
+- Mise à jour incrémentale : `graphify update .` suffit après un changement de code ; un changement de doc demande de l'extraire via l'agent.
 
 ## Hors périmètre de la version 1
 

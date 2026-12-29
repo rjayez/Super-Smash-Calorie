@@ -53,6 +53,7 @@ Appliquer les étapes dans l'ordre. Ne pas passer à l'étape suivante tant que 
 
 ## 4. Commit et pull request
 
+- Mettre à jour le graphe Graphify avant de commiter : lancer `graphify update .` après un changement de code. Pour un changement de doc, faire extraire les docs par l'agent. Voir la section « Carte du code (Graphify) » du `README.md`.
 - Vérifier que le diff ne contient que le ticket : `git status`, `git diff`. Ne jamais commiter de secret ni de fichier local.
 - Commiter sur la branche du ticket, avec un message clair au style du dépôt. Ne stager que les fichiers de ce ticket.
 - Pousser la branche, puis ouvrir la PR avec `gh pr create` :
