@@ -12,11 +12,12 @@ data class PortionParDefaut(
  */
 val tablePortionsParDefaut: Map<String, PortionParDefaut> = listOf(
     "légumes" to PortionParDefaut("1 portion de légumes", 200.0),
-    "fruits" to PortionParDefaut("1 fruit", 150.0),
+    "fruits" to PortionParDefaut("1 fruit", 120.0),
     "pâtes, riz et céréales" to PortionParDefaut("1 bol", 250.0),
     "pommes de terre et autres tubercules" to PortionParDefaut("1 portion", 200.0),
     "légumineuses" to PortionParDefaut("1 portion", 150.0),
     "pains et assimilés" to PortionParDefaut("1 tranche", 50.0),
+    "charcuteries" to PortionParDefaut("1 portion", 50.0),
     "viandes crues" to PortionParDefaut("1 portion", 125.0),
     "viandes cuites" to PortionParDefaut("1 portion", 125.0),
     "poissons crus" to PortionParDefaut("1 portion", 125.0),
@@ -29,6 +30,8 @@ val tablePortionsParDefaut: Map<String, PortionParDefaut> = listOf(
     "boissons sans alcool" to PortionParDefaut("1 verre", 200.0),
     "eaux" to PortionParDefaut("1 verre", 200.0),
     "boisson alcoolisées" to PortionParDefaut("1 verre", 150.0),
+    "bières" to PortionParDefaut("1 bière", 330.0),
+    "vins" to PortionParDefaut("1 verre de vin", 150.0),
     "huiles et graisses végétales" to PortionParDefaut("1 cuillère à soupe", 10.0),
     "beurres" to PortionParDefaut("1 noisette", 10.0),
     "margarines" to PortionParDefaut("1 noisette", 10.0),

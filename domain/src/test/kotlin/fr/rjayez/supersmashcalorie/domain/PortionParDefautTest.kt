@@ -45,6 +45,15 @@ class PortionParDefautTest {
     }
 
     @Test
+    fun `les fruits, les charcuteries et les boissons alcoolisées ont leur portion dédiée`() {
+        assertEquals(PortionParDefaut("1 fruit", 120.0), portionParDefaut(aliment("fruits")))
+        assertEquals(PortionParDefaut("1 portion", 50.0), portionParDefaut(aliment("charcuteries")))
+        assertEquals(PortionParDefaut("1 bière", 330.0), portionParDefaut(aliment("bières")))
+        assertEquals(PortionParDefaut("1 verre de vin", 150.0), portionParDefaut(aliment("vins")))
+        assertEquals(PortionParDefaut("1 verre", 150.0), portionParDefaut(aliment("boisson alcoolisées")))
+    }
+
+    @Test
     fun `une catégorie hiérarchique Open Food Facts trouve sa portion par un segment`() {
         val portion = portionParDefaut(aliment("Snacks, Snacks sucrés, Biscuits et gâteaux"))
 
