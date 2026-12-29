@@ -165,7 +165,7 @@ class DayScreenInstrumentedTest {
             )
         }
 
-        composeRule.onNodeWithText("Soda").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Soda").assertCountEquals(2)
         composeRule.onNodeWithText("33 cl · 138,6 kcal").assertIsDisplayed()
         composeRule.onNodeWithText("Modifier la quantité").assertIsDisplayed()
         composeRule.onNodeWithText("Quantité (cl)").assertIsDisplayed()

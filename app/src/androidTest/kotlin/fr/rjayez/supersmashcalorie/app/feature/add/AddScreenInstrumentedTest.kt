@@ -193,7 +193,7 @@ class AddScreenInstrumentedTest {
         composeRule.onNodeWithText("g").performClick()
         composeRule.onNodeWithText("cl").performClick()
         composeRule.onNodeWithText("Collation").performClick()
-        composeRule.onAllNodes(hasSetTextAction())[1].performTextInput("33")
+        composeRule.onNodeWithText("Quantité (cl)").performTextInput("33")
         composeRule.onNodeWithText("Ajouter").performClick()
         composeRule.waitForIdle()
 
