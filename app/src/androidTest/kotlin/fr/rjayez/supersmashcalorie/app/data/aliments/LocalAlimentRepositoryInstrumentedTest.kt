@@ -181,7 +181,7 @@ class LocalAlimentRepositoryInstrumentedTest {
             database.setTransactionSuccessful()
             database.endTransaction()
         }
-        val repository = LocalAlimentRepository(databaseFile)
+        val repository = LocalAlimentRepository(databaseFile, portionDao)
 
         val resultats = repository.rechercher("eau")
 
