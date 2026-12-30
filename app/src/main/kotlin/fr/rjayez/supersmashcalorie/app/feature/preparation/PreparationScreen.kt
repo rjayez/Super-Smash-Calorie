@@ -16,12 +16,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.ErrorMessage
+import fr.rjayez.supersmashcalorie.app.ui.SmashButton
 import fr.rjayez.supersmashcalorie.app.ui.SmashProgressBar
 import fr.rjayez.supersmashcalorie.app.ui.SmashScreenFrame
 import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
 
 @Composable
-fun PreparationScreen(state: PreparationState, modifier: Modifier = Modifier) {
+fun PreparationScreen(state: PreparationState, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     SmashScreenFrame(titleRes = R.string.screen_preparation, modifier = modifier) { innerPadding ->
         Box(
             modifier = Modifier.fillMaxSize().padding(innerPadding).padding(Spacings.md),
@@ -37,7 +38,13 @@ fun PreparationScreen(state: PreparationState, modifier: Modifier = Modifier) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                PreparationState.Failed -> ErrorMessage(messageRes = R.string.preparation_echec)
+                PreparationState.Failed -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    ErrorMessage(messageRes = R.string.preparation_echec)
+                    Spacer(modifier = Modifier.height(Spacings.md))
+                    SmashButton(onClick = onRetry) {
+                        Text(stringResource(R.string.preparation_retry))
+                    }
+                }
                 PreparationState.Ready -> Unit
             }
         }

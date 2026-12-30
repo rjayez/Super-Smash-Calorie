@@ -27,13 +27,25 @@ class PreparationViewModel(
         if (databasePreparation.isPrepared()) {
             _state.value = PreparationState.Ready
         } else {
-            viewModelScope.launch(dispatcher) {
-                try {
-                    databasePreparation.prepare()
-                    _state.value = PreparationState.Ready
-                } catch (e: Exception) {
-                    _state.value = PreparationState.Failed
-                }
+            prepare()
+        }
+    }
+
+    /** Relance la préparation après un échec, sans fermer l'application. */
+    fun retry() {
+        if (_state.value == PreparationState.Failed) {
+            prepare()
+        }
+    }
+
+    private fun prepare() {
+        _state.value = PreparationState.InProgress
+        viewModelScope.launch(dispatcher) {
+            try {
+                databasePreparation.prepare()
+                _state.value = PreparationState.Ready
+            } catch (e: Exception) {
+                _state.value = PreparationState.Failed
             }
         }
     }

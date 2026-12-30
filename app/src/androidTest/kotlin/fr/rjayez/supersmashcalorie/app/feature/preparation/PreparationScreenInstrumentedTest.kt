@@ -7,7 +7,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertRangeInfoEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import fr.rjayez.supersmashcalorie.app.ui.theme.SmashTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -18,7 +20,7 @@ class PreparationScreenInstrumentedTest {
     @Test
     fun l_écran_en_cours_affiche_la_barre_et_le_message() {
         composeRule.setContent {
-            SmashTheme { PreparationScreen(state = PreparationState.InProgress) }
+            SmashTheme { PreparationScreen(state = PreparationState.InProgress, onRetry = {}) }
         }
         composeRule.onNodeWithText("Préparation").assertIsDisplayed()
         composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
@@ -27,10 +29,13 @@ class PreparationScreenInstrumentedTest {
     }
 
     @Test
-    fun l_écran_en_échec_affiche_le_message_d_erreur() {
+    fun l_écran_en_échec_affiche_le_message_d_erreur_et_le_bouton_réessayer() {
+        var clics = 0
         composeRule.setContent {
-            SmashTheme { PreparationScreen(state = PreparationState.Failed) }
+            SmashTheme { PreparationScreen(state = PreparationState.Failed, onRetry = { clics++ }) }
         }
         composeRule.onNodeWithText("La préparation a échoué. Relance l'application.").assertIsDisplayed()
+        composeRule.onNodeWithText("Réessayer").assertIsDisplayed().performClick()
+        assertEquals(1, clics)
     }
 }

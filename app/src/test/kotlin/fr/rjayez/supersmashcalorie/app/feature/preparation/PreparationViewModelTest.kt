@@ -85,4 +85,73 @@ class PreparationViewModelTest {
         assertEquals(PreparationState.Failed, viewModel.state.value)
         assertFalse(database.exists())
     }
+
+    @Test
+    fun `réessayer après un échec relance la préparation et ouvre l'écran du Jour si elle réussit`() =
+        runTest(dispatcher) {
+            val database = File(folder.root, FOOD_DATABASE_NAME)
+            var tentatives = 0
+            val preparation = DatabasePreparation(database) { target ->
+                tentatives++
+                if (tentatives == 1) throw IOException("copy failure")
+                target.writeText("database")
+            }
+
+            val viewModel = PreparationViewModel(preparation, dispatcher)
+            advanceUntilIdle()
+            assertEquals(PreparationState.Failed, viewModel.state.value)
+
+            viewModel.retry()
+            assertEquals(PreparationState.InProgress, viewModel.state.value)
+
+            advanceUntilIdle()
+
+            assertEquals(PreparationState.Ready, viewModel.state.value)
+            assertEquals(2, tentatives)
+            assertTrue(database.exists())
+        }
+
+    @Test
+    fun `un nouvel échec après réessayer réaffiche l'échec`() = runTest(dispatcher) {
+        val database = File(folder.root, FOOD_DATABASE_NAME)
+        var tentatives = 0
+        val preparation = DatabasePreparation(database) {
+            tentatives++
+            throw IOException("copy failure")
+        }
+
+        val viewModel = PreparationViewModel(preparation, dispatcher)
+        advanceUntilIdle()
+        assertEquals(PreparationState.Failed, viewModel.state.value)
+
+        viewModel.retry()
+        assertEquals(PreparationState.InProgress, viewModel.state.value)
+        advanceUntilIdle()
+
+        assertEquals(PreparationState.Failed, viewModel.state.value)
+        assertEquals(2, tentatives)
+        assertFalse(database.exists())
+    }
+
+    @Test
+    fun `réessayer est ignoré quand la préparation n'a pas échoué`() = runTest(dispatcher) {
+        val database = File(folder.root, FOOD_DATABASE_NAME)
+        var copies = 0
+        val preparation = DatabasePreparation(database) { target ->
+            copies++
+            target.writeText("database")
+        }
+
+        val viewModel = PreparationViewModel(preparation, dispatcher)
+        viewModel.retry()
+        assertEquals(PreparationState.InProgress, viewModel.state.value)
+        advanceUntilIdle()
+        assertEquals(PreparationState.Ready, viewModel.state.value)
+        assertEquals(1, copies)
+
+        viewModel.retry()
+        advanceUntilIdle()
+        assertEquals(PreparationState.Ready, viewModel.state.value)
+        assertEquals(1, copies)
+    }
 }

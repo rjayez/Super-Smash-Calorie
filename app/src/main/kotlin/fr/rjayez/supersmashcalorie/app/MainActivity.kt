@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
                         profileWeightViewModel = profileWeightViewModel,
                     )
                 } else {
-                    PreparationScreen(state = state)
+                    PreparationScreen(state = state, onRetry = preparationViewModel::retry)
                 }
             }
         }
