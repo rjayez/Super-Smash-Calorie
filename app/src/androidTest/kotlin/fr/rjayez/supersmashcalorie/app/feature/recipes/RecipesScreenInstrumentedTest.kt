@@ -152,11 +152,18 @@ class RecipesScreenInstrumentedTest {
         var unite: UnitePortion? = null
         var confirme = false
         var annule = false
+        var state by mutableStateOf(RecipesUiState(ajout = AjoutRecetteUiState(recette = recette)))
         composeRule.setContent {
             Screen(
-                state = RecipesUiState(ajout = AjoutRecetteUiState(recette = recette)),
-                onAjoutCreneauChange = { creneau = it },
-                onAjoutUniteChange = { unite = it },
+                state = state,
+                onAjoutCreneauChange = {
+                    creneau = it
+                    state = state.copy(ajout = state.ajout?.copy(creneau = it))
+                },
+                onAjoutUniteChange = {
+                    unite = it
+                    state = state.copy(ajout = state.ajout?.copy(unite = it))
+                },
                 onAjoutConfirm = { confirme = true },
                 onAjoutCancel = { annule = true },
             )
@@ -208,9 +215,18 @@ class RecipesScreenInstrumentedTest {
         composeRule.setContent {
             Screen(
                 state = state,
-                onEditorNomChange = { nom = it },
-                onEditorPoidsCuitChange = { poidsCuit = it },
-                onEditorNombrePartsChange = { nombreParts = it },
+                onEditorNomChange = {
+                    nom = it
+                    state = state.copy(editor = state.editor?.copy(nom = it))
+                },
+                onEditorPoidsCuitChange = {
+                    poidsCuit = it
+                    state = state.copy(editor = state.editor?.copy(poidsCuitInput = it))
+                },
+                onEditorNombrePartsChange = {
+                    nombreParts = it
+                    state = state.copy(editor = state.editor?.copy(nombrePartsInput = it))
+                },
                 onEditorAddIngredient = { ajoutIngredient = true },
                 onEditorRemoveIngredient = { ingredientRetire = it },
                 onEditorConfirm = { confirme = true },

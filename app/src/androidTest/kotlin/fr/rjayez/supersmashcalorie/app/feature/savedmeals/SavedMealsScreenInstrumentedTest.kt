@@ -4,11 +4,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -107,21 +109,27 @@ class SavedMealsScreenInstrumentedTest {
         var creneau: Creneau? = null
         var confirme = false
         var annule = false
+        var state by mutableStateOf(
+            SavedMealsUiState(
+                ajout = AjoutCombinaisonUiState(
+                    combinaison = combinaison,
+                    erreur = ErreurAjoutCombinaison.ALIMENT_INTROUVABLE,
+                ),
+            ),
+        )
         composeRule.setContent {
             Screen(
-                state = SavedMealsUiState(
-                    ajout = AjoutCombinaisonUiState(
-                        combinaison = combinaison,
-                        erreur = ErreurAjoutCombinaison.ALIMENT_INTROUVABLE,
-                    ),
-                ),
-                onAjoutCreneauChange = { creneau = it },
+                state = state,
+                onAjoutCreneauChange = {
+                    creneau = it
+                    state = state.copy(ajout = state.ajout?.copy(creneau = it))
+                },
                 onAjoutConfirm = { confirme = true },
                 onAjoutCancel = { annule = true },
             )
         }
 
-        composeRule.onNodeWithText("Petit-déjeuner").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Petit-déjeuner").assertCountEquals(2)
         composeRule.onNodeWithText("Un aliment de cette combinaison est introuvable dans la base.")
             .assertIsDisplayed()
         composeRule.onNodeWithText("Ajouter").assertIsNotEnabled()
@@ -158,8 +166,14 @@ class SavedMealsScreenInstrumentedTest {
         composeRule.setContent {
             Screen(
                 state = state,
-                onEditorNomChange = { nom = it },
-                onEditorQueryChange = { requete = it },
+                onEditorNomChange = {
+                    nom = it
+                    state = state.copy(editor = state.editor?.copy(nom = it))
+                },
+                onEditorQueryChange = {
+                    requete = it
+                    state = state.copy(editor = state.editor?.copy(query = it))
+                },
                 onEditorAlimentClick = { aliment = it },
                 onEditorAddLigne = { ajoutLigne = true },
                 onEditorRemoveLigne = { ligneRetiree = it },
