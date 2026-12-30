@@ -214,6 +214,9 @@ fun SmashApp(
                         onEcartChange = profileWeightViewModel::onEcartChange,
                         onActiviteChange = profileWeightViewModel::onActiviteChange,
                         onSave = profileWeightViewModel::onSave,
+                        onDatePeseeChange = profileWeightViewModel::onDatePeseeChange,
+                        onPoidsPeseeChange = profileWeightViewModel::onPoidsPeseeChange,
+                        onAjouterPesee = profileWeightViewModel::onAjouterPesee,
                     )
                 }
             }

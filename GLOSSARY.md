@@ -61,6 +61,13 @@ Un plat maison : un nom, des ingrédients (aliments avec une quantité en gramme
 - Une portion de recette s'ajoute à un créneau en grammes ou en parts.
 - Une recette se modifie et se supprime. Supprimer une recette ne change pas les entrées déjà saisies.
 
+## Pesée
+
+Une mesure du poids de l'utilisateur : une date et un poids en kg. Une pesée hebdomadaire est recommandée.
+
+- L'historique des pesées est conservé dans la base utilisateur et affiché, avec la courbe de poids.
+- **Tendance** : pente de la droite de régression linéaire des pesées, en kg par semaine, calculée sur les 21 derniers jours (aujourd'hui inclus) à la date passée en paramètre. Avec moins de 3 pesées dans la fenêtre, il n'y a pas de tendance.
+
 ## Écart
 
 Le nombre de kcal retiré chaque jour à la dépense pour obtenir l'objectif calorique. Il est stocké dans le profil.

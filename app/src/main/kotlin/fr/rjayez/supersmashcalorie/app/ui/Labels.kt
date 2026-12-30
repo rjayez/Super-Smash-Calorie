@@ -5,6 +5,7 @@ import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.ErreurAjoutCombinaison
 import fr.rjayez.supersmashcalorie.domain.ErreurCombinaison
+import fr.rjayez.supersmashcalorie.domain.ErreurPesee
 import fr.rjayez.supersmashcalorie.domain.ErreurProfil
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
 import fr.rjayez.supersmashcalorie.domain.ErreurRecette
@@ -79,4 +80,10 @@ internal fun ErreurProfil.messageRes(): Int = when (this) {
     ErreurProfil.TAILLE_INVALIDE -> R.string.profil_error_taille
     ErreurProfil.POIDS_INVALIDE -> R.string.profil_error_poids
     ErreurProfil.ECART_INVALIDE -> R.string.profil_error_ecart
+}
+
+@StringRes
+internal fun ErreurPesee.messageRes(): Int = when (this) {
+    ErreurPesee.DATE_INVALIDE -> R.string.pesee_error_date
+    ErreurPesee.POIDS_INVALIDE -> R.string.pesee_error_poids
 }

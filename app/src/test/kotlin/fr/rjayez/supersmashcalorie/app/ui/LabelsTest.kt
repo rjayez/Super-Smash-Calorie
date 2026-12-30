@@ -3,6 +3,7 @@ package fr.rjayez.supersmashcalorie.app.ui
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.ErreurAjoutCombinaison
 import fr.rjayez.supersmashcalorie.domain.ErreurCombinaison
+import fr.rjayez.supersmashcalorie.domain.ErreurPesee
 import fr.rjayez.supersmashcalorie.domain.ErreurProfil
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
 import fr.rjayez.supersmashcalorie.domain.ErreurRecette
@@ -68,6 +69,11 @@ class LabelsTest {
     @Test
     fun `chaque erreur de profil a un message distinct`() {
         assertEquals(ErreurProfil.entries.size, ErreurProfil.entries.map { it.messageRes() }.distinct().size)
+    }
+
+    @Test
+    fun `chaque erreur de Pesée a un message distinct`() {
+        assertEquals(ErreurPesee.entries.size, ErreurPesee.entries.map { it.messageRes() }.distinct().size)
     }
 
     @Test

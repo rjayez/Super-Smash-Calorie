@@ -19,3 +19,11 @@ internal fun formatSaisie(valeur: Double): String =
 internal fun formatKcal(kcal: Double?): String = formatValeur(kcal)
 
 internal fun formatGrammes(grammes: Double?): String = formatValeur(grammes)
+
+/** Formate une tendance en kg par semaine avec son signe et deux décimales, virgule française. */
+internal fun formatTendance(tendance: Double): String {
+    val arrondi = Math.round(tendance * 100.0) / 100.0
+    val valeur = if (arrondi == 0.0) 0.0 else arrondi
+    val signe = if (valeur > 0.0) "+" else ""
+    return signe + String.format(Locale.FRENCH, "%.2f", valeur)
+}

@@ -134,6 +134,15 @@ interface ProfilDao {
     fun enregistrer(profil: ProfilEntity)
 }
 
+@Dao
+interface PeseeDao {
+    @Query("SELECT * FROM pesee ORDER BY date, id")
+    fun pesees(): List<PeseeEntity>
+
+    @Insert
+    fun inserer(pesee: PeseeEntity): Long
+}
+
 /** Ajoute les tables des combinaisons à la base utilisateur version 1. */
 val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -186,6 +195,17 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
     }
 }
 
+/** Ajoute la table des Pesées à la base utilisateur version 5. */
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `pesee` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `date` TEXT NOT NULL, " +
+                "`poidsKg` REAL NOT NULL)",
+        )
+    }
+}
+
 @Database(
     entities = [
         EntreeEntity::class,
@@ -194,8 +214,9 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
         RecetteEntity::class,
         IngredientEntity::class,
         ProfilEntity::class,
+        PeseeEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
 abstract class JournalDatabase : RoomDatabase() {
@@ -203,4 +224,5 @@ abstract class JournalDatabase : RoomDatabase() {
     abstract fun combinaisonDao(): CombinaisonDao
     abstract fun recetteDao(): RecetteDao
     abstract fun profilDao(): ProfilDao
+    abstract fun peseeDao(): PeseeDao
 }

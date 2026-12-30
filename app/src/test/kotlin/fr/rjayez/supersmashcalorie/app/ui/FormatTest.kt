@@ -40,4 +40,21 @@ class FormatTest {
         assertEquals("0,75", formatSaisie(0.75))
         assertEquals("12,5", formatSaisie(12.5))
     }
+
+    @Test
+    fun `une tendance négative s'affiche avec deux décimales et la virgule française`() {
+        assertEquals("-0,25", formatTendance(-0.25))
+    }
+
+    @Test
+    fun `une tendance positive s'affiche avec un signe plus`() {
+        assertEquals("+0,50", formatTendance(0.5))
+        assertEquals("+0,33", formatTendance(0.333))
+    }
+
+    @Test
+    fun `une tendance nulle s'affiche sans signe`() {
+        assertEquals("0,00", formatTendance(0.0))
+        assertEquals("0,00", formatTendance(-0.0))
+    }
 }

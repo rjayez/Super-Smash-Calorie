@@ -11,7 +11,9 @@ import fr.rjayez.supersmashcalorie.app.data.journal.MIGRATION_1_2
 import fr.rjayez.supersmashcalorie.app.data.journal.MIGRATION_2_3
 import fr.rjayez.supersmashcalorie.app.data.journal.MIGRATION_3_4
 import fr.rjayez.supersmashcalorie.app.data.journal.MIGRATION_4_5
+import fr.rjayez.supersmashcalorie.app.data.journal.MIGRATION_5_6
 import fr.rjayez.supersmashcalorie.app.data.journal.RoomJournalRepository
+import fr.rjayez.supersmashcalorie.app.data.journal.RoomPoidsRepository
 import fr.rjayez.supersmashcalorie.app.data.journal.RoomProfilRepository
 import fr.rjayez.supersmashcalorie.app.feature.add.AddViewModel
 import fr.rjayez.supersmashcalorie.app.feature.day.DayViewModel
@@ -21,6 +23,7 @@ import fr.rjayez.supersmashcalorie.app.feature.recipes.RecipesViewModel
 import fr.rjayez.supersmashcalorie.app.feature.savedmeals.SavedMealsViewModel
 import fr.rjayez.supersmashcalorie.domain.DepotAliments
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
+import fr.rjayez.supersmashcalorie.domain.DepotPoids
 import fr.rjayez.supersmashcalorie.domain.DepotProfil
 import java.io.File
 import org.koin.android.ext.koin.androidContext
@@ -33,7 +36,8 @@ val savedMealsModule = module { viewModel { SavedMealsViewModel(get(), get()) } 
 val recipesModule = module { viewModel { RecipesViewModel(get(), get()) } }
 val profileWeightModule = module {
     single<DepotProfil> { RoomProfilRepository(get<JournalDatabase>().profilDao()) }
-    viewModel { ProfileWeightViewModel(get()) }
+    single<DepotPoids> { RoomPoidsRepository(get<JournalDatabase>().peseeDao()) }
+    viewModel { ProfileWeightViewModel(get(), get()) }
 }
 
 val alimentsModule = module {
@@ -52,7 +56,7 @@ val alimentsModule = module {
 val journalModule = module {
     single {
         Room.databaseBuilder(androidContext(), JournalDatabase::class.java, JOURNAL_DATABASE_NAME)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .build()
     }
     single<DepotJournal> {

@@ -1,12 +1,14 @@
 package fr.rjayez.supersmashcalorie.app.feature.profile
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -19,18 +21,24 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.ErrorMessage
 import fr.rjayez.supersmashcalorie.app.ui.SmashButton
 import fr.rjayez.supersmashcalorie.app.ui.SmashCard
+import fr.rjayez.supersmashcalorie.app.ui.formatTendance
+import fr.rjayez.supersmashcalorie.app.ui.formatValeur
 import fr.rjayez.supersmashcalorie.app.ui.labelRes
 import fr.rjayez.supersmashcalorie.app.ui.messageRes
 import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
 import fr.rjayez.supersmashcalorie.domain.ErreurProfil
+import fr.rjayez.supersmashcalorie.domain.Pesee
 import fr.rjayez.supersmashcalorie.domain.NiveauActivite
 import fr.rjayez.supersmashcalorie.domain.Sexe
 
@@ -44,6 +52,9 @@ fun ProfileWeightScreen(
     onEcartChange: (String) -> Unit,
     onActiviteChange: (NiveauActivite) -> Unit,
     onSave: () -> Unit,
+    onDatePeseeChange: (String) -> Unit,
+    onPoidsPeseeChange: (String) -> Unit,
+    onAjouterPesee: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -80,28 +91,28 @@ fun ProfileWeightScreen(
                 value = state.ageInput,
                 onValueChange = onAgeChange,
                 labelRes = R.string.profil_age_label,
-                error = state.ageError,
+                errorRes = state.ageError?.messageRes(),
                 keyboardType = KeyboardType.Number,
             )
             NumberField(
                 value = state.tailleInput,
                 onValueChange = onTailleChange,
                 labelRes = R.string.profil_taille_label,
-                error = state.tailleError,
+                errorRes = state.tailleError?.messageRes(),
                 keyboardType = KeyboardType.Decimal,
             )
             NumberField(
                 value = state.poidsInput,
                 onValueChange = onPoidsChange,
                 labelRes = R.string.profil_poids_label,
-                error = state.poidsError,
+                errorRes = state.poidsError?.messageRes(),
                 keyboardType = KeyboardType.Decimal,
             )
             NumberField(
                 value = state.ecartInput,
                 onValueChange = onEcartChange,
                 labelRes = R.string.profil_ecart_label,
-                error = state.ecartError,
+                errorRes = state.ecartError?.messageRes(),
                 keyboardType = KeyboardType.Decimal,
             )
             Text(
@@ -123,6 +134,113 @@ fun ProfileWeightScreen(
                 Text(stringResource(R.string.profil_save_action))
             }
         }
+        SmashCard {
+            Text(
+                text = stringResource(R.string.pesee_titre),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = stringResource(R.string.pesee_hebdo_recommandation),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            NumberField(
+                value = state.datePeseeInput,
+                onValueChange = onDatePeseeChange,
+                labelRes = R.string.pesee_date_label,
+                errorRes = state.datePeseeError?.messageRes(),
+                keyboardType = KeyboardType.Text,
+            )
+            NumberField(
+                value = state.poidsPeseeInput,
+                onValueChange = onPoidsPeseeChange,
+                labelRes = R.string.pesee_poids_label,
+                errorRes = state.poidsPeseeError?.messageRes(),
+                keyboardType = KeyboardType.Decimal,
+            )
+            SmashButton(onClick = onAjouterPesee) {
+                Text(stringResource(R.string.pesee_add_action))
+            }
+            state.tendance?.let { tendance ->
+                Text(
+                    text = stringResource(R.string.pesee_tendance, formatTendance(tendance)),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(top = Spacings.sm),
+                )
+            }
+            if (state.pesees.isNotEmpty()) {
+                PoidsCourbe(
+                    pesees = state.pesees,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = Spacings.sm),
+                )
+                Text(
+                    text = stringResource(R.string.pesee_historique_label),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(top = Spacings.sm),
+                )
+                state.pesees.forEach { pesee ->
+                    Text(
+                        text = stringResource(
+                            R.string.pesee_item,
+                            pesee.date.toString(),
+                            formatValeur(pesee.poidsKg),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            } else {
+                Text(
+                    text = stringResource(R.string.pesee_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = Spacings.sm),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PoidsCourbe(
+    pesees: List<Pesee>,
+    modifier: Modifier = Modifier,
+) {
+    val couleur = MaterialTheme.colorScheme.primary
+    val description = stringResource(R.string.pesee_courbe_description)
+    Canvas(
+        modifier = modifier
+            .height(160.dp)
+            .semantics { contentDescription = description },
+    ) {
+        val jours = pesees.map { it.date.toEpochDay().toDouble() }
+        val poids = pesees.map { it.poidsKg }
+        val minJour = jours.min()
+        val maxJour = jours.max()
+        val minPoids = poids.min()
+        val maxPoids = poids.max()
+        val marge = 16.dp.toPx()
+        val largeur = size.width - 2 * marge
+        val hauteur = size.height - 2 * marge
+        fun x(jour: Double): Float =
+            if (maxJour == minJour) {
+                size.width / 2f
+            } else {
+                marge + ((jour - minJour) / (maxJour - minJour) * largeur).toFloat()
+            }
+        fun y(poidsKg: Double): Float =
+            if (maxPoids == minPoids) {
+                size.height / 2f
+            } else {
+                marge + hauteur - ((poidsKg - minPoids) / (maxPoids - minPoids) * hauteur).toFloat()
+            }
+        val points = pesees.map { pesee ->
+            Offset(x(pesee.date.toEpochDay().toDouble()), y(pesee.poidsKg))
+        }
+        points.zipWithNext { a, b -> drawLine(couleur, a, b, strokeWidth = 3.dp.toPx()) }
+        points.forEach { point -> drawCircle(couleur, radius = 4.dp.toPx(), center = point) }
     }
 }
 
@@ -149,7 +267,7 @@ private fun NumberField(
     value: String,
     onValueChange: (String) -> Unit,
     @StringRes labelRes: Int,
-    error: ErreurProfil?,
+    @StringRes errorRes: Int?,
     keyboardType: KeyboardType,
 ) {
     OutlinedTextField(
@@ -157,9 +275,9 @@ private fun NumberField(
         onValueChange = onValueChange,
         label = { Text(stringResource(labelRes)) },
         singleLine = true,
-        isError = error != null,
-        supportingText = error?.let { erreur ->
-            { ErrorMessage(erreur.messageRes()) }
+        isError = errorRes != null,
+        supportingText = errorRes?.let { res ->
+            { ErrorMessage(res) }
         },
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         modifier = Modifier.fillMaxWidth(),

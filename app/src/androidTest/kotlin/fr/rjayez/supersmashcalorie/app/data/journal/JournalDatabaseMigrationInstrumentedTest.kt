@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import fr.rjayez.supersmashcalorie.domain.Ingredient
 import fr.rjayez.supersmashcalorie.domain.NiveauActivite
+import fr.rjayez.supersmashcalorie.domain.Pesee
 import fr.rjayez.supersmashcalorie.domain.Profil
 import fr.rjayez.supersmashcalorie.domain.Recette
 import fr.rjayez.supersmashcalorie.domain.Sexe
@@ -72,7 +73,7 @@ class JournalDatabaseMigrationInstrumentedTest {
         sqlite.close()
 
         val db = Room.databaseBuilder(context, JournalDatabase::class.java, databaseName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .allowMainThreadQueries()
             .build()
         database = db
@@ -97,6 +98,10 @@ class JournalDatabaseMigrationInstrumentedTest {
         val profil = Profil(Sexe.HOMME, 35, 175.0, 80.0, NiveauActivite.LEGERE)
         RoomProfilRepository(db.profilDao()).enregistrerProfil(profil)
         assertEquals(profil, RoomProfilRepository(db.profilDao()).profil())
-        assertEquals(5, db.openHelper.readableDatabase.version)
+        val poidsRepository = RoomPoidsRepository(db.peseeDao())
+        val pesee = Pesee(date = LocalDate.of(2026, 12, 30), poidsKg = 79.5)
+        val idPesee = poidsRepository.enregistrerPesee(pesee)
+        assertEquals(listOf(pesee.copy(id = idPesee)), poidsRepository.pesees())
+        assertEquals(6, db.openHelper.readableDatabase.version)
     }
 }

@@ -122,7 +122,7 @@ class RoomJournalRepositoryInstrumentedTest {
         assertEquals(Unite.G, entree.unite)
         assertEquals(150.0, entree.quantiteG, 0.0)
         assertEquals(banane.copy(id = 1), entree)
-        assertEquals(4, database!!.openHelper.readableDatabase.version)
+        assertEquals(6, database!!.openHelper.readableDatabase.version)
         assertTrue(repository.combinaisons().isEmpty())
     }
 
@@ -186,7 +186,7 @@ class RoomJournalRepositoryInstrumentedTest {
 
     private fun openRepository(): RoomJournalRepository {
         val db = Room.databaseBuilder(context, JournalDatabase::class.java, databaseName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .allowMainThreadQueries()
             .build()
         database = db

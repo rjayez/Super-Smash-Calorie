@@ -106,4 +106,16 @@
     <string name="profil_error_taille">Saisis une taille supérieure à 0.</string>
     <string name="profil_error_poids">Saisis un poids supérieur à 0.</string>
     <string name="profil_error_ecart">Saisis un écart valide.</string>
+    <string name="pesee_titre">Poids</string>
+    <string name="pesee_date_label">Date (AAAA-MM-JJ)</string>
+    <string name="pesee_poids_label">Poids de la pesée (kg)</string>
+    <string name="pesee_add_action">Ajouter la pesée</string>
+    <string name="pesee_hebdo_recommandation">Pesée hebdomadaire recommandée.</string>
+    <string name="pesee_tendance">Tendance : %1$s kg par semaine</string>
+    <string name="pesee_empty">Aucune pesée</string>
+    <string name="pesee_historique_label">Historique</string>
+    <string name="pesee_item">%1$s : %2$s kg</string>
+    <string name="pesee_error_date">Saisis une date au format AAAA-MM-JJ.</string>
+    <string name="pesee_error_poids">Saisis un poids supérieur à 0.</string>
+    <string name="pesee_courbe_description">Courbe de poids</string>
 </resources>

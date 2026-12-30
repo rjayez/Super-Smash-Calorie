@@ -1,10 +1,14 @@
 package fr.rjayez.supersmashcalorie.app.feature.profile
 
+import fr.rjayez.supersmashcalorie.domain.DepotPoids
 import fr.rjayez.supersmashcalorie.domain.DepotProfil
+import fr.rjayez.supersmashcalorie.domain.ErreurPesee
 import fr.rjayez.supersmashcalorie.domain.ErreurProfil
 import fr.rjayez.supersmashcalorie.domain.NiveauActivite
+import fr.rjayez.supersmashcalorie.domain.Pesee
 import fr.rjayez.supersmashcalorie.domain.Profil
 import fr.rjayez.supersmashcalorie.domain.Sexe
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -43,7 +47,7 @@ class ProfileWeightViewModelTest {
 
     @Test
     fun `le chargement initial préremplit les champs et calcule l'objectif`() = runTest(dispatcher) {
-        val viewModel = ProfileWeightViewModel(FakeDepotProfil(homme), dispatcher)
+        val viewModel = ProfileWeightViewModel(FakeDepotProfil(homme), FakeDepotPoids(), dispatcher)
 
         advanceUntilIdle()
 
@@ -59,7 +63,7 @@ class ProfileWeightViewModelTest {
 
     @Test
     fun `sans profil enregistré les champs restent vides et l'objectif est nul`() = runTest(dispatcher) {
-        val viewModel = ProfileWeightViewModel(FakeDepotProfil(), dispatcher)
+        val viewModel = ProfileWeightViewModel(FakeDepotProfil(), FakeDepotPoids(), dispatcher)
 
         advanceUntilIdle()
 
@@ -75,7 +79,7 @@ class ProfileWeightViewModelTest {
     @Test
     fun `un profil décimal est prérempli sans zéro inutile`() = runTest(dispatcher) {
         val profil = Profil(Sexe.FEMME, 30, 165.5, 60.5, NiveauActivite.ACTIVE)
-        val viewModel = ProfileWeightViewModel(FakeDepotProfil(profil), dispatcher)
+        val viewModel = ProfileWeightViewModel(FakeDepotProfil(profil), FakeDepotPoids(), dispatcher)
 
         advanceUntilIdle()
 
@@ -86,7 +90,7 @@ class ProfileWeightViewModelTest {
     @Test
     fun `saisir un profil valide l'enregistre et affiche l'objectif`() = runTest(dispatcher) {
         val depot = FakeDepotProfil()
-        val viewModel = ProfileWeightViewModel(depot, dispatcher)
+        val viewModel = ProfileWeightViewModel(depot, FakeDepotPoids(), dispatcher)
         advanceUntilIdle()
 
         viewModel.onSexeChange(Sexe.HOMME)
@@ -106,7 +110,7 @@ class ProfileWeightViewModelTest {
     @Test
     fun `une virgule décimale est acceptée pour la taille et le poids`() = runTest(dispatcher) {
         val depot = FakeDepotProfil()
-        val viewModel = ProfileWeightViewModel(depot, dispatcher)
+        val viewModel = ProfileWeightViewModel(depot, FakeDepotPoids(), dispatcher)
         advanceUntilIdle()
 
         viewModel.onSexeChange(Sexe.HOMME)
@@ -126,7 +130,7 @@ class ProfileWeightViewModelTest {
     @Test
     fun `modifier le profil recalcule l'objectif et remplace le profil enregistré`() = runTest(dispatcher) {
         val depot = FakeDepotProfil(homme)
-        val viewModel = ProfileWeightViewModel(depot, dispatcher)
+        val viewModel = ProfileWeightViewModel(depot, FakeDepotPoids(), dispatcher)
         advanceUntilIdle()
         assertEquals(2120, viewModel.state.value.objectifKcal)
 
@@ -142,7 +146,7 @@ class ProfileWeightViewModelTest {
     @Test
     fun `un sexe manquant affiche l'erreur sans enregistrer`() = runTest(dispatcher) {
         val depot = FakeDepotProfil()
-        val viewModel = ProfileWeightViewModel(depot, dispatcher)
+        val viewModel = ProfileWeightViewModel(depot, FakeDepotPoids(), dispatcher)
         advanceUntilIdle()
         viewModel.onAgeChange("35")
         viewModel.onTailleChange("175")
@@ -158,7 +162,7 @@ class ProfileWeightViewModelTest {
     @Test
     fun `un âge invalide affiche l'erreur typée sans enregistrer`() = runTest(dispatcher) {
         val depot = FakeDepotProfil()
-        val viewModel = ProfileWeightViewModel(depot, dispatcher)
+        val viewModel = ProfileWeightViewModel(depot, FakeDepotPoids(), dispatcher)
         advanceUntilIdle()
         viewModel.onSexeChange(Sexe.HOMME)
         viewModel.onTailleChange("175")
@@ -178,7 +182,7 @@ class ProfileWeightViewModelTest {
     @Test
     fun `une taille invalide affiche l'erreur typée sans enregistrer`() = runTest(dispatcher) {
         val depot = FakeDepotProfil()
-        val viewModel = ProfileWeightViewModel(depot, dispatcher)
+        val viewModel = ProfileWeightViewModel(depot, FakeDepotPoids(), dispatcher)
         advanceUntilIdle()
         viewModel.onSexeChange(Sexe.HOMME)
         viewModel.onAgeChange("35")
@@ -201,7 +205,7 @@ class ProfileWeightViewModelTest {
     @Test
     fun `un poids invalide affiche l'erreur typée sans enregistrer`() = runTest(dispatcher) {
         val depot = FakeDepotProfil()
-        val viewModel = ProfileWeightViewModel(depot, dispatcher)
+        val viewModel = ProfileWeightViewModel(depot, FakeDepotPoids(), dispatcher)
         advanceUntilIdle()
         viewModel.onSexeChange(Sexe.HOMME)
         viewModel.onAgeChange("35")
@@ -223,7 +227,7 @@ class ProfileWeightViewModelTest {
 
     @Test
     fun `changer un champ efface son erreur affichée`() = runTest(dispatcher) {
-        val viewModel = ProfileWeightViewModel(FakeDepotProfil(), dispatcher)
+        val viewModel = ProfileWeightViewModel(FakeDepotProfil(), FakeDepotPoids(), dispatcher)
         advanceUntilIdle()
 
         viewModel.onSave()
@@ -260,7 +264,7 @@ class ProfileWeightViewModelTest {
     fun `un écart non fini est refusé à l'enregistrement`() = runTest(dispatcher) {
         val profilInvalide = homme.copy(ecart = Double.NaN)
         val depot = FakeDepotProfil(profilInvalide)
-        val viewModel = ProfileWeightViewModel(depot, dispatcher)
+        val viewModel = ProfileWeightViewModel(depot, FakeDepotPoids(), dispatcher)
         advanceUntilIdle()
 
         viewModel.onSave()
@@ -273,7 +277,7 @@ class ProfileWeightViewModelTest {
     @Test
     fun `modifier l'écart recalcule l'objectif et l'enregistre`() = runTest(dispatcher) {
         val depot = FakeDepotProfil(homme)
-        val viewModel = ProfileWeightViewModel(depot, dispatcher)
+        val viewModel = ProfileWeightViewModel(depot, FakeDepotPoids(), dispatcher)
         advanceUntilIdle()
         assertEquals(2120, viewModel.state.value.objectifKcal)
 
@@ -288,7 +292,7 @@ class ProfileWeightViewModelTest {
     @Test
     fun `un écart saisi invalide affiche l'erreur typée sans enregistrer`() = runTest(dispatcher) {
         val depot = FakeDepotProfil(homme)
-        val viewModel = ProfileWeightViewModel(depot, dispatcher)
+        val viewModel = ProfileWeightViewModel(depot, FakeDepotPoids(), dispatcher)
         advanceUntilIdle()
 
         listOf("", "abc", "Infinity").forEach { saisie ->
@@ -303,6 +307,135 @@ class ProfileWeightViewModelTest {
         advanceUntilIdle()
 
         assertTrue(depot.enregistres.isEmpty())
+    }
+
+    @Test
+    fun `le chargement initial affiche l'historique des Pesées et la date du jour`() = runTest(dispatcher) {
+        val aujourdhui = LocalDate.of(2026, 12, 30)
+        val pesees = listOf(
+            Pesee(id = 1, date = aujourdhui.minusDays(14), poidsKg = 80.0),
+            Pesee(id = 2, date = aujourdhui.minusDays(7), poidsKg = 79.75),
+            Pesee(id = 3, date = aujourdhui, poidsKg = 79.5),
+        )
+        val viewModel = ProfileWeightViewModel(
+            FakeDepotProfil(homme),
+            FakeDepotPoids(pesees),
+            dispatcher,
+        ) { aujourdhui }
+
+        advanceUntilIdle()
+
+        assertEquals(pesees, viewModel.state.value.pesees)
+        assertEquals(-0.25, viewModel.state.value.tendance!!, 1e-9)
+        assertEquals("2026-12-30", viewModel.state.value.datePeseeInput)
+    }
+
+    @Test
+    fun `avec moins de trois Pesées sur 21 jours aucune tendance n'est affichée`() = runTest(dispatcher) {
+        val aujourdhui = LocalDate.of(2026, 12, 30)
+        val pesees = listOf(
+            Pesee(id = 1, date = aujourdhui.minusDays(7), poidsKg = 80.0),
+            Pesee(id = 2, date = aujourdhui, poidsKg = 79.0),
+        )
+        val viewModel = ProfileWeightViewModel(
+            FakeDepotProfil(homme),
+            FakeDepotPoids(pesees),
+            dispatcher,
+        ) { aujourdhui }
+
+        advanceUntilIdle()
+
+        assertEquals(pesees, viewModel.state.value.pesees)
+        assertNull(viewModel.state.value.tendance)
+    }
+
+    @Test
+    fun `ajouter une Pesée valide l'enregistre et met à jour l'historique et la tendance`() = runTest(
+        dispatcher,
+    ) {
+        val aujourdhui = LocalDate.of(2026, 12, 30)
+        val depotPoids = FakeDepotPoids(
+            listOf(
+                Pesee(id = 1, date = aujourdhui.minusDays(14), poidsKg = 80.0),
+                Pesee(id = 2, date = aujourdhui.minusDays(7), poidsKg = 79.75),
+            ),
+        )
+        val viewModel = ProfileWeightViewModel(
+            FakeDepotProfil(homme),
+            depotPoids,
+            dispatcher,
+        ) { aujourdhui }
+        advanceUntilIdle()
+        assertNull(viewModel.state.value.tendance)
+
+        viewModel.onDatePeseeChange("2026-12-30")
+        viewModel.onPoidsPeseeChange("79,5")
+        viewModel.onAjouterPesee()
+        advanceUntilIdle()
+
+        val enregistree = depotPoids.enregistrees.single()
+        assertEquals(aujourdhui, enregistree.date)
+        assertEquals(79.5, enregistree.poidsKg, 0.0)
+        assertEquals(3, viewModel.state.value.pesees.size)
+        assertEquals(-0.25, viewModel.state.value.tendance!!, 1e-9)
+        assertEquals("", viewModel.state.value.poidsPeseeInput)
+        assertNull(viewModel.state.value.datePeseeError)
+        assertNull(viewModel.state.value.poidsPeseeError)
+    }
+
+    @Test
+    fun `une Pesée invalide affiche l'erreur typée sans enregistrer`() = runTest(dispatcher) {
+        val depotPoids = FakeDepotPoids()
+        val viewModel = ProfileWeightViewModel(FakeDepotProfil(), depotPoids, dispatcher)
+        advanceUntilIdle()
+
+        viewModel.onDatePeseeChange("30/12/2026")
+        viewModel.onPoidsPeseeChange("72")
+        viewModel.onAjouterPesee()
+        assertEquals(ErreurPesee.DATE_INVALIDE, viewModel.state.value.datePeseeError)
+        assertNull(viewModel.state.value.poidsPeseeError)
+
+        viewModel.onDatePeseeChange("2026-12-30")
+        viewModel.onPoidsPeseeChange("0")
+        viewModel.onAjouterPesee()
+        assertEquals(ErreurPesee.POIDS_INVALIDE, viewModel.state.value.poidsPeseeError)
+        assertNull(viewModel.state.value.datePeseeError)
+        advanceUntilIdle()
+
+        assertTrue(depotPoids.enregistrees.isEmpty())
+    }
+
+    @Test
+    fun `changer un champ de Pesée efface son erreur affichée`() = runTest(dispatcher) {
+        val viewModel = ProfileWeightViewModel(FakeDepotProfil(), FakeDepotPoids(), dispatcher)
+        advanceUntilIdle()
+
+        viewModel.onDatePeseeChange("abc")
+        viewModel.onPoidsPeseeChange("72")
+        viewModel.onAjouterPesee()
+        assertNotNull(viewModel.state.value.datePeseeError)
+        viewModel.onDatePeseeChange("2026-12-30")
+        assertNull(viewModel.state.value.datePeseeError)
+
+        viewModel.onPoidsPeseeChange("abc")
+        viewModel.onAjouterPesee()
+        assertNotNull(viewModel.state.value.poidsPeseeError)
+        viewModel.onPoidsPeseeChange("72")
+        assertNull(viewModel.state.value.poidsPeseeError)
+    }
+
+    private class FakeDepotPoids(initial: List<Pesee> = emptyList()) : DepotPoids {
+        val enregistrees = mutableListOf<Pesee>()
+        private var stockees = initial.toList()
+
+        override fun pesees(): List<Pesee> = stockees
+
+        override fun enregistrerPesee(pesee: Pesee): Long {
+            val id = (stockees.maxOfOrNull { it.id } ?: 0L) + 1L
+            enregistrees += pesee
+            stockees = stockees + pesee.copy(id = id)
+            return id
+        }
     }
 
     private class FakeDepotProfil(var courant: Profil? = null) : DepotProfil {

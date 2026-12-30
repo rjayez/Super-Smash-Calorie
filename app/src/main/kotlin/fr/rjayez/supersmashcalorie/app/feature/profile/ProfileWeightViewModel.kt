@@ -3,14 +3,21 @@ package fr.rjayez.supersmashcalorie.app.feature.profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import fr.rjayez.supersmashcalorie.app.ui.formatSaisie
+import fr.rjayez.supersmashcalorie.domain.DepotPoids
 import fr.rjayez.supersmashcalorie.domain.DepotProfil
 import fr.rjayez.supersmashcalorie.domain.ECART_INITIAL
+import fr.rjayez.supersmashcalorie.domain.ErreurPesee
 import fr.rjayez.supersmashcalorie.domain.ErreurProfil
 import fr.rjayez.supersmashcalorie.domain.NiveauActivite
+import fr.rjayez.supersmashcalorie.domain.Pesee
+import fr.rjayez.supersmashcalorie.domain.ResultatPesee
 import fr.rjayez.supersmashcalorie.domain.ResultatProfil
 import fr.rjayez.supersmashcalorie.domain.Sexe
 import fr.rjayez.supersmashcalorie.domain.objectifCalorique
+import fr.rjayez.supersmashcalorie.domain.tendancePoids
+import fr.rjayez.supersmashcalorie.domain.validerSaisiePesee
 import fr.rjayez.supersmashcalorie.domain.validerSaisieProfil
+import java.time.LocalDate
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -32,13 +39,21 @@ data class ProfileUiState(
     val poidsError: ErreurProfil? = null,
     val ecartError: ErreurProfil? = null,
     val objectifKcal: Int? = null,
+    val pesees: List<Pesee> = emptyList(),
+    val tendance: Double? = null,
+    val datePeseeInput: String = "",
+    val poidsPeseeInput: String = "",
+    val datePeseeError: ErreurPesee? = null,
+    val poidsPeseeError: ErreurPesee? = null,
 )
 
 class ProfileWeightViewModel(
     private val profilRepository: DepotProfil,
+    private val poidsRepository: DepotPoids,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val clock: () -> LocalDate = { LocalDate.now() },
 ) : ViewModel() {
-    private val _state = MutableStateFlow(ProfileUiState())
+    private val _state = MutableStateFlow(ProfileUiState(datePeseeInput = clock().toString()))
     val state: StateFlow<ProfileUiState> = _state.asStateFlow()
 
     init {
@@ -67,6 +82,40 @@ class ProfileWeightViewModel(
 
     fun onActiviteChange(activite: NiveauActivite) {
         _state.value = _state.value.copy(activite = activite)
+    }
+
+    fun onDatePeseeChange(saisie: String) {
+        _state.value = _state.value.copy(datePeseeInput = saisie, datePeseeError = null)
+    }
+
+    fun onPoidsPeseeChange(saisie: String) {
+        _state.value = _state.value.copy(poidsPeseeInput = saisie, poidsPeseeError = null)
+    }
+
+    fun onAjouterPesee() {
+        val current = _state.value
+        when (val resultat = validerSaisiePesee(current.datePeseeInput, current.poidsPeseeInput)) {
+            is ResultatPesee.Invalide -> {
+                _state.value = current.copy(
+                    datePeseeError = resultat.erreur.takeIf { it == ErreurPesee.DATE_INVALIDE },
+                    poidsPeseeError = resultat.erreur.takeIf { it == ErreurPesee.POIDS_INVALIDE },
+                )
+            }
+            is ResultatPesee.Valide -> {
+                _state.value = current.copy(datePeseeError = null, poidsPeseeError = null)
+                viewModelScope.launch(dispatcher) {
+                    poidsRepository.enregistrerPesee(resultat.pesee)
+                    ensureActive()
+                    val pesees = poidsRepository.pesees()
+                    ensureActive()
+                    _state.value = _state.value.copy(
+                        pesees = pesees,
+                        tendance = tendancePoids(pesees, clock()),
+                        poidsPeseeInput = "",
+                    )
+                }
+            }
+        }
     }
 
     fun onSave() {
@@ -112,19 +161,34 @@ class ProfileWeightViewModel(
     private fun reload() {
         viewModelScope.launch(dispatcher) {
             val profil = profilRepository.profil()
+            val pesees = poidsRepository.pesees()
             ensureActive()
-            if (profil != null) {
-                _state.value = ProfileUiState(
+            val date = clock()
+            val courant = _state.value
+            _state.value = if (profil != null) {
+                courant.copy(
                     sexe = profil.sexe,
                     ageInput = profil.age.toString(),
                     tailleInput = formatSaisie(profil.tailleCm),
                     poidsInput = formatSaisie(profil.poidsKg),
                     activite = profil.activite,
                     ecartInput = formatSaisie(profil.ecart),
+                    sexeError = null,
+                    ageError = null,
+                    tailleError = null,
+                    poidsError = null,
+                    ecartError = null,
                     objectifKcal = objectifCalorique(profil),
+                    pesees = pesees,
+                    tendance = tendancePoids(pesees, date),
+                )
+            } else {
+                courant.copy(
+                    objectifKcal = null,
+                    pesees = pesees,
+                    tendance = tendancePoids(pesees, date),
                 )
             }
         }
     }
 }
-

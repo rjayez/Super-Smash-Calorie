@@ -9,8 +9,10 @@ import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Combinaison
 import fr.rjayez.supersmashcalorie.domain.DepotAliments
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
+import fr.rjayez.supersmashcalorie.domain.DepotPoids
 import fr.rjayez.supersmashcalorie.domain.DepotProfil
 import fr.rjayez.supersmashcalorie.domain.Entree
+import fr.rjayez.supersmashcalorie.domain.Pesee
 import fr.rjayez.supersmashcalorie.domain.Profil
 import fr.rjayez.supersmashcalorie.domain.Recette
 import java.time.LocalDate
@@ -30,6 +32,7 @@ class AppModulesTest {
                     single<DepotAliments> { FakeDepotAliments() }
                     single<DepotJournal> { FakeDepotJournal() }
                     single<DepotProfil> { FakeDepotProfil() }
+                    single<DepotPoids> { FakeDepotPoids() }
                 },
             )
         }.koin
@@ -45,6 +48,12 @@ class AppModulesTest {
         override fun profil(): Profil? = null
 
         override fun enregistrerProfil(profil: Profil) = Unit
+    }
+
+    private class FakeDepotPoids : DepotPoids {
+        override fun pesees(): List<Pesee> = emptyList()
+
+        override fun enregistrerPesee(pesee: Pesee): Long = 1L
     }
 
     private class FakeDepotAliments : DepotAliments {
