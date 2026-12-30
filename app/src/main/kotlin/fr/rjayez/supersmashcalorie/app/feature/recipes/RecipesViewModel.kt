@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Apport
+import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.DepotAliments
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
@@ -12,11 +13,16 @@ import fr.rjayez.supersmashcalorie.domain.Ingredient
 import fr.rjayez.supersmashcalorie.domain.Recette
 import fr.rjayez.supersmashcalorie.domain.ResultatQuantite
 import fr.rjayez.supersmashcalorie.domain.ResultatRecette
+import fr.rjayez.supersmashcalorie.domain.UnitePortion
+import fr.rjayez.supersmashcalorie.domain.creerEntreeRecette
+import fr.rjayez.supersmashcalorie.domain.journeeDe
 import fr.rjayez.supersmashcalorie.domain.poidsPart
+import fr.rjayez.supersmashcalorie.domain.validerQuantite
 import fr.rjayez.supersmashcalorie.domain.validerQuantiteG
 import fr.rjayez.supersmashcalorie.domain.validerRecette
 import fr.rjayez.supersmashcalorie.domain.valeursPour100g
 import fr.rjayez.supersmashcalorie.domain.valeursPourQuantite
+import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -58,16 +64,27 @@ data class RecetteEditorUiState(
     val validationError: ErreurRecette? = null,
 )
 
+data class AjoutRecetteUiState(
+    val recette: Recette,
+    val creneau: Creneau? = null,
+    val unite: UnitePortion = UnitePortion.PARTS,
+    val quantiteInput: String = "1",
+    val quantiteError: ErreurQuantite? = null,
+    val enCours: Boolean = false,
+)
+
 data class RecipesUiState(
     val recettes: List<RecetteAfficheeUiState> = emptyList(),
     val editor: RecetteEditorUiState? = null,
     val fiche: RecetteAfficheeUiState? = null,
+    val ajout: AjoutRecetteUiState? = null,
 )
 
 class RecipesViewModel(
     private val journalRepository: DepotJournal,
     private val alimentRepository: DepotAliments,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val clock: () -> LocalDateTime = { LocalDateTime.now() },
 ) : ViewModel() {
     private val _state = MutableStateFlow(RecipesUiState())
     val state: StateFlow<RecipesUiState> = _state.asStateFlow()
@@ -118,6 +135,65 @@ class RecipesViewModel(
 
     fun onFicheClose() {
         _state.value = _state.value.copy(fiche = null)
+    }
+
+    fun onAjouterClick(recette: Recette) {
+        _state.value = _state.value.copy(ajout = AjoutRecetteUiState(recette = recette))
+    }
+
+    fun onAjoutCreneauChange(creneau: Creneau) {
+        val ajout = _state.value.ajout ?: return
+        if (ajout.enCours) return
+        _state.value = _state.value.copy(ajout = ajout.copy(creneau = creneau))
+    }
+
+    fun onAjoutUniteChange(unite: UnitePortion) {
+        val ajout = _state.value.ajout ?: return
+        if (ajout.enCours) return
+        _state.value = _state.value.copy(ajout = ajout.copy(unite = unite, quantiteError = null))
+    }
+
+    fun onAjoutQuantiteChange(saisie: String) {
+        val ajout = _state.value.ajout ?: return
+        if (ajout.enCours) return
+        _state.value = _state.value.copy(ajout = ajout.copy(quantiteInput = saisie, quantiteError = null))
+    }
+
+    fun onAjoutConfirm() {
+        val ajout = _state.value.ajout ?: return
+        val creneau = ajout.creneau ?: return
+        if (ajout.enCours) return
+        // La saisie est un nombre positif, en grammes ou en parts selon l'unité choisie.
+        val quantite = when (val resultat = validerQuantite(ajout.quantiteInput)) {
+            is ResultatQuantite.Invalide -> {
+                _state.value = _state.value.copy(ajout = ajout.copy(quantiteError = resultat.erreur))
+                return
+            }
+            is ResultatQuantite.Valide -> resultat.grammes
+        }
+        // Marque l'ajout comme en cours avant de lancer la coroutine pour bloquer un double appui.
+        val ajoutEnCours = ajout.copy(quantiteError = null, enCours = true)
+        _state.value = _state.value.copy(ajout = ajoutEnCours)
+        viewModelScope.launch(dispatcher) {
+            val entree = creerEntreeRecette(
+                jour = journeeDe(clock()),
+                creneau = creneau,
+                recette = ajoutEnCours.recette,
+                quantite = quantite,
+                unite = ajoutEnCours.unite,
+                trouverAliment = alimentRepository::trouverParId,
+            )
+            ensureActive()
+            journalRepository.enregistrerEntree(entree)
+            ensureActive()
+            if (_state.value.ajout == ajoutEnCours) {
+                _state.value = _state.value.copy(ajout = null)
+            }
+        }
+    }
+
+    fun onAjoutCancel() {
+        _state.value = _state.value.copy(ajout = null)
     }
 
     fun onEditorNomChange(nom: String) {

@@ -2,6 +2,7 @@ package fr.rjayez.supersmashcalorie.app.feature.recipes
 
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Combinaison
+import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.DepotAliments
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
 import fr.rjayez.supersmashcalorie.domain.Entree
@@ -10,7 +11,10 @@ import fr.rjayez.supersmashcalorie.domain.ErreurRecette
 import fr.rjayez.supersmashcalorie.domain.Ingredient
 import fr.rjayez.supersmashcalorie.domain.Recette
 import fr.rjayez.supersmashcalorie.domain.Source
+import fr.rjayez.supersmashcalorie.domain.UnitePortion
+import fr.rjayez.supersmashcalorie.domain.apport
 import java.time.LocalDate
+import java.time.LocalDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -402,6 +406,201 @@ class RecipesViewModelTest {
     }
 
     @Test
+    fun `ajouter 150 g d'une recette au déjeuner crée une entrée figée dans ce créneau`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val recette = recette(
+            id = 12,
+            ingredients = listOf(
+                Ingredient(farine.id, farine.nom, 400.0),
+                Ingredient(oeuf.id, oeuf.nom, 400.0),
+            ),
+        )
+        journal.recettes += recette
+        val clock = { LocalDateTime.of(2026, 12, 30, 12, 0) }
+        val viewModel = nouveauViewModel(journal, clock = clock)
+
+        viewModel.onAjouterClick(recette)
+        assertEquals(recette, viewModel.state.value.ajout!!.recette)
+        assertEquals(UnitePortion.PARTS, viewModel.state.value.ajout!!.unite)
+        assertEquals("1", viewModel.state.value.ajout!!.quantiteInput)
+        viewModel.onAjoutCreneauChange(Creneau.DEJEUNER)
+        viewModel.onAjoutUniteChange(UnitePortion.G)
+        viewModel.onAjoutQuantiteChange("150")
+        viewModel.onAjoutConfirm()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.ajout)
+        val entree = journal.entrees.single()
+        assertEquals(LocalDate.of(2026, 12, 30), entree.jour)
+        assertEquals(Creneau.DEJEUNER, entree.creneau)
+        assertEquals("recette:12", entree.alimentId)
+        assertEquals("Gâteau", entree.alimentNom)
+        assertEquals(150.0, entree.quantiteG, 1e-9)
+        assertEquals(245.0, entree.kcalPour100g!!, 1e-9)
+        assertEquals(367.5, apport(entree).kcal!!, 1e-9)
+        assertEquals(16.5, apport(entree).proteines!!, 1e-9)
+        assertEquals(53.25, apport(entree).glucides!!, 1e-9)
+        assertEquals(9.0, apport(entree).lipides!!, 1e-9)
+    }
+
+    @Test
+    fun `ajouter 1 part d'une recette de 800 g en 4 parts donne les mêmes valeurs que 200 g`() =
+        runTest(dispatcher) {
+            val journal = FakeJournalRepository()
+            val recette = recette(
+                id = 12,
+                ingredients = listOf(
+                    Ingredient(farine.id, farine.nom, 400.0),
+                    Ingredient(oeuf.id, oeuf.nom, 400.0),
+                ),
+            )
+            val clock = { LocalDateTime.of(2026, 12, 30, 12, 0) }
+            val viewModel = nouveauViewModel(journal, clock = clock)
+
+            viewModel.onAjouterClick(recette)
+            viewModel.onAjoutCreneauChange(Creneau.DINER)
+            viewModel.onAjoutConfirm()
+            advanceUntilIdle()
+            viewModel.onAjouterClick(recette)
+            viewModel.onAjoutCreneauChange(Creneau.DINER)
+            viewModel.onAjoutUniteChange(UnitePortion.G)
+            viewModel.onAjoutQuantiteChange("200")
+            viewModel.onAjoutConfirm()
+            advanceUntilIdle()
+
+            assertEquals(2, journal.entrees.size)
+            val part = journal.entrees[0]
+            val grammes = journal.entrees[1]
+            assertEquals(200.0, part.quantiteG, 1e-9)
+            assertEquals(200.0, grammes.quantiteG, 1e-9)
+            assertEquals(490.0, apport(part).kcal!!, 1e-9)
+            assertEquals(apport(grammes), apport(part))
+        }
+
+    @Test
+    fun `une quantité de recette invalide affiche l'erreur typée sans ajouter d'entrée`() =
+        runTest(dispatcher) {
+            val journal = FakeJournalRepository()
+            val recette = recette(id = 12)
+            val viewModel = nouveauViewModel(journal)
+            viewModel.onAjouterClick(recette)
+            viewModel.onAjoutCreneauChange(Creneau.COLLATION)
+
+            listOf(
+                "" to ErreurQuantite.VIDE,
+                "abc" to ErreurQuantite.NON_NUMERIQUE,
+                "0" to ErreurQuantite.NON_POSITIVE,
+            ).forEach { (saisie, erreur) ->
+                viewModel.onAjoutQuantiteChange(saisie)
+                viewModel.onAjoutConfirm()
+                advanceUntilIdle()
+                assertEquals("Saisie '$saisie'", erreur, viewModel.state.value.ajout!!.quantiteError)
+            }
+            assertTrue(journal.entrees.isEmpty())
+            assertNotNull(viewModel.state.value.ajout)
+
+            viewModel.onAjoutQuantiteChange("150")
+            assertNull(viewModel.state.value.ajout!!.quantiteError)
+        }
+
+    @Test
+    fun `supprimer une recette ne retire pas les entrées déjà ajoutées au jour`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val recette = recette(id = 12)
+        journal.recettes += recette
+        val viewModel = nouveauViewModel(journal)
+        viewModel.onAjouterClick(recette)
+        viewModel.onAjoutCreneauChange(Creneau.DEJEUNER)
+        viewModel.onAjoutConfirm()
+        advanceUntilIdle()
+        assertEquals(1, journal.entrees.size)
+
+        viewModel.onDeleteClick(recette)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.recettes.isEmpty())
+        assertEquals(1, journal.entrees.size)
+        assertEquals("recette:12", journal.entrees.single().alimentId)
+    }
+
+    @Test
+    fun `deux validations successives n'ajoutent qu'une entrée et changer d'unité ou de créneau en cours ne fait rien`() =
+        runTest(dispatcher) {
+            val journal = FakeJournalRepository()
+            val recette = recette(id = 12)
+            val viewModel = nouveauViewModel(journal)
+            viewModel.onAjouterClick(recette)
+            viewModel.onAjoutCreneauChange(Creneau.DEJEUNER)
+            viewModel.onAjoutUniteChange(UnitePortion.G)
+            viewModel.onAjoutQuantiteChange("150")
+
+            viewModel.onAjoutConfirm()
+            assertTrue(viewModel.state.value.ajout!!.enCours)
+            viewModel.onAjoutConfirm()
+            viewModel.onAjoutCreneauChange(Creneau.DINER)
+            viewModel.onAjoutUniteChange(UnitePortion.PARTS)
+            viewModel.onAjoutQuantiteChange("80")
+            advanceUntilIdle()
+
+            assertNull(viewModel.state.value.ajout)
+            val entree = journal.entrees.single()
+            assertEquals(Creneau.DEJEUNER, entree.creneau)
+            assertEquals(150.0, entree.quantiteG, 1e-9)
+        }
+
+    @Test
+    fun `annuler pendant l'enregistrement garde le dialogue fermé et enregistre l'entrée`() =
+        runTest(dispatcher) {
+            val journal = FakeJournalRepository()
+            val recette = recette(id = 12)
+            val viewModel = nouveauViewModel(journal)
+            viewModel.onAjouterClick(recette)
+            viewModel.onAjoutCreneauChange(Creneau.DEJEUNER)
+
+            viewModel.onAjoutConfirm()
+            viewModel.onAjoutCancel()
+            advanceUntilIdle()
+
+            assertNull(viewModel.state.value.ajout)
+            assertEquals(1, journal.entrees.size)
+        }
+
+    @Test
+    fun `valider l'ajout sans créneau ne fait rien et annuler ferme le dialogue`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val recette = recette(id = 12)
+        val viewModel = nouveauViewModel(journal)
+        viewModel.onAjouterClick(recette)
+        viewModel.onAjoutQuantiteChange("150")
+
+        viewModel.onAjoutConfirm()
+        advanceUntilIdle()
+        assertNotNull(viewModel.state.value.ajout)
+        assertTrue(journal.entrees.isEmpty())
+
+        viewModel.onAjoutCancel()
+        advanceUntilIdle()
+        assertNull(viewModel.state.value.ajout)
+        assertTrue(journal.entrees.isEmpty())
+    }
+
+    @Test
+    fun `les actions d'ajout de recette sans dialogue ouvert ne font rien`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val viewModel = nouveauViewModel(journal)
+
+        viewModel.onAjoutCreneauChange(Creneau.DINER)
+        viewModel.onAjoutUniteChange(UnitePortion.G)
+        viewModel.onAjoutQuantiteChange("150")
+        viewModel.onAjoutConfirm()
+        viewModel.onAjoutCancel()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.ajout)
+        assertTrue(journal.entrees.isEmpty())
+    }
+
+    @Test
     fun `les actions sur l'éditeur sans dialogue ouvert ne font rien`() = runTest(dispatcher) {
         val journal = FakeJournalRepository()
         val viewModel = nouveauViewModel(journal)
@@ -433,8 +632,9 @@ class RecipesViewModelTest {
     private fun TestScope.nouveauViewModel(
         journal: FakeJournalRepository = FakeJournalRepository(),
         aliments: DepotAliments = FakeAlimentRepository(alimentsParId = alimentsParId()),
+        clock: () -> LocalDateTime = { LocalDateTime.of(2026, 12, 30, 12, 0) },
     ): RecipesViewModel {
-        val viewModel = RecipesViewModel(journal, aliments, dispatcher)
+        val viewModel = RecipesViewModel(journal, aliments, dispatcher, clock)
         advanceUntilIdle()
         return viewModel
     }
@@ -481,16 +681,24 @@ class RecipesViewModelTest {
 
     private class FakeJournalRepository : DepotJournal {
         val recettes = mutableListOf<Recette>()
+        val entrees = mutableListOf<Entree>()
         val enregistrees = mutableListOf<Recette>()
         val modifiees = mutableListOf<Recette>()
         val supprimees = mutableListOf<Long>()
         private var nextId = 1L
+        private var nextEntreeId = 1L
 
-        override fun entreesDuJour(jour: LocalDate): List<Entree> = emptyList()
+        override fun entreesDuJour(jour: LocalDate): List<Entree> = entrees.filter { it.jour == jour }
 
-        override fun enregistrerEntree(entree: Entree): Long = 0L
+        override fun enregistrerEntree(entree: Entree): Long {
+            val id = nextEntreeId++
+            entrees += entree.copy(id = id)
+            return id
+        }
 
-        override fun enregistrerEntrees(entrees: List<Entree>) = Unit
+        override fun enregistrerEntrees(entrees: List<Entree>) {
+            entrees.forEach { enregistrerEntree(it) }
+        }
 
         override fun modifierEntree(entree: Entree) = Unit
 

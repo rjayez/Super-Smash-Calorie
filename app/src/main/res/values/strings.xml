@@ -27,11 +27,14 @@
     <string name="unit_label">Unité</string>
     <string name="unit_g">g</string>
     <string name="unit_cl">cl</string>
+    <string name="unit_parts">parts</string>
     <string name="default_portion">Portion proposée : %1$s (%2$s g)</string>
     <string name="quantity_label">Quantité (g)</string>
     <string name="quantity_label_cl">Quantité (cl)</string>
     <string name="quantity_error_empty">Saisis une quantité en grammes.</string>
     <string name="quantity_error_empty_cl">Saisis une quantité en centilitres.</string>
+    <string name="quantity_error_empty_parts">Saisis une quantité en parts.</string>
+    <string name="recette_quantity_label_parts">Quantité (parts)</string>
     <string name="quantity_error_not_number">La quantité doit être un nombre.</string>
     <string name="quantity_error_not_positive">La quantité doit être supérieure à 0.</string>
     <string name="add_action">Ajouter</string>

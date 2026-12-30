@@ -9,6 +9,7 @@ import fr.rjayez.supersmashcalorie.domain.ErreurRecette
 import fr.rjayez.supersmashcalorie.domain.NiveauActivite
 import fr.rjayez.supersmashcalorie.domain.Sexe
 import fr.rjayez.supersmashcalorie.domain.Unite
+import fr.rjayez.supersmashcalorie.domain.UnitePortion
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -31,6 +32,19 @@ class LabelsTest {
             ErreurQuantite.VIDE.messageRes(Unite.CL),
         )
         assertEquals(ErreurQuantite.VIDE.messageRes(Unite.G), ErreurQuantite.VIDE.messageRes())
+    }
+
+    @Test
+    fun `l'erreur de quantité vide en parts a un message distinct`() {
+        assertEquals(ErreurQuantite.VIDE.messageRes(Unite.G), ErreurQuantite.VIDE.messageRes(UnitePortion.G))
+        assertNotEquals(
+            ErreurQuantite.VIDE.messageRes(UnitePortion.G),
+            ErreurQuantite.VIDE.messageRes(UnitePortion.PARTS),
+        )
+        assertEquals(
+            ErreurQuantite.NON_NUMERIQUE.messageRes(Unite.G),
+            ErreurQuantite.NON_NUMERIQUE.messageRes(UnitePortion.PARTS),
+        )
     }
 
     @Test

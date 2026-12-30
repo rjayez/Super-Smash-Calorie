@@ -347,6 +347,38 @@ class DayViewModelTest {
         assertEquals(1531, viewModel.state.value.objectifKcal)
     }
 
+    @Test
+    fun `une entrée de recette se modifie et se supprime comme une entrée d'aliment`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val part = entree(
+            id = 1,
+            creneau = Creneau.DEJEUNER,
+            nom = "Gâteau",
+            quantiteG = 200.0,
+            kcal = 245.0,
+        ).copy(alimentId = "recette:12")
+        journal.entrees += part
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
+        advanceUntilIdle()
+
+        viewModel.onEditClick(part)
+        viewModel.onEditQuantityChange("150")
+        viewModel.onEditConfirm()
+        advanceUntilIdle()
+
+        assertEquals(150.0, journal.modifiees.single().quantiteG, 0.0)
+        assertEquals("recette:12", journal.modifiees.single().alimentId)
+        val dejeuner = viewModel.state.value.creneaux.first { it.creneau == Creneau.DEJEUNER }
+        assertEquals(367.5, dejeuner.total.kcal!!, 1e-9)
+
+        viewModel.onDeleteClick(part)
+        advanceUntilIdle()
+
+        assertEquals(listOf(1L), journal.supprimees)
+        assertTrue(journal.entrees.isEmpty())
+        assertEquals(0.0, viewModel.state.value.consomme.kcal!!, 0.0)
+    }
+
     private fun entree(
         id: Long,
         creneau: Creneau,
