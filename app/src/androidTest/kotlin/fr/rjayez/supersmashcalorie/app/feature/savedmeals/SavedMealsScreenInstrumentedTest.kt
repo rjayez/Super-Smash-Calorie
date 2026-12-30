@@ -4,13 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -106,13 +104,12 @@ class SavedMealsScreenInstrumentedTest {
 
     @Test
     fun l_ajout_rapide_choisit_un_créneau_puis_valide_ou_annule() {
-        var creneau: Creneau? = null
         var confirme = false
         var annule = false
         var state by mutableStateOf(
             SavedMealsUiState(
                 ajout = AjoutCombinaisonUiState(
-                    combinaison = combinaison,
+                    combinaison = combinaison.copy(nom = "Habituel"),
                     erreur = ErreurAjoutCombinaison.ALIMENT_INTROUVABLE,
                 ),
             ),
@@ -121,7 +118,6 @@ class SavedMealsScreenInstrumentedTest {
             Screen(
                 state = state,
                 onAjoutCreneauChange = {
-                    creneau = it
                     state = state.copy(ajout = state.ajout?.copy(creneau = it))
                 },
                 onAjoutConfirm = { confirme = true },
@@ -129,12 +125,12 @@ class SavedMealsScreenInstrumentedTest {
             )
         }
 
-        composeRule.onAllNodesWithText("Petit-déjeuner").assertCountEquals(2)
+        composeRule.onNodeWithText("Habituel").assertIsDisplayed()
         composeRule.onNodeWithText("Un aliment de cette combinaison est introuvable dans la base.")
             .assertIsDisplayed()
         composeRule.onNodeWithText("Ajouter").assertIsNotEnabled()
         composeRule.onNodeWithText("Déjeuner").performClick()
-        composeRule.runOnIdle { assertEquals(Creneau.DEJEUNER, creneau) }
+        composeRule.runOnIdle { assertEquals(Creneau.DEJEUNER, state.ajout?.creneau) }
         composeRule.onNodeWithText("Ajouter").performClick()
         composeRule.onNodeWithText("Annuler").performClick()
         composeRule.runOnIdle {
@@ -156,8 +152,6 @@ class SavedMealsScreenInstrumentedTest {
             validationError = ErreurCombinaison.NOM_VIDE,
         )
         var state by mutableStateOf(SavedMealsUiState(editor = editor))
-        var nom: String? = null
-        var requete: String? = null
         var aliment: Aliment? = null
         var ajoutLigne = false
         var ligneRetiree: Int? = null
@@ -167,11 +161,9 @@ class SavedMealsScreenInstrumentedTest {
             Screen(
                 state = state,
                 onEditorNomChange = {
-                    nom = it
                     state = state.copy(editor = state.editor?.copy(nom = it))
                 },
                 onEditorQueryChange = {
-                    requete = it
                     state = state.copy(editor = state.editor?.copy(query = it))
                 },
                 onEditorAlimentClick = { aliment = it },
@@ -194,8 +186,8 @@ class SavedMealsScreenInstrumentedTest {
         composeRule.onNodeWithText("Valider").performClick()
         composeRule.onNodeWithText("Annuler").performClick()
         composeRule.runOnIdle {
-            assertEquals("Déjeuner", nom)
-            assertEquals("beurre", requete)
+            assertEquals("Déjeuner", state.editor?.nom)
+            assertEquals("beurre", state.editor?.query)
             assertEquals(farineAliment, aliment)
             assertEquals(true, ajoutLigne)
             assertEquals(0, ligneRetiree)
@@ -205,7 +197,7 @@ class SavedMealsScreenInstrumentedTest {
         composeRule.onNodeWithText("Saisis un nom.").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("La quantité doit être supérieure à 0.").performScrollTo().assertIsDisplayed()
 
-        composeRule.runOnIdle { state = state.copy(editor = editor.copy(id = 7)) }
+        composeRule.runOnIdle { state = state.copy(editor = state.editor?.copy(id = 7)) }
         composeRule.onNodeWithText("Modifier la combinaison").assertIsDisplayed()
     }
 

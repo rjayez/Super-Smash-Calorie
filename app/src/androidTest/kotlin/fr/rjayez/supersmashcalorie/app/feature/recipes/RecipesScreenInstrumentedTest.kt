@@ -16,7 +16,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import fr.rjayez.supersmashcalorie.app.ui.theme.SmashTheme
 import fr.rjayez.supersmashcalorie.domain.Aliment
-import fr.rjayez.supersmashcalorie.domain.Apport
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
 import fr.rjayez.supersmashcalorie.domain.ErreurRecette
@@ -24,6 +23,9 @@ import fr.rjayez.supersmashcalorie.domain.Ingredient
 import fr.rjayez.supersmashcalorie.domain.Recette
 import fr.rjayez.supersmashcalorie.domain.Source
 import fr.rjayez.supersmashcalorie.domain.UnitePortion
+import fr.rjayez.supersmashcalorie.domain.poidsPart
+import fr.rjayez.supersmashcalorie.domain.valeursPour100g
+import fr.rjayez.supersmashcalorie.domain.valeursPourQuantite
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -32,22 +34,6 @@ class RecipesScreenInstrumentedTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val recette = Recette(
-        id = 12,
-        nom = "Gâteau",
-        ingredients = listOf(
-            Ingredient("ciqual:4001", "Farine de blé", 400.0),
-            Ingredient("ciqual:22000", "Œuf", 200.0),
-        ),
-        poidsCuitG = 800.0,
-        nombreParts = 4,
-    )
-    private val affichee = RecetteAfficheeUiState(
-        recette = recette,
-        valeursPour100g = Apport(245.0, 11.0, 35.5, 6.0),
-        poidsPartG = 200.0,
-        valeursPart = Apport(490.0, 22.0, 71.0, 12.0),
-    )
     private val farineAliment = Aliment(
         id = "ciqual:4001",
         source = Source.CIQUAL,
@@ -73,6 +59,26 @@ class RecipesScreenInstrumentedTest {
         proteines = 12.0,
         glucides = 1.0,
         lipides = 10.0,
+    )
+    private val aliments = listOf(farineAliment, oeufAliment)
+    private val recette = Recette(
+        id = 12,
+        nom = "Gâteau",
+        ingredients = listOf(
+            Ingredient(farineAliment.id, farineAliment.nom, 400.0),
+            Ingredient(oeufAliment.id, oeufAliment.nom, 200.0),
+        ),
+        poidsCuitG = 800.0,
+        nombreParts = 4,
+    )
+    private val affichee = RecetteAfficheeUiState(
+        recette = recette,
+        valeursPour100g = valeursPour100g(recette) { id -> aliments.firstOrNull { it.id == id } },
+        poidsPartG = poidsPart(recette),
+        valeursPart = valeursPourQuantite(
+            valeursPour100g(recette) { id -> aliments.firstOrNull { it.id == id } },
+            poidsPart(recette),
+        ),
     )
 
     @Test
@@ -104,7 +110,7 @@ class RecipesScreenInstrumentedTest {
         }
 
         composeRule.onNodeWithText("Gâteau").assertIsDisplayed()
-        composeRule.onNodeWithText("Pour 100 g : 245 kcal · Protéines 11 g · Glucides 35,5 g · Lipides 6 g")
+        composeRule.onNodeWithText("Pour 100 g : 210 kcal · Protéines 8 g · Glucides 35,3 g · Lipides 3,5 g")
             .assertIsDisplayed()
         composeRule.onNodeWithText("Une part : 200 g").assertIsDisplayed()
         composeRule.onNodeWithText("Gâteau").performClick()
@@ -132,10 +138,10 @@ class RecipesScreenInstrumentedTest {
         }
 
         composeRule.onNodeWithText("Gâteau").assertIsDisplayed()
-        composeRule.onNodeWithText("Pour 100 g : 245 kcal · Protéines 11 g · Glucides 35,5 g · Lipides 6 g")
+        composeRule.onNodeWithText("Pour 100 g : 210 kcal · Protéines 8 g · Glucides 35,3 g · Lipides 3,5 g")
             .assertIsDisplayed()
         composeRule.onNodeWithText("Une part : 200 g").assertIsDisplayed()
-        composeRule.onNodeWithText("Une part : 490 kcal · Protéines 22 g · Glucides 71 g · Lipides 12 g")
+        composeRule.onNodeWithText("Une part : 420 kcal · Protéines 16 g · Glucides 70,5 g · Lipides 7 g")
             .assertIsDisplayed()
         composeRule.onNodeWithText("Ingrédients").assertIsDisplayed()
         composeRule.onNodeWithText("Farine de blé").performScrollTo().assertIsDisplayed()
@@ -148,8 +154,6 @@ class RecipesScreenInstrumentedTest {
 
     @Test
     fun l_ajout_d_une_part_choisit_créneau_et_unité_puis_valide_ou_annule() {
-        var creneau: Creneau? = null
-        var unite: UnitePortion? = null
         var confirme = false
         var annule = false
         var state by mutableStateOf(RecipesUiState(ajout = AjoutRecetteUiState(recette = recette)))
@@ -157,11 +161,9 @@ class RecipesScreenInstrumentedTest {
             Screen(
                 state = state,
                 onAjoutCreneauChange = {
-                    creneau = it
                     state = state.copy(ajout = state.ajout?.copy(creneau = it))
                 },
                 onAjoutUniteChange = {
-                    unite = it
                     state = state.copy(ajout = state.ajout?.copy(unite = it))
                 },
                 onAjoutConfirm = { confirme = true },
@@ -175,8 +177,8 @@ class RecipesScreenInstrumentedTest {
         composeRule.onNodeWithText("Déjeuner").performClick()
         composeRule.onNodeWithText("g").performClick()
         composeRule.runOnIdle {
-            assertEquals(Creneau.DEJEUNER, creneau)
-            assertEquals(UnitePortion.G, unite)
+            assertEquals(Creneau.DEJEUNER, state.ajout?.creneau)
+            assertEquals(UnitePortion.G, state.ajout?.unite)
         }
         composeRule.onNodeWithText("Ajouter").performClick()
         composeRule.onNodeWithText("Annuler").performClick()
@@ -205,9 +207,6 @@ class RecipesScreenInstrumentedTest {
             validationError = ErreurRecette.NOM_VIDE,
         )
         var state by mutableStateOf(RecipesUiState(editor = editor))
-        var nom: String? = null
-        var poidsCuit: String? = null
-        var nombreParts: String? = null
         var ingredientRetire: Int? = null
         var ajoutIngredient = false
         var confirme = false
@@ -216,15 +215,12 @@ class RecipesScreenInstrumentedTest {
             Screen(
                 state = state,
                 onEditorNomChange = {
-                    nom = it
                     state = state.copy(editor = state.editor?.copy(nom = it))
                 },
                 onEditorPoidsCuitChange = {
-                    poidsCuit = it
                     state = state.copy(editor = state.editor?.copy(poidsCuitInput = it))
                 },
                 onEditorNombrePartsChange = {
-                    nombreParts = it
                     state = state.copy(editor = state.editor?.copy(nombrePartsInput = it))
                 },
                 onEditorAddIngredient = { ajoutIngredient = true },
@@ -243,9 +239,9 @@ class RecipesScreenInstrumentedTest {
         composeRule.onNodeWithText("Valider").performClick()
         composeRule.onNodeWithText("Annuler").performClick()
         composeRule.runOnIdle {
-            assertEquals("Tarte", nom)
-            assertEquals("900", poidsCuit)
-            assertEquals("6", nombreParts)
+            assertEquals("Tarte", state.editor?.nom)
+            assertEquals("900", state.editor?.poidsCuitInput)
+            assertEquals("6", state.editor?.nombrePartsInput)
             assertEquals(0, ingredientRetire)
             assertEquals(true, ajoutIngredient)
             assertEquals(true, confirme)
@@ -258,7 +254,7 @@ class RecipesScreenInstrumentedTest {
             .assertIsDisplayed()
         composeRule.onNodeWithText("Saisis un nom.").performScrollTo().assertIsDisplayed()
 
-        composeRule.runOnIdle { state = state.copy(editor = editor.copy(id = 7)) }
+        composeRule.runOnIdle { state = state.copy(editor = state.editor?.copy(id = 7)) }
         composeRule.onNodeWithText("Modifier la recette").assertIsDisplayed()
     }
 
