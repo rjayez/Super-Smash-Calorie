@@ -26,7 +26,9 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 
 /**
  * Adaptateur caméra hors ligne : CameraX pour l'aperçu et l'analyse,
@@ -40,16 +42,17 @@ class CameraCodeBarresScanner(context: Context) : ScannerCodeBarres, ApercuScann
     private val previewView: PreviewView = PreviewView(appContext)
 
     @Composable
-    override fun Apercu(modifier: Modifier) {
+    override fun Apercu() {
         AndroidView(
             factory = { previewView },
-            modifier = modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize(),
         )
     }
 
-    override suspend fun scanner(): String? = suspendCancellableCoroutine { continuation ->
-        val lifecycleOwner = ScanLifecycleOwner()
-        val providerFuture = ProcessCameraProvider.getInstance(appContext)
+    override suspend fun scanner(): String? {
+        val lifecycleOwner = withContext(Dispatchers.Main.immediate) { ScanLifecycleOwner() }
+        return suspendCancellableCoroutine { continuation ->
+            val providerFuture = ProcessCameraProvider.getInstance(appContext)
         val trouve = AtomicBoolean(false)
         var provider: ProcessCameraProvider? = null
         var analysis: ImageAnalysis? = null
@@ -107,10 +110,11 @@ class CameraCodeBarresScanner(context: Context) : ScannerCodeBarres, ApercuScann
                 if (continuation.isActive) continuation.resume(null)
             }
         }, mainExecutor)
+        }
     }
 }
 
-private class CodeBarresAnalyzer {
+internal class CodeBarresAnalyzer {
     private val scanner = BarcodeScanning.getClient(
         BarcodeScannerOptions.Builder()
             .setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8)
@@ -120,6 +124,10 @@ private class CodeBarresAnalyzer {
     fun lire(imageProxy: ImageProxy): String? {
         val mediaImage: Image = imageProxy.image ?: return null
         val input = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
+        return lire(input)
+    }
+
+    fun lire(input: InputImage): String? {
         val barcodes = try {
             Tasks.await(scanner.process(input))
         } catch (e: Exception) {
