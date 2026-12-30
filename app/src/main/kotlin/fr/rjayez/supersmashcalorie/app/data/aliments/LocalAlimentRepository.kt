@@ -11,9 +11,14 @@ import java.io.File
 
 /** Lecture hors ligne de la base d'aliments copiée sur le téléphone. */
 class LocalAlimentRepository(private val databaseFile: File) : DepotAliments {
-    override fun trouverParId(id: String): Aliment? {
+    override fun trouverParId(id: String): Aliment? = trouverParRequete(QUERY_BY_ID, arrayOf(id))
+
+    override fun trouverParCodeBarres(code: String): Aliment? =
+        trouverParRequete(QUERY_BY_CODE_BARRES, arrayOf(code))
+
+    private fun trouverParRequete(requete: String, args: Array<String>): Aliment? {
         SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READONLY).use { database ->
-            database.rawQuery(QUERY_BY_ID, arrayOf(id)).use { cursor ->
+            database.rawQuery(requete, args).use { cursor ->
                 if (!cursor.moveToFirst()) return null
                 return cursor.toAliment()
             }
@@ -64,6 +69,7 @@ class LocalAlimentRepository(private val databaseFile: File) : DepotAliments {
             "SELECT id, source, nom, nom_normalise, marque, code_barres, categorie, " +
                 "kcal, proteines, glucides, lipides, liquide"
         const val QUERY_BY_ID = "$SELECT_COLUMNS FROM aliment WHERE id = ?"
+        const val QUERY_BY_CODE_BARRES = "$SELECT_COLUMNS FROM aliment WHERE code_barres = ? LIMIT 1"
     }
 }
 

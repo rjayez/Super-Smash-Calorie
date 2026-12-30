@@ -15,6 +15,7 @@ import fr.rjayez.supersmashcalorie.domain.Entree
 import fr.rjayez.supersmashcalorie.domain.Pesee
 import fr.rjayez.supersmashcalorie.domain.Profil
 import fr.rjayez.supersmashcalorie.domain.Recette
+import fr.rjayez.supersmashcalorie.domain.ScannerCodeBarres
 import java.time.LocalDate
 import org.junit.Assert.assertNotNull
 import org.junit.Test
@@ -31,6 +32,7 @@ class AppModulesTest {
                 module {
                     single<DepotAliments> { FakeDepotAliments() }
                     single<DepotJournal> { FakeDepotJournal() }
+                    single<ScannerCodeBarres> { ScannerCodeBarres { null } }
                     single<DepotProfil> { FakeDepotProfil() }
                     single<DepotPoids> { FakeDepotPoids() }
                 },
@@ -58,6 +60,8 @@ class AppModulesTest {
 
     private class FakeDepotAliments : DepotAliments {
         override fun trouverParId(id: String): Aliment? = null
+
+        override fun trouverParCodeBarres(code: String): Aliment? = null
 
         override fun rechercher(requete: String): List<Aliment> = emptyList()
     }

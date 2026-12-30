@@ -1,5 +1,9 @@
 package fr.rjayez.supersmashcalorie.app.feature.add
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,16 +19,25 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.AlimentResultRow
+import fr.rjayez.supersmashcalorie.app.ui.ErrorMessage
 import fr.rjayez.supersmashcalorie.app.ui.QuantityField
+import fr.rjayez.supersmashcalorie.app.ui.SmashButton
 import fr.rjayez.supersmashcalorie.app.ui.SmashTextButton
 import fr.rjayez.supersmashcalorie.app.ui.formatGrammes
+import fr.rjayez.supersmashcalorie.app.ui.formatKcal
 import fr.rjayez.supersmashcalorie.app.ui.labelRes
 import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
 import fr.rjayez.supersmashcalorie.domain.Aliment
@@ -41,15 +54,74 @@ fun AddScreen(
     onQuantityChange: (String) -> Unit,
     onConfirmAdd: () -> Unit,
     onCancelAdd: () -> Unit,
+    onScanClick: () -> Unit = {},
+    onScanRetry: () -> Unit = {},
+    onScanCancel: () -> Unit = {},
+    onManualCodeClick: () -> Unit = {},
+    onManualCodeChange: (String) -> Unit = {},
+    onManualCodeConfirm: () -> Unit = {},
+    scanPreview: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    val scan = state.scan
+    if (scan != null) {
+        ScanScreen(
+            scan = scan,
+            preview = scanPreview,
+            onRetry = onScanRetry,
+            onManualCodeClick = onManualCodeClick,
+            onManualCodeChange = onManualCodeChange,
+            onManualCodeConfirm = onManualCodeConfirm,
+            onCancel = onScanCancel,
+            modifier = modifier,
+        )
+        return
+    }
+    val context = LocalContext.current
+    var permissionRefusee by remember { mutableStateOf(false) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { accordee ->
+        if (accordee) {
+            permissionRefusee = false
+            onScanClick()
+        } else {
+            permissionRefusee = true
+        }
+    }
     Column(modifier = modifier.fillMaxSize().padding(Spacings.md)) {
+        SmashButton(
+            onClick = {
+                if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                    PackageManager.PERMISSION_GRANTED
+                ) {
+                    permissionRefusee = false
+                    onScanClick()
+                } else {
+                    permissionLauncher.launch(Manifest.permission.CAMERA)
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(R.string.scan_action))
+        }
+        if (permissionRefusee) {
+            ErrorMessage(R.string.scan_permission_denied, modifier = Modifier.padding(top = Spacings.sm))
+            SmashTextButton(
+                onClick = {
+                    permissionRefusee = false
+                    onManualCodeClick()
+                },
+            ) {
+                Text(stringResource(R.string.scan_manual_entry))
+            }
+        }
         OutlinedTextField(
             value = state.query,
             onValueChange = onQueryChange,
             label = { Text(stringResource(R.string.search_food)) },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(top = Spacings.sm),
         )
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             items(state.results, key = { it.id }) { aliment ->
@@ -86,6 +158,25 @@ private fun AddEntreeDialog(
         title = { Text(aliment.nom) },
         text = {
             Column {
+                val marque = aliment.marque?.takeIf { it.isNotBlank() }
+                if (marque != null) {
+                    Text(
+                        text = marque,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    text = stringResource(
+                        R.string.aliment_valeurs_pour_100g,
+                        formatKcal(aliment.kcal),
+                        formatGrammes(aliment.proteines),
+                        formatGrammes(aliment.glucides),
+                        formatGrammes(aliment.lipides),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Text(stringResource(R.string.slot_label), style = MaterialTheme.typography.titleSmall)
                 Creneau.entries.forEach { creneau ->
                     Row(

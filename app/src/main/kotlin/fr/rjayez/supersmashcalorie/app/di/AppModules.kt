@@ -15,6 +15,7 @@ import fr.rjayez.supersmashcalorie.app.data.journal.MIGRATION_5_6
 import fr.rjayez.supersmashcalorie.app.data.journal.RoomJournalRepository
 import fr.rjayez.supersmashcalorie.app.data.journal.RoomPoidsRepository
 import fr.rjayez.supersmashcalorie.app.data.journal.RoomProfilRepository
+import fr.rjayez.supersmashcalorie.app.data.scan.CameraCodeBarresScanner
 import fr.rjayez.supersmashcalorie.app.feature.add.AddViewModel
 import fr.rjayez.supersmashcalorie.app.feature.day.DayViewModel
 import fr.rjayez.supersmashcalorie.app.feature.preparation.PreparationViewModel
@@ -25,13 +26,17 @@ import fr.rjayez.supersmashcalorie.domain.DepotAliments
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
 import fr.rjayez.supersmashcalorie.domain.DepotPoids
 import fr.rjayez.supersmashcalorie.domain.DepotProfil
+import fr.rjayez.supersmashcalorie.domain.ScannerCodeBarres
 import java.io.File
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val dayModule = module { viewModel { DayViewModel(get(), get()) } }
-val addModule = module { viewModel { AddViewModel(get(), get()) } }
+val scanModule = module {
+    single<ScannerCodeBarres> { CameraCodeBarresScanner(androidContext()) }
+}
+val addModule = module { viewModel { AddViewModel(get(), get(), scanner = get()) } }
 val savedMealsModule = module { viewModel { SavedMealsViewModel(get(), get()) } }
 val recipesModule = module { viewModel { RecipesViewModel(get(), get()) } }
 val profileWeightModule = module {
@@ -69,6 +74,7 @@ val preparationModule = module { viewModel { PreparationViewModel(get()) } }
 
 val appModules = listOf(
     dayModule,
+    scanModule,
     addModule,
     savedMealsModule,
     recipesModule,

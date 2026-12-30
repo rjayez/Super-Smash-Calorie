@@ -9,6 +9,7 @@ import fr.rjayez.supersmashcalorie.domain.Entree
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
 import fr.rjayez.supersmashcalorie.domain.PortionParDefaut
 import fr.rjayez.supersmashcalorie.domain.Recette
+import fr.rjayez.supersmashcalorie.domain.ScannerCodeBarres
 import fr.rjayez.supersmashcalorie.domain.Source
 import fr.rjayez.supersmashcalorie.domain.Unite
 import fr.rjayez.supersmashcalorie.domain.apport
@@ -146,6 +147,8 @@ class AddViewModelTest {
         val repository = object : DepotAliments {
             override fun trouverParId(id: String): Aliment? = null
 
+            override fun trouverParCodeBarres(code: String): Aliment? = null
+
             override fun rechercher(requete: String): List<Aliment> {
                 if (requete == "yaourt") viewModel.onQueryChange("banane")
                 return if (requete == "yaourt") listOf(yaourt) else listOf(banane)
@@ -209,7 +212,7 @@ class AddViewModelTest {
     fun `le jour est lu au moment de la validation`() = runTest(dispatcher) {
         val journal = FakeJournalRepository()
         var now = LocalDateTime.of(2026, 12, 27, 23, 59)
-        val viewModel = AddViewModel(FakeAlimentRepository(emptyMap()), journal, dispatcher) { now }
+        val viewModel = AddViewModel(FakeAlimentRepository(emptyMap()), journal, dispatcher, clock = { now })
 
         viewModel.onAlimentClick(banane)
         viewModel.onCreneauChange(Creneau.DEJEUNER)
@@ -504,12 +507,285 @@ class AddViewModelTest {
         assertEquals("", viewModel.state.value.quantityInput)
     }
 
+    @Test
+    fun `un scan d'un produit présent ouvre l'ajout prérempli`() = runTest(dispatcher) {
+        val repository = FakeAlimentRepository(
+            resultsByQuery = emptyMap(),
+            alimentsParCode = mapOf("5449000000996" to soda),
+        )
+        val scanner = FakeScanner("5449000000996")
+        val viewModel = AddViewModel(repository, FakeJournalRepository(), dispatcher, scanner = scanner)
+
+        viewModel.onScanClick()
+        assertEquals(ScanUiState.Scanning, viewModel.state.value.scan)
+
+        advanceUntilIdle()
+
+        assertEquals(1, scanner.appels)
+        assertEquals(listOf("5449000000996"), repository.codes)
+        assertNull(viewModel.state.value.scan)
+        assertEquals(soda, viewModel.state.value.selectedAliment)
+        assertEquals(Unite.CL, viewModel.state.value.selectedUnite)
+        assertEquals("20", viewModel.state.value.quantityInput)
+    }
+
+    @Test
+    fun `un scan d'un code inconnu affiche un produit absent sans rien ajouter`() = runTest(dispatcher) {
+        val repository = FakeAlimentRepository(emptyMap())
+        val journal = FakeJournalRepository()
+        val viewModel = AddViewModel(
+            repository,
+            journal,
+            dispatcher,
+            scanner = FakeScanner("96385074"),
+        )
+
+        viewModel.onScanClick()
+        advanceUntilIdle()
+
+        assertEquals(ScanUiState.NotFound("96385074"), viewModel.state.value.scan)
+        assertNull(viewModel.state.value.selectedAliment)
+        assertEquals(listOf("96385074"), repository.codes)
+        assertTrue(journal.enregistrees.isEmpty())
+    }
+
+    @Test
+    fun `réessayer relance le scan après un produit absent`() = runTest(dispatcher) {
+        val repository = FakeAlimentRepository(
+            resultsByQuery = emptyMap(),
+            alimentsParCode = mapOf("5449000000996" to soda),
+        )
+        val scanner = FakeScanner("96385074", "5449000000996")
+        val viewModel = AddViewModel(repository, FakeJournalRepository(), dispatcher, scanner = scanner)
+        viewModel.onScanClick()
+        advanceUntilIdle()
+        assertEquals(ScanUiState.NotFound("96385074"), viewModel.state.value.scan)
+
+        viewModel.onScanRetry()
+        assertEquals(ScanUiState.Scanning, viewModel.state.value.scan)
+        advanceUntilIdle()
+
+        assertEquals(2, scanner.appels)
+        assertEquals(soda, viewModel.state.value.selectedAliment)
+        assertNull(viewModel.state.value.scan)
+    }
+
+    @Test
+    fun `un échec de lecture caméra affiche l'état d'échec`() = runTest(dispatcher) {
+        val viewModel = AddViewModel(
+            FakeAlimentRepository(emptyMap()),
+            FakeJournalRepository(),
+            dispatcher,
+            scanner = FakeScanner(null),
+        )
+
+        viewModel.onScanClick()
+        advanceUntilIdle()
+
+        assertEquals(ScanUiState.Failed, viewModel.state.value.scan)
+        assertNull(viewModel.state.value.selectedAliment)
+    }
+
+    @Test
+    fun `réessayer relance le scan après un échec caméra`() = runTest(dispatcher) {
+        val repository = FakeAlimentRepository(
+            resultsByQuery = emptyMap(),
+            alimentsParCode = mapOf("5449000000996" to soda),
+        )
+        val scanner = FakeScanner(null, "5449000000996")
+        val viewModel = AddViewModel(repository, FakeJournalRepository(), dispatcher, scanner = scanner)
+        viewModel.onScanClick()
+        advanceUntilIdle()
+        assertEquals(ScanUiState.Failed, viewModel.state.value.scan)
+
+        viewModel.onScanRetry()
+        advanceUntilIdle()
+
+        assertEquals(2, scanner.appels)
+        assertEquals(soda, viewModel.state.value.selectedAliment)
+    }
+
+    @Test
+    fun `la saisie manuelle reste accessible après un échec caméra`() = runTest(dispatcher) {
+        val viewModel = AddViewModel(
+            FakeAlimentRepository(emptyMap()),
+            FakeJournalRepository(),
+            dispatcher,
+            scanner = FakeScanner(null),
+        )
+        viewModel.onScanClick()
+        advanceUntilIdle()
+
+        viewModel.onManualCodeClick()
+
+        assertEquals(ScanUiState.ManualEntry(), viewModel.state.value.scan)
+    }
+
+    @Test
+    fun `annuler le scan efface l'état de scan`() = runTest(dispatcher) {
+        val viewModel = AddViewModel(
+            FakeAlimentRepository(emptyMap()),
+            FakeJournalRepository(),
+            dispatcher,
+            scanner = FakeScanner("96385074"),
+        )
+        viewModel.onScanClick()
+        advanceUntilIdle()
+        assertEquals(ScanUiState.NotFound("96385074"), viewModel.state.value.scan)
+
+        viewModel.onScanCancel()
+
+        assertNull(viewModel.state.value.scan)
+    }
+
+    @Test
+    fun `la saisie manuelle d'un code EAN-8 présent ouvre l'ajout`() = runTest(dispatcher) {
+        val eau = banane.copy(
+            id = "off:96385074",
+            source = Source.OPEN_FOOD_FACTS,
+            nom = "Eau embouteillée",
+            nomNormalise = "eau embouteillee",
+            marque = "Marque",
+            codeBarres = "96385074",
+        )
+        val repository = FakeAlimentRepository(
+            resultsByQuery = emptyMap(),
+            alimentsParCode = mapOf("96385074" to eau),
+        )
+        val viewModel = AddViewModel(
+            repository,
+            FakeJournalRepository(),
+            dispatcher,
+            scanner = FakeScanner("0000000000000"),
+        )
+        viewModel.onScanClick()
+        advanceUntilIdle()
+        viewModel.onManualCodeClick()
+        assertEquals(ScanUiState.ManualEntry(), viewModel.state.value.scan)
+
+        viewModel.onManualCodeChange(" 96385074 ")
+        viewModel.onManualCodeConfirm()
+
+        assertNull(viewModel.state.value.scan)
+        assertEquals(eau, viewModel.state.value.selectedAliment)
+        assertEquals("96385074", repository.codes.last())
+    }
+
+    @Test
+    fun `la saisie manuelle d'un code inconnu affiche un produit absent`() = runTest(dispatcher) {
+        val viewModel = AddViewModel(
+            FakeAlimentRepository(emptyMap()),
+            FakeJournalRepository(),
+            dispatcher,
+            scanner = FakeScanner("0000000000000"),
+        )
+        viewModel.onScanClick()
+        advanceUntilIdle()
+        viewModel.onManualCodeClick()
+
+        viewModel.onManualCodeChange("96385074")
+        viewModel.onManualCodeConfirm()
+
+        assertEquals(ScanUiState.NotFound("96385074"), viewModel.state.value.scan)
+        assertNull(viewModel.state.value.selectedAliment)
+    }
+
+    @Test
+    fun `une saisie manuelle invalide affiche l'erreur sans chercher dans la base`() = runTest(dispatcher) {
+        val repository = FakeAlimentRepository(emptyMap())
+        val viewModel = AddViewModel(
+            repository,
+            FakeJournalRepository(),
+            dispatcher,
+            scanner = FakeScanner("96385074"),
+        )
+        viewModel.onScanClick()
+        advanceUntilIdle()
+        viewModel.onManualCodeClick()
+
+        viewModel.onManualCodeChange("123")
+        viewModel.onManualCodeConfirm()
+
+        assertEquals(
+            ScanUiState.ManualEntry(codeInput = "123", codeInvalide = true),
+            viewModel.state.value.scan,
+        )
+        assertEquals(listOf("96385074"), repository.codes)
+
+        viewModel.onManualCodeChange("96385074")
+        assertEquals(
+            ScanUiState.ManualEntry(codeInput = "96385074", codeInvalide = false),
+            viewModel.state.value.scan,
+        )
+    }
+
+    @Test
+    fun `les actions de scan hors de leur état sont ignorées`() = runTest(dispatcher) {
+        val viewModel = AddViewModel(
+            FakeAlimentRepository(emptyMap()),
+            FakeJournalRepository(),
+            dispatcher,
+            scanner = FakeScanner("5449000000996"),
+        )
+
+        viewModel.onScanRetry()
+        viewModel.onManualCodeChange("123")
+        viewModel.onManualCodeConfirm()
+        viewModel.onScanCancel()
+        assertNull(viewModel.state.value.scan)
+
+        viewModel.onManualCodeClick()
+        assertEquals(ScanUiState.ManualEntry(), viewModel.state.value.scan)
+        viewModel.onManualCodeChange("123")
+        viewModel.onManualCodeClick()
+        assertEquals(ScanUiState.ManualEntry(codeInput = "123"), viewModel.state.value.scan)
+    }
+
+    @Test
+    fun `choisir la saisie manuelle pendant un scan arrête la lecture caméra`() = runTest(dispatcher) {
+        val scanner = FakeScanner("5449000000996")
+        val viewModel = AddViewModel(
+            FakeAlimentRepository(emptyMap()),
+            FakeJournalRepository(),
+            dispatcher,
+            scanner = scanner,
+        )
+
+        viewModel.onScanClick()
+        viewModel.onManualCodeChange("123")
+        viewModel.onManualCodeConfirm()
+        assertEquals(ScanUiState.Scanning, viewModel.state.value.scan)
+        viewModel.onManualCodeClick()
+        advanceUntilIdle()
+
+        assertEquals(ScanUiState.ManualEntry(), viewModel.state.value.scan)
+        assertEquals(0, scanner.appels)
+    }
+
+    private class FakeScanner(private val results: ArrayDeque<String?>) : ScannerCodeBarres {
+        constructor(vararg results: String?) : this(ArrayDeque(results.toList()))
+
+        var appels = 0
+
+        override suspend fun scanner(): String? {
+            appels += 1
+            return results.removeFirstOrNull()
+        }
+    }
+
     private class FakeAlimentRepository(
         private val resultsByQuery: Map<String, List<Aliment>>,
+        private val alimentsParCode: Map<String, Aliment> = emptyMap(),
     ) : DepotAliments {
         val queries = mutableListOf<String>()
+        val codes = mutableListOf<String>()
 
         override fun trouverParId(id: String): Aliment? = null
+
+        override fun trouverParCodeBarres(code: String): Aliment? {
+            codes += code
+            return alimentsParCode[code]
+        }
 
         override fun rechercher(requete: String): List<Aliment> {
             queries += requete

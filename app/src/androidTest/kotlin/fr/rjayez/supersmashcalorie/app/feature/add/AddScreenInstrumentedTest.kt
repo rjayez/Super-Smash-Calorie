@@ -278,6 +278,9 @@ class AddScreenInstrumentedTest {
     ) : DepotAliments {
         override fun trouverParId(id: String): Aliment? = aliments.firstOrNull { it.id == id }
 
+        override fun trouverParCodeBarres(code: String): Aliment? =
+            aliments.firstOrNull { it.codeBarres == code }
+
         override fun rechercher(requete: String): List<Aliment> =
             aliments.filter { it.nomNormalise.contains(requete.lowercase()) }
     }

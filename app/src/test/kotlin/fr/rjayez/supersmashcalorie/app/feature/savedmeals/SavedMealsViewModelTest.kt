@@ -386,6 +386,8 @@ class SavedMealsViewModelTest {
         val aliments = object : DepotAliments {
             override fun trouverParId(id: String): Aliment? = null
 
+            override fun trouverParCodeBarres(code: String): Aliment? = null
+
             override fun rechercher(requete: String): List<Aliment> {
                 if (requete == "pain") viewModel.onEditorQueryChange("beurre")
                 return if (requete == "pain") listOf(pain) else listOf(beurre)
@@ -701,6 +703,8 @@ class SavedMealsViewModelTest {
         val queries = mutableListOf<String>()
 
         override fun trouverParId(id: String): Aliment? = alimentsParId[id]
+
+        override fun trouverParCodeBarres(code: String): Aliment? = null
 
         override fun rechercher(requete: String): List<Aliment> {
             queries += requete

@@ -17,6 +17,17 @@
     <string name="preparation_retry">Réessayer</string>
     <string name="mention_ciqual">Anses. 2025. Ciqual French food composition table</string>
     <string name="search_food">Rechercher un aliment</string>
+    <string name="scan_action">Scanner un code-barres</string>
+    <string name="scan_instruction">Place le code-barres dans le cadre.</string>
+    <string name="scan_absent">Produit absent de la base</string>
+    <string name="scan_unavailable">Impossible de lire un code-barres. Réessaie ou saisis le code.</string>
+    <string name="scan_retry">Réessayer</string>
+    <string name="scan_manual_entry">Saisir le code</string>
+    <string name="scan_manual_title">Saisir un code-barres</string>
+    <string name="scan_manual_label">Code-barres</string>
+    <string name="scan_manual_error">Saisis un code-barres EAN-13 ou EAN-8 valide.</string>
+    <string name="scan_permission_denied">Autorise l\'appareil photo pour scanner un code-barres.</string>
+    <string name="aliment_valeurs_pour_100g">Pour 100 g : %1$s kcal · Protéines %2$s g · Glucides %3$s g · Lipides %4$s g</string>
     <string name="source_ciqual">Ciqual</string>
     <string name="source_open_food_facts">Open Food Facts</string>
     <string name="kcal_per_100g">%1$s kcal pour 100 g</string>

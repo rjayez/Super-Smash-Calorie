@@ -151,6 +151,19 @@ class LocalAlimentRepositoryInstrumentedTest {
     }
 
     @Test
+    fun la_recherche_par_code_barres_retourne_le_produit_ou_null() {
+        val repository = LocalAlimentRepository(databaseFile)
+
+        val produit = repository.trouverParCodeBarres("3017620422003")
+
+        assertEquals("off:3017620422003", produit?.id)
+        assertEquals("Danone", produit?.marque)
+        assertEquals(55.5, produit?.kcal!!, 0.0)
+        assertNull(repository.trouverParCodeBarres("0000000000000"))
+        assertNull(repository.trouverParCodeBarres(""))
+    }
+
+    @Test
     fun une_requête_vide_ou_blanche_ne_retourne_aucun_résultat() {
         val repository = LocalAlimentRepository(databaseFile)
 

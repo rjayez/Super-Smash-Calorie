@@ -111,6 +111,7 @@ fun SmashApp(
     savedMealsViewModel: SavedMealsViewModel,
     recipesViewModel: RecipesViewModel,
     profileWeightViewModel: ProfileWeightViewModel,
+    scanPreview: (@Composable () -> Unit)? = null,
 ) {
     var destination by rememberSaveable { mutableStateOf(AppDestination.DAY) }
 
@@ -151,6 +152,13 @@ fun SmashApp(
                         onQuantityChange = addViewModel::onQuantityChange,
                         onConfirmAdd = addViewModel::onConfirmAdd,
                         onCancelAdd = addViewModel::onCancelAdd,
+                        onScanClick = addViewModel::onScanClick,
+                        onScanRetry = addViewModel::onScanRetry,
+                        onScanCancel = addViewModel::onScanCancel,
+                        onManualCodeClick = addViewModel::onManualCodeClick,
+                        onManualCodeChange = addViewModel::onManualCodeChange,
+                        onManualCodeConfirm = addViewModel::onManualCodeConfirm,
+                        scanPreview = scanPreview,
                     )
                 }
                 AppDestination.SAVED_MEALS -> {
