@@ -91,7 +91,7 @@ class RecipesScreenInstrumentedTest {
             Screen(state = RecipesUiState())
         }
 
-        composeRule.onNodeWithText("Ajouter une recette").assertIsDisplayed()
+        composeRule.onNodeWithText("Nouvelle recette").assertIsDisplayed()
         composeRule.onNodeWithText("Aucune recette").assertIsDisplayed()
         composeRule.onNodeWithText("Crée une recette pour l'ajouter à un créneau en grammes ou en parts.")
             .assertIsDisplayed()
@@ -113,11 +113,11 @@ class RecipesScreenInstrumentedTest {
             )
         }
 
-        composeRule.onNodeWithText("Gâteau").assertIsDisplayed()
+        composeRule.onNodeWithText("GÂTEAU").assertIsDisplayed()
         composeRule.onNodeWithText("Pour 100 g : 210 kcal · Protéines 8 g · Glucides 35,3 g · Lipides 3,5 g")
             .assertIsDisplayed()
         composeRule.onNodeWithText("Une part : 200 g").assertIsDisplayed()
-        composeRule.onNodeWithText("Gâteau").performClick()
+        composeRule.onNodeWithText("GÂTEAU").performClick()
         composeRule.onNodeWithText("Ajouter").performClick()
         composeRule.onNodeWithContentDescription("Actions de la recette").performClick()
         composeRule.onNodeWithText("Modifier").performClick()
@@ -141,13 +141,13 @@ class RecipesScreenInstrumentedTest {
             )
         }
 
-        composeRule.onNodeWithText("Gâteau").assertIsDisplayed()
+        composeRule.onNodeWithText("GÂTEAU").assertIsDisplayed()
         composeRule.onNodeWithText("Pour 100 g : 210 kcal · Protéines 8 g · Glucides 35,3 g · Lipides 3,5 g")
             .assertIsDisplayed()
         composeRule.onNodeWithText("Une part : 200 g").assertIsDisplayed()
         composeRule.onNodeWithText("Une part : 420 kcal · Protéines 16 g · Glucides 70,5 g · Lipides 7 g")
             .assertIsDisplayed()
-        composeRule.onNodeWithText("Ingrédients").assertIsDisplayed()
+        composeRule.onNodeWithText("INGRÉDIENTS").assertIsDisplayed()
         composeRule.onNodeWithText("Farine de blé").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("400 g").assertIsDisplayed()
         composeRule.onNodeWithText("Œuf").performScrollTo().assertIsDisplayed()
@@ -175,11 +175,11 @@ class RecipesScreenInstrumentedTest {
             )
         }
 
-        composeRule.onNodeWithText("Gâteau").assertIsDisplayed()
+        composeRule.onNodeWithText("GÂTEAU").assertIsDisplayed()
         composeRule.onNodeWithText("Quantité (parts)").assertIsDisplayed()
         composeRule.onNodeWithText("Ajouter").assertIsNotEnabled()
         composeRule.onNodeWithText("Déjeuner").performClick()
-        composeRule.onNodeWithText("g").performClick()
+        composeRule.onNodeWithText("En grammes").performClick()
         composeRule.runOnIdle {
             assertEquals(Creneau.DEJEUNER, state.ajout?.creneau)
             assertEquals(UnitePortion.G, state.ajout?.unite)
@@ -234,7 +234,7 @@ class RecipesScreenInstrumentedTest {
             )
         }
 
-        composeRule.onNodeWithText("Nouvelle recette").assertIsDisplayed()
+        composeRule.onNodeWithText("NOUVELLE RECETTE").assertIsDisplayed()
         composeRule.onNode(hasSetTextAction() and hasText("Gâteau")).remplacerTexteSansClavier("Tarte")
         composeRule.onNodeWithText("Poids cuit (g)").performScrollTo().remplacerTexteSansClavier("900")
         composeRule.onNodeWithText("Nombre de parts").performScrollTo().remplacerTexteSansClavier("6")
@@ -259,7 +259,7 @@ class RecipesScreenInstrumentedTest {
         composeRule.onNodeWithText("Saisis un nom.").performScrollTo().assertIsDisplayed()
 
         composeRule.runOnIdle { state = state.copy(editor = state.editor?.copy(id = 7)) }
-        composeRule.onNodeWithText("Modifier la recette").assertIsDisplayed()
+        composeRule.onNodeWithText("MODIFIER LA RECETTE").assertIsDisplayed()
     }
 
     /**

@@ -22,7 +22,7 @@ class PreparationScreenInstrumentedTest {
         composeRule.setContent {
             SmashTheme { PreparationScreen(state = PreparationState.InProgress, onRetry = {}) }
         }
-        composeRule.onNodeWithText("Préparation").assertIsDisplayed()
+        composeRule.onNodeWithText("SUPER-SMASH-CALORIE").assertIsDisplayed()
         composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
             .assertRangeInfoEquals(ProgressBarRangeInfo.Indeterminate)
         composeRule.onNodeWithText("Préparation de la base d'aliments…").assertIsDisplayed()

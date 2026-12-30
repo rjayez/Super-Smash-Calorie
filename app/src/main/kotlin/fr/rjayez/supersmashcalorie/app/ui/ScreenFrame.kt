@@ -1,37 +1,82 @@
 package fr.rjayez.supersmashcalorie.app.ui
 
-import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import fr.rjayez.supersmashcalorie.app.R
+import fr.rjayez.supersmashcalorie.app.ui.theme.SkewedShape
+import fr.rjayez.supersmashcalorie.app.ui.theme.SmashColors
+import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
+
+/** Bandeau de titre penché à 12° dans l'accent de la section, texte sombre en capitales. */
+@Composable
+internal fun SmashTitleBanner(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.titleLarge,
+) {
+    Box(
+        modifier = modifier
+            .heightIn(min = 44.dp)
+            .background(MaterialTheme.colorScheme.primary, SkewedShape())
+            .padding(start = 22.dp, end = 18.dp, top = 4.dp, bottom = 4.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(
+            text = text.uppercase(),
+            style = style,
+            color = MaterialTheme.colorScheme.onPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
 
 /**
- * Cadre commun des écrans : barre de titre, zones sûres (encoche, barres système), barre du bas
- * optionnelle et retour visible des actions réussies.
+ * Cadre commun des écrans : bandeau de titre penché, zones sûres (encoche, barres système),
+ * barre du bas optionnelle et retour visible des actions réussies.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SmashScreenFrame(
-    @StringRes titleRes: Int,
+    titleRes: Int?,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    onBack: (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
     feedback: ActionFeedback? = null,
     onFeedbackShown: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
@@ -47,27 +92,59 @@ internal fun SmashScreenFrame(
     }
     Scaffold(
         modifier = modifier,
+        containerColor = SmashColors.Fond,
+        contentColor = SmashColors.Texte,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(titleRes),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                ),
-            )
+            if (titleRes != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(SmashColors.Fond)
+                        .windowInsetsPadding(WindowInsets.statusBars)
+                        .padding(horizontal = Spacings.sm, vertical = Spacings.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacings.sm),
+                ) {
+                    if (onBack != null) {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_arrow_back),
+                                contentDescription = stringResource(R.string.back_action),
+                                tint = SmashColors.Texte,
+                            )
+                        }
+                    }
+                    SmashTitleBanner(text = stringResource(titleRes))
+                    if (subtitle != null) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = SmashColors.TexteSecondaire,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                    actions()
+                }
+            }
         },
         bottomBar = bottomBar,
         snackbarHost = {
             SnackbarHost(snackbarHostState) { data ->
                 Snackbar(
                     snackbarData = data,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    modifier = Modifier
+                        .padding(horizontal = Spacings.md)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                    shape = RoundedCornerShape(8.dp),
+                    containerColor = SmashColors.SurfaceHaute,
+                    contentColor = SmashColors.Texte,
+                    actionColor = MaterialTheme.colorScheme.primary,
+                    actionContentColor = MaterialTheme.colorScheme.primary,
+                    dismissActionContentColor = SmashColors.TexteSecondaire,
                 )
             }
         },

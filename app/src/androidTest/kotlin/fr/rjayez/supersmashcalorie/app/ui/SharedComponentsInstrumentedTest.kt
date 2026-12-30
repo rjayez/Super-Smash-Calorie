@@ -2,9 +2,6 @@ package fr.rjayez.supersmashcalorie.app.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -21,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
+import fr.rjayez.supersmashcalorie.app.ui.theme.SectionAccent
 import fr.rjayez.supersmashcalorie.app.ui.theme.SmashTheme
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Apport
@@ -39,19 +37,15 @@ class SharedComponentsInstrumentedTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun le_thème_affiche_une_carte_en_mode_clair_et_en_mode_sombre() {
-        var sombre by mutableStateOf(false)
+    fun le_thème_affiche_une_carte_dans_l_accent_de_sa_section() {
         composeRule.setContent {
-            SmashTheme(darkTheme = sombre) {
+            SmashTheme(accent = SectionAccent.ORANGE) {
                 SmashCard {
-                    Text(if (sombre) "Mode sombre" else "Mode clair")
+                    Text("Section Recettes")
                 }
             }
         }
-        composeRule.onNodeWithText("Mode clair").assertIsDisplayed()
-
-        composeRule.runOnIdle { sombre = true }
-        composeRule.onNodeWithText("Mode sombre").assertIsDisplayed()
+        composeRule.onNodeWithText("Section Recettes").assertIsDisplayed()
     }
 
     @Test
@@ -59,7 +53,7 @@ class SharedComponentsInstrumentedTest {
         composeRule.setContent {
             SmashTheme { EmptyScreen(titleRes = R.string.screen_profile_weight) }
         }
-        composeRule.onNodeWithText("Profil et poids").assertIsDisplayed()
+        composeRule.onNodeWithText("PROFIL ET POIDS").assertIsDisplayed()
     }
 
     @Test
@@ -259,7 +253,7 @@ class SharedComponentsInstrumentedTest {
                 }
             }
         }
-        composeRule.onNodeWithText("Nouvelle combinaison").assertIsDisplayed()
+        composeRule.onNodeWithText("NOUVELLE COMBINAISON").assertIsDisplayed()
         composeRule.onNodeWithText("Nom").assertIsDisplayed()
         composeRule.onNodeWithText("Valider").performClick()
         composeRule.runOnIdle { assertEquals(true, valide) }

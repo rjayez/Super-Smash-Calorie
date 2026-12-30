@@ -18,11 +18,12 @@ import fr.rjayez.supersmashcalorie.app.ui.SmashButton
 import fr.rjayez.supersmashcalorie.app.ui.SmashCard
 import fr.rjayez.supersmashcalorie.app.ui.SmashProgressBar
 import fr.rjayez.supersmashcalorie.app.ui.SmashScreenFrame
+import fr.rjayez.supersmashcalorie.app.ui.theme.SmashColors
 import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
 
 @Composable
 fun PreparationScreen(state: PreparationState, onRetry: () -> Unit, modifier: Modifier = Modifier) {
-    SmashScreenFrame(titleRes = R.string.screen_preparation, modifier = modifier) { innerPadding ->
+    SmashScreenFrame(titleRes = R.string.app_name, modifier = modifier) { innerPadding ->
         Box(
             modifier = Modifier.fillMaxSize().padding(innerPadding).padding(Spacings.md),
             contentAlignment = Alignment.Center,
@@ -35,7 +36,7 @@ fun PreparationScreen(state: PreparationState, onRetry: () -> Unit, modifier: Mo
                     Text(
                         text = stringResource(R.string.preparation_en_cours),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = SmashColors.TexteSecondaire,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth(),
                     )

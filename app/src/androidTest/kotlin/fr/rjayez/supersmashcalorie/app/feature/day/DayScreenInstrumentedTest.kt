@@ -53,10 +53,10 @@ class DayScreenInstrumentedTest {
             )
         }
 
-        composeRule.onNodeWithText("Petit-déjeuner").assertIsDisplayed()
-        composeRule.onNodeWithText("Déjeuner").assertIsDisplayed()
-        composeRule.onNodeWithText("Dîner").assertIsDisplayed()
-        composeRule.onNodeWithText("Collation").assertIsDisplayed()
+        composeRule.onNodeWithText("PETIT-DÉJEUNER").assertIsDisplayed()
+        composeRule.onNodeWithText("DÉJEUNER").assertIsDisplayed()
+        composeRule.onNodeWithText("DÎNER").assertIsDisplayed()
+        composeRule.onNodeWithText("COLLATION").assertIsDisplayed()
         composeRule.onNodeWithText("200 kcal").assertIsDisplayed()
         composeRule.onAllNodesWithText("0 kcal").assertCountEquals(3)
         composeRule.onNodeWithText("Banane").assertIsDisplayed()
@@ -113,7 +113,7 @@ class DayScreenInstrumentedTest {
             )
         }
 
-        composeRule.onNodeWithText("Modifier la quantité").assertIsDisplayed()
+        composeRule.onNodeWithText("MODIFIER LA QUANTITÉ").assertIsDisplayed()
         composeRule.onNode(hasSetTextAction()).performTextReplacement("2505")
         composeRule.onNodeWithText("Valider").performClick()
         composeRule.onNodeWithText("Annuler").performClick()
@@ -140,7 +140,7 @@ class DayScreenInstrumentedTest {
             )
         }
 
-        composeRule.onNodeWithText("Modifier la quantité").assertIsDisplayed()
+        composeRule.onNodeWithText("MODIFIER LA QUANTITÉ").assertIsDisplayed()
         composeRule.onNodeWithText("La quantité doit être supérieure à 0.").assertIsDisplayed()
     }
 
@@ -172,7 +172,7 @@ class DayScreenInstrumentedTest {
 
         composeRule.onAllNodesWithText("Soda").assertCountEquals(2)
         composeRule.onNodeWithText("33 cl · 138,6 kcal").assertIsDisplayed()
-        composeRule.onNodeWithText("Modifier la quantité").assertIsDisplayed()
+        composeRule.onNodeWithText("MODIFIER LA QUANTITÉ").assertIsDisplayed()
         composeRule.onNodeWithText("Quantité (cl)").assertIsDisplayed()
     }
 
@@ -211,7 +211,9 @@ class DayScreenInstrumentedTest {
 
         composeRule.onNodeWithText("Objectif : 2120 kcal").assertIsDisplayed()
         composeRule.onNodeWithText("Consommé : 0 kcal").assertIsDisplayed()
-        composeRule.onNodeWithText("Reste : 2120 kcal").assertIsDisplayed()
+        composeRule.onNodeWithText("Reste").assertIsDisplayed()
+        composeRule.onNodeWithText("2120").assertIsDisplayed()
+        composeRule.onNodeWithText("kcal").assertIsDisplayed()
     }
 
     @Test
@@ -227,7 +229,8 @@ class DayScreenInstrumentedTest {
             )
         }
 
-        composeRule.onNodeWithText("Reste : -50 kcal").assertIsDisplayed()
+        composeRule.onNodeWithText("DÉPASSEMENT").assertIsDisplayed()
+        composeRule.onNodeWithText("−50").assertIsDisplayed()
     }
 
     @Test
@@ -244,7 +247,8 @@ class DayScreenInstrumentedTest {
         }
 
         composeRule.onNodeWithText("Objectif : à définir dans Profil").assertIsDisplayed()
-        composeRule.onNodeWithText("Reste : ? kcal").assertIsDisplayed()
+        composeRule.onNodeWithText("Reste").assertIsDisplayed()
+        composeRule.onNodeWithText("?").assertIsDisplayed()
     }
 
     @Test

@@ -21,7 +21,7 @@ fun EmptyScreen(@StringRes titleRes: Int, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = stringResource(titleRes),
+            text = stringResource(titleRes).uppercase(),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,

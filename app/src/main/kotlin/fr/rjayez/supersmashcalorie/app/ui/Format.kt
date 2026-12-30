@@ -1,5 +1,7 @@
 package fr.rjayez.supersmashcalorie.app.ui
 
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 internal fun formatValeur(valeur: Double?): String {
@@ -19,6 +21,10 @@ internal fun formatSaisie(valeur: Double): String =
 internal fun formatKcal(kcal: Double?): String = formatValeur(kcal)
 
 internal fun formatGrammes(grammes: Double?): String = formatValeur(grammes)
+
+/** Formate la date du Jour en français, par exemple « lundi 29 décembre ». */
+internal fun formatDateJour(jour: LocalDate): String =
+    jour.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH))
 
 /** Formate une tendance en kg par semaine avec son signe et deux décimales, virgule française. */
 internal fun formatTendance(tendance: Double): String {

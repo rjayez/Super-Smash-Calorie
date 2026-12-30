@@ -1015,6 +1015,114 @@ class AddViewModelTest {
         assertNull(viewModel.state.value.feedback)
     }
 
+    @Test
+    fun `ouvrir l'ajout depuis le plus central présélectionne le créneau selon l'heure`() =
+        runTest(dispatcher) {
+            val cas = listOf(
+                LocalDateTime.of(2026, 12, 27, 4, 59) to Creneau.DINER,
+                LocalDateTime.of(2026, 12, 27, 5, 0) to Creneau.PETIT_DEJEUNER,
+                LocalDateTime.of(2026, 12, 27, 10, 59) to Creneau.PETIT_DEJEUNER,
+                LocalDateTime.of(2026, 12, 27, 11, 0) to Creneau.DEJEUNER,
+                LocalDateTime.of(2026, 12, 27, 14, 59) to Creneau.DEJEUNER,
+                LocalDateTime.of(2026, 12, 27, 15, 0) to Creneau.COLLATION,
+                LocalDateTime.of(2026, 12, 27, 18, 29) to Creneau.COLLATION,
+                LocalDateTime.of(2026, 12, 27, 18, 30) to Creneau.DINER,
+                LocalDateTime.of(2026, 12, 27, 23, 59) to Creneau.DINER,
+            )
+            cas.forEach { (instant, attendu) ->
+                val viewModel = AddViewModel(
+                    FakeAlimentRepository(emptyMap()),
+                    FakeJournalRepository(),
+                    dispatcher,
+                    clock = { instant },
+                )
+                viewModel.onOpen()
+                viewModel.onAlimentClick(banane)
+                advanceUntilIdle()
+                assertEquals(instant.toString(), attendu, viewModel.state.value.selectedCreneau)
+            }
+        }
+
+    @Test
+    fun `ouvrir l'ajout depuis une carte présélectionne son créneau`() = runTest(dispatcher) {
+        val viewModel = AddViewModel(
+            FakeAlimentRepository(emptyMap()),
+            FakeJournalRepository(),
+            dispatcher,
+            clock = { LocalDateTime.of(2026, 12, 27, 20, 0) },
+        )
+
+        viewModel.onOpen(Creneau.COLLATION)
+        viewModel.onAlimentClick(banane)
+        advanceUntilIdle()
+
+        assertEquals(Creneau.COLLATION, viewModel.state.value.selectedCreneau)
+    }
+
+    @Test
+    fun `le créneau choisi dans une fiche reste celui des fiches suivantes de la session`() =
+        runTest(dispatcher) {
+            val journal = FakeJournalRepository()
+            val viewModel = AddViewModel(
+                FakeAlimentRepository(emptyMap()),
+                journal,
+                dispatcher,
+                clock = { LocalDateTime.of(2026, 12, 27, 20, 0) },
+            )
+
+            viewModel.onOpen(Creneau.DEJEUNER)
+            viewModel.onAlimentClick(banane)
+            advanceUntilIdle()
+            viewModel.onQuantityChange("100")
+            viewModel.onConfirmAdd()
+            advanceUntilIdle()
+            assertEquals(Creneau.DEJEUNER, journal.enregistrees.single().creneau)
+
+            viewModel.onAlimentClick(yaourt)
+            advanceUntilIdle()
+            assertEquals(Creneau.DEJEUNER, viewModel.state.value.selectedCreneau)
+
+            viewModel.onCreneauChange(Creneau.COLLATION)
+            viewModel.onCancelAdd()
+            viewModel.onAlimentClick(banane)
+            advanceUntilIdle()
+            assertEquals(Creneau.COLLATION, viewModel.state.value.selectedCreneau)
+        }
+
+    @Test
+    fun `ouvrir l'ajout depuis le scan garde le créneau choisi dans la session`() = runTest(dispatcher) {
+        val viewModel = AddViewModel(
+            FakeAlimentRepository(emptyMap()),
+            FakeJournalRepository(),
+            dispatcher,
+            clock = { LocalDateTime.of(2026, 12, 27, 20, 0) },
+        )
+
+        viewModel.onOpen(Creneau.DEJEUNER)
+        viewModel.onCancelAdd()
+        viewModel.onOpenForScan()
+        viewModel.onAlimentClick(banane)
+        advanceUntilIdle()
+
+        assertEquals(Creneau.DEJEUNER, viewModel.state.value.selectedCreneau)
+    }
+
+    @Test
+    fun `ouvrir l'ajout depuis le scan sans session utilise le créneau de l'heure`() = runTest(dispatcher) {
+        val viewModel = AddViewModel(
+            FakeAlimentRepository(emptyMap()),
+            FakeJournalRepository(),
+            dispatcher,
+            clock = { LocalDateTime.of(2026, 12, 27, 16, 0) },
+        )
+
+        viewModel.onOpenForScan()
+        viewModel.onAlimentClick(banane)
+        advanceUntilIdle()
+
+        assertEquals(Creneau.COLLATION, viewModel.state.value.selectedCreneau)
+    }
+
     private class FakeScanner(private val results: ArrayDeque<String?>) : ScannerCodeBarres {
         constructor(vararg results: String?) : this(ArrayDeque(results.toList()))
 

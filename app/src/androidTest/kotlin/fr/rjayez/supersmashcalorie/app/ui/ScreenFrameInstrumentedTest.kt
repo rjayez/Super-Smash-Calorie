@@ -19,6 +19,7 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -47,20 +48,21 @@ class ScreenFrameInstrumentedTest {
                 }
             }
         }
-        composeRule.onNodeWithText("Jour").assertIsDisplayed()
+        composeRule.onNodeWithText("JOUR").assertIsDisplayed()
         composeRule.onNodeWithText("Contenu de l'écran").assertIsDisplayed()
     }
 
     @Test
-    fun la_barre_de_navigation_affiche_les_cinq_onglets_sans_troncature() {
+    fun la_barre_de_navigation_affiche_les_quatre_onglets_et_le_plus_sans_troncature() {
         composeRule.setContent {
             SmashTheme {
                 SmashNavigationBar(destination = AppDestination.DAY, onDestinationChange = {})
             }
         }
-        listOf("Jour", "Ajout", "Repas", "Recettes", "Profil").forEach { label ->
+        listOf("JOUR", "REPAS", "RECETTES", "PROFIL").forEach { label ->
             composeRule.onNodeWithText(label).assertIsDisplayed()
         }
+        composeRule.onNodeWithContentDescription("Ajouter").assertIsDisplayed()
     }
 
     @Test
@@ -74,11 +76,11 @@ class ScreenFrameInstrumentedTest {
                 )
             }
         }
-        composeRule.onNodeWithText("Jour").assertIsSelected()
-        composeRule.onNodeWithText("Recettes").assertIsNotSelected().performClick()
+        composeRule.onNodeWithText("JOUR").assertIsSelected()
+        composeRule.onNodeWithText("RECETTES").assertIsNotSelected().performClick()
         composeRule.runOnIdle { assertEquals(AppDestination.RECIPES, destination) }
-        composeRule.onNodeWithText("Recettes").assertIsSelected()
-        composeRule.onNodeWithText("Jour").assertIsNotSelected()
+        composeRule.onNodeWithText("RECETTES").assertIsSelected()
+        composeRule.onNodeWithText("JOUR").assertIsNotSelected()
     }
 
     @Test
@@ -93,7 +95,7 @@ class ScreenFrameInstrumentedTest {
                 }
             }
         }
-        listOf("Jour", "Ajout", "Repas", "Recettes", "Profil").forEach { label ->
+        listOf("JOUR", "REPAS", "RECETTES", "PROFIL").forEach { label ->
             val layout = mutableListOf<TextLayoutResult>()
             composeRule.onNodeWithText(label, useUnmergedTree = true)
                 .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
@@ -133,10 +135,13 @@ class ScreenFrameInstrumentedTest {
                 SmashNavigationBar(destination = AppDestination.DAY, onDestinationChange = {})
             }
         }
-        listOf("Jour", "Ajout", "Repas", "Recettes", "Profil").forEach { label ->
+        listOf("JOUR", "REPAS", "RECETTES", "PROFIL").forEach { label ->
             composeRule.onNode(hasText(label) and hasClickAction())
                 .assertHeightIsAtLeast(48.dp)
                 .assertWidthIsAtLeast(48.dp)
         }
+        composeRule.onNodeWithContentDescription("Ajouter")
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
     }
 }

@@ -16,6 +16,7 @@ import fr.rjayez.supersmashcalorie.app.feature.profile.ProfileWeightViewModel
 import fr.rjayez.supersmashcalorie.app.feature.recipes.RecipesViewModel
 import fr.rjayez.supersmashcalorie.app.feature.savedmeals.SavedMealsViewModel
 import fr.rjayez.supersmashcalorie.app.ui.SmashApp
+import fr.rjayez.supersmashcalorie.app.ui.theme.SectionAccent
 import fr.rjayez.supersmashcalorie.app.ui.theme.SmashTheme
 import fr.rjayez.supersmashcalorie.domain.ScannerCodeBarres
 import org.koin.android.ext.android.inject
@@ -33,8 +34,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            SmashTheme {
-                val state by preparationViewModel.state.collectAsState()
+            val state by preparationViewModel.state.collectAsState()
+            SmashTheme(
+                accent = if (state == PreparationState.Ready) SectionAccent.CYAN else SectionAccent.VIOLET,
+            ) {
                 if (state == PreparationState.Ready) {
                     val scanPreview: (@Composable () -> Unit)? =
                         (scanner as? ApercuScannerCodeBarres)?.let { apercu ->

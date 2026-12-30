@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fr.rjayez.supersmashcalorie.app.R
+import fr.rjayez.supersmashcalorie.app.ui.theme.SmashColors
 import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
 import fr.rjayez.supersmashcalorie.domain.Apport
 import fr.rjayez.supersmashcalorie.domain.Entree
@@ -37,19 +38,23 @@ internal fun EntreeRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = entree.alimentNom, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = entree.alimentNom,
+                style = MaterialTheme.typography.bodyLarge,
+                color = SmashColors.Texte,
+            )
             Text(
                 text = listOf(
                     quantiteTexte,
                     stringResource(R.string.entry_kcal, formatKcal(apport.kcal)),
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = SmashColors.TexteSecondaire,
             )
             Text(
                 text = macrosSummary(apport),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = SmashColors.TexteSecondaire,
             )
         }
         ItemActionsMenu(

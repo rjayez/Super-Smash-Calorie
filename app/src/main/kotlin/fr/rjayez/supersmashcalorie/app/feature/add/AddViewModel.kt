@@ -25,6 +25,7 @@ import fr.rjayez.supersmashcalorie.domain.validerCodeBarres
 import fr.rjayez.supersmashcalorie.domain.validerPortionPersonnelle
 import fr.rjayez.supersmashcalorie.domain.validerQuantite
 import java.time.LocalDateTime
+import java.time.LocalTime
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -75,6 +76,21 @@ class AddViewModel(
     private var searchJob: Job? = null
     private var scanJob: Job? = null
     private var selectionJob: Job? = null
+    private var creneauSession: Creneau? = null
+
+    /** Prépare l'ouverture de l'écran d'ajout avec le créneau présélectionné de la session. */
+    fun onOpen(creneau: Creneau? = null) {
+        creneauSession = creneau ?: creneauSelonHeure(clock().toLocalTime())
+        _state.value = _state.value.copy(selectedCreneau = null)
+    }
+
+    /** Ouvre l'ajout depuis le scan : garde le créneau de la session, sinon celui de l'heure. */
+    fun onOpenForScan() {
+        if (creneauSession == null) {
+            creneauSession = creneauSelonHeure(clock().toLocalTime())
+        }
+        _state.value = _state.value.copy(selectedCreneau = null)
+    }
 
     fun onQueryChange(query: String) {
         _state.value = _state.value.copy(query = query)
@@ -100,6 +116,7 @@ class AddViewModel(
     }
 
     fun onCreneauChange(creneau: Creneau) {
+        creneauSession = creneau
         _state.value = _state.value.copy(selectedCreneau = creneau)
     }
 
@@ -314,7 +331,7 @@ class AddViewModel(
         val portionProposee = portionPersonnelle?.enPortionParDefaut() ?: portion
         return _state.value.copy(
             selectedAliment = aliment,
-            selectedCreneau = null,
+            selectedCreneau = creneauSession,
             selectedUnite = unite,
             portionParDefaut = portion,
             portionPersonnelle = portionPersonnelle,
@@ -338,4 +355,11 @@ class AddViewModel(
             val dansUnite = if (unite == Unite.CL) it.grammes / GRAMMES_PAR_CENTILITRE else it.grammes
             formatValeur(dansUnite)
         }.orEmpty()
+
+    private fun creneauSelonHeure(heure: LocalTime): Creneau = when {
+        heure >= LocalTime.of(5, 0) && heure < LocalTime.of(11, 0) -> Creneau.PETIT_DEJEUNER
+        heure >= LocalTime.of(11, 0) && heure < LocalTime.of(15, 0) -> Creneau.DEJEUNER
+        heure >= LocalTime.of(15, 0) && heure < LocalTime.of(18, 30) -> Creneau.COLLATION
+        else -> Creneau.DINER
+    }
 }

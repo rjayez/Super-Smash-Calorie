@@ -2,14 +2,26 @@ package fr.rjayez.supersmashcalorie.app.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,7 +36,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.feature.add.AddScreen
@@ -37,56 +54,135 @@ import fr.rjayez.supersmashcalorie.app.feature.recipes.RecipesScreen
 import fr.rjayez.supersmashcalorie.app.feature.recipes.RecipesViewModel
 import fr.rjayez.supersmashcalorie.app.feature.savedmeals.SavedMealsScreen
 import fr.rjayez.supersmashcalorie.app.feature.savedmeals.SavedMealsViewModel
+import fr.rjayez.supersmashcalorie.app.ui.theme.BarlowCondensed
+import fr.rjayez.supersmashcalorie.app.ui.theme.SectionAccent
+import fr.rjayez.supersmashcalorie.app.ui.theme.SkewedShape
+import fr.rjayez.supersmashcalorie.app.ui.theme.SmashColors
+import fr.rjayez.supersmashcalorie.app.ui.theme.SmashTheme
+import fr.rjayez.supersmashcalorie.domain.Creneau
 
 enum class AppDestination(
     @StringRes val labelRes: Int,
     @DrawableRes val iconRes: Int,
     @StringRes val titleRes: Int,
 ) {
-    DAY(R.string.tab_day, R.drawable.ic_tab_day, R.string.screen_day),
-    ADD(R.string.tab_add, R.drawable.ic_tab_add, R.string.screen_add),
-    SAVED_MEALS(R.string.tab_saved_meals, R.drawable.ic_tab_saved_meals, R.string.screen_saved_meals),
-    RECIPES(R.string.tab_recipes, R.drawable.ic_tab_recipes, R.string.screen_recipes),
-    PROFILE_WEIGHT(R.string.tab_profile_weight, R.drawable.ic_tab_profile, R.string.screen_profile_weight),
+    DAY(R.string.tab_day, R.drawable.ic_tab_day, R.string.day_header_today),
+    SAVED_MEALS(R.string.tab_saved_meals, R.drawable.ic_tab_saved_meals, R.string.tab_saved_meals),
+    RECIPES(R.string.tab_recipes, R.drawable.ic_tab_recipes, R.string.tab_recipes),
+    PROFILE_WEIGHT(R.string.tab_profile_weight, R.drawable.ic_tab_profile, R.string.tab_profile_weight),
 }
 
+internal fun accentFor(destination: AppDestination): SectionAccent = when (destination) {
+    AppDestination.DAY -> SectionAccent.CYAN
+    AppDestination.SAVED_MEALS -> SectionAccent.VERT
+    AppDestination.RECIPES -> SectionAccent.ORANGE
+    AppDestination.PROFILE_WEIGHT -> SectionAccent.VIOLET
+}
+
+private val NavLabelStyle = TextStyle(
+    fontFamily = BarlowCondensed,
+    fontWeight = FontWeight.ExtraBold,
+    fontStyle = FontStyle.Italic,
+    fontSize = 14.sp,
+    lineHeight = 16.sp,
+)
+
+/** Barre d'onglets basse : quatre onglets et le « + » central rouge. */
 @Composable
 internal fun SmashNavigationBar(
     destination: AppDestination,
     onDestinationChange: (AppDestination) -> Unit,
+    onAddClick: () -> Unit = {},
 ) {
-    NavigationBar {
-        AppDestination.entries.forEach { item ->
-            NavigationBarItem(
-                selected = destination == item,
-                onClick = { onDestinationChange(item) },
-                icon = {
-                    Icon(
-                        painter = painterResource(item.iconRes),
-                        contentDescription = null,
+    Column(modifier = Modifier.fillMaxWidth().background(SmashColors.Surface)) {
+        HorizontalDivider(color = SmashColors.Bordure, thickness = 1.dp)
+        Box(modifier = Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().height(64.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TabItem(AppDestination.DAY, destination, onDestinationChange)
+                TabItem(AppDestination.SAVED_MEALS, destination, onDestinationChange)
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    SmashPlusButton(
+                        onClick = onAddClick,
+                        contentDescription = stringResource(R.string.add_action),
+                        size = 56.dp,
                     )
-                },
-                label = { NavigationLabel(labelRes = item.labelRes) },
-            )
+                }
+                TabItem(AppDestination.RECIPES, destination, onDestinationChange)
+                TabItem(AppDestination.PROFILE_WEIGHT, destination, onDestinationChange)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.TabItem(
+    item: AppDestination,
+    destination: AppDestination,
+    onDestinationChange: (AppDestination) -> Unit,
+) {
+    val selected = destination == item
+    val accent = MaterialTheme.colorScheme.primary
+    val onAccent = MaterialTheme.colorScheme.onPrimary
+    Box(
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .selectable(
+                selected = selected,
+                onClick = { onDestinationChange(item) },
+                role = Role.Tab,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) {
+            Column(
+                modifier = Modifier
+                    .background(accent, SkewedShape())
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    painter = painterResource(item.iconRes),
+                    contentDescription = null,
+                    tint = onAccent,
+                    modifier = Modifier.size(22.dp),
+                )
+                NavigationLabel(labelRes = item.labelRes, color = onAccent)
+            }
+        } else {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    painter = painterResource(item.iconRes),
+                    contentDescription = null,
+                    tint = SmashColors.TexteDesactive,
+                    modifier = Modifier.size(22.dp),
+                )
+                NavigationLabel(labelRes = item.labelRes, color = SmashColors.TexteDesactive)
+            }
         }
     }
 }
 
 /** Libellé d'onglet qui réduit sa taille pour rester complet avec une grande police. */
 @Composable
-private fun NavigationLabel(@StringRes labelRes: Int) {
-    val text = stringResource(labelRes)
-    val style = MaterialTheme.typography.labelMedium
+private fun NavigationLabel(@StringRes labelRes: Int, color: androidx.compose.ui.graphics.Color) {
+    val text = stringResource(labelRes).uppercase()
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     BoxWithConstraints(contentAlignment = Alignment.Center) {
         val maxWidth = constraints.maxWidth
         val fontSize = remember(text, maxWidth, density.fontScale) {
-            var size = style.fontSize
+            var size = NavLabelStyle.fontSize
             while (size.value > 5f) {
                 val width = textMeasurer.measure(
                     text = text,
-                    style = style.copy(fontSize = size),
+                    style = NavLabelStyle.copy(fontSize = size),
                     maxLines = 1,
                     softWrap = false,
                 ).size.width
@@ -97,7 +193,8 @@ private fun NavigationLabel(@StringRes labelRes: Int) {
         }
         Text(
             text = text,
-            style = style.copy(fontSize = fontSize),
+            style = NavLabelStyle.copy(fontSize = fontSize),
+            color = color,
             maxLines = 1,
             softWrap = false,
         )
@@ -114,58 +211,45 @@ fun SmashApp(
     scanPreview: (@Composable () -> Unit)? = null,
 ) {
     var destination by rememberSaveable { mutableStateOf(AppDestination.DAY) }
-
-    LaunchedEffect(destination) {
-        if (destination == AppDestination.DAY) dayViewModel.refresh()
-    }
+    var addOpen by rememberSaveable { mutableStateOf(false) }
+    var startScanOnOpen by remember { mutableStateOf(false) }
 
     val dayState by dayViewModel.state.collectAsState()
     val addState by addViewModel.state.collectAsState()
     val savedMealsState by savedMealsViewModel.state.collectAsState()
     val recipesState by recipesViewModel.state.collectAsState()
     val profileWeightState by profileWeightViewModel.state.collectAsState()
-    val feedback = when (destination) {
-        AppDestination.DAY -> dayState.feedback
-        AppDestination.ADD -> addState.feedback
-        AppDestination.SAVED_MEALS -> savedMealsState.feedback
-        AppDestination.RECIPES -> recipesState.feedback
-        AppDestination.PROFILE_WEIGHT -> profileWeightState.feedback
-    }
-    val onFeedbackShown = when (destination) {
-        AppDestination.DAY -> dayViewModel::onFeedbackShown
-        AppDestination.ADD -> addViewModel::onFeedbackShown
-        AppDestination.SAVED_MEALS -> savedMealsViewModel::onFeedbackShown
-        AppDestination.RECIPES -> recipesViewModel::onFeedbackShown
-        AppDestination.PROFILE_WEIGHT -> profileWeightViewModel::onFeedbackShown
+
+    LaunchedEffect(destination, addOpen) {
+        if (!addOpen && destination == AppDestination.DAY) dayViewModel.refresh()
     }
 
-    SmashScreenFrame(
-        titleRes = destination.titleRes,
-        feedback = feedback,
-        onFeedbackShown = onFeedbackShown,
-        bottomBar = {
-            SmashNavigationBar(
-                destination = destination,
-                onDestinationChange = { nouvelle ->
-                    if (nouvelle != destination) onFeedbackShown()
-                    destination = nouvelle
-                },
-            )
-        },
-    ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            when (destination) {
-                AppDestination.DAY -> {
-                    DayScreen(
-                        state = dayState,
-                        onEditClick = dayViewModel::onEditClick,
-                        onEditQuantityChange = dayViewModel::onEditQuantityChange,
-                        onEditConfirm = dayViewModel::onEditConfirm,
-                        onEditCancel = dayViewModel::onEditCancel,
-                        onDeleteClick = dayViewModel::onDeleteClick,
-                    )
-                }
-                AppDestination.ADD -> {
+    val openAdd: (Creneau?) -> Unit = { creneau ->
+        addViewModel.onOpen(creneau)
+        startScanOnOpen = false
+        addOpen = true
+    }
+    val openScan: () -> Unit = {
+        addViewModel.onOpenForScan()
+        startScanOnOpen = true
+        addOpen = true
+    }
+    val closeAdd: () -> Unit = {
+        addViewModel.onCancelAdd()
+        addViewModel.onScanCancel()
+        startScanOnOpen = false
+        addOpen = false
+        dayViewModel.refresh()
+    }
+
+    if (addOpen) {
+        SmashTheme(accent = SectionAccent.CYAN) {
+            SmashScreenFrame(
+                titleRes = null,
+                feedback = addState.feedback,
+                onFeedbackShown = addViewModel::onFeedbackShown,
+            ) { innerPadding ->
+                Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
                     AddScreen(
                         state = addState,
                         onQueryChange = addViewModel::onQueryChange,
@@ -184,70 +268,131 @@ fun SmashApp(
                         onManualCodeChange = addViewModel::onManualCodeChange,
                         onManualCodeConfirm = addViewModel::onManualCodeConfirm,
                         scanPreview = scanPreview,
+                        onBack = closeAdd,
+                        startScan = startScanOnOpen,
+                        onStartScanHandled = { startScanOnOpen = false },
                     )
                 }
-                AppDestination.SAVED_MEALS -> {
-                    SavedMealsScreen(
-                        state = savedMealsState,
-                        onAddClick = savedMealsViewModel::onAddClick,
-                        onAjouterClick = savedMealsViewModel::onAjouterClick,
-                        onAjoutCreneauChange = savedMealsViewModel::onAjoutCreneauChange,
-                        onAjoutConfirm = savedMealsViewModel::onAjoutConfirm,
-                        onAjoutCancel = savedMealsViewModel::onAjoutCancel,
-                        onEditClick = savedMealsViewModel::onEditClick,
-                        onDeleteClick = savedMealsViewModel::onDeleteClick,
-                        onEditorNomChange = savedMealsViewModel::onEditorNomChange,
-                        onEditorQueryChange = savedMealsViewModel::onEditorQueryChange,
-                        onEditorAlimentClick = savedMealsViewModel::onEditorAlimentClick,
-                        onEditorQuantityChange = savedMealsViewModel::onEditorQuantityChange,
-                        onEditorAddLigne = savedMealsViewModel::onEditorAddLigne,
-                        onEditorLigneQuantiteChange = savedMealsViewModel::onEditorLigneQuantiteChange,
-                        onEditorRemoveLigne = savedMealsViewModel::onEditorRemoveLigne,
-                        onEditorConfirm = savedMealsViewModel::onEditorConfirm,
-                        onEditorCancel = savedMealsViewModel::onEditorCancel,
+            }
+        }
+    } else {
+        val feedback = when (destination) {
+            AppDestination.DAY -> dayState.feedback
+            AppDestination.SAVED_MEALS -> savedMealsState.feedback
+            AppDestination.RECIPES -> recipesState.feedback
+            AppDestination.PROFILE_WEIGHT -> profileWeightState.feedback
+        }
+        val onFeedbackShown = when (destination) {
+            AppDestination.DAY -> dayViewModel::onFeedbackShown
+            AppDestination.SAVED_MEALS -> savedMealsViewModel::onFeedbackShown
+            AppDestination.RECIPES -> recipesViewModel::onFeedbackShown
+            AppDestination.PROFILE_WEIGHT -> profileWeightViewModel::onFeedbackShown
+        }
+        SmashTheme(accent = accentFor(destination)) {
+            SmashScreenFrame(
+                titleRes = destination.titleRes,
+                subtitle = if (destination == AppDestination.DAY) formatDateJour(dayState.jour) else null,
+                actions = {
+                    if (destination == AppDestination.DAY) {
+                        IconButton(onClick = openScan) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_scan),
+                                contentDescription = stringResource(R.string.scan_action),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                },
+                feedback = feedback,
+                onFeedbackShown = onFeedbackShown,
+                bottomBar = {
+                    SmashNavigationBar(
+                        destination = destination,
+                        onDestinationChange = { nouvelle ->
+                            if (nouvelle != destination) onFeedbackShown()
+                            destination = nouvelle
+                        },
+                        onAddClick = { openAdd(null) },
                     )
-                }
-                AppDestination.RECIPES -> {
-                    RecipesScreen(
-                        state = recipesState,
-                        onAddClick = recipesViewModel::onAddClick,
-                        onRecetteClick = recipesViewModel::onRecetteClick,
-                        onFicheClose = recipesViewModel::onFicheClose,
-                        onAjouterClick = { recipesViewModel.onAjouterClick(it.recette) },
-                        onAjoutCreneauChange = recipesViewModel::onAjoutCreneauChange,
-                        onAjoutUniteChange = recipesViewModel::onAjoutUniteChange,
-                        onAjoutQuantiteChange = recipesViewModel::onAjoutQuantiteChange,
-                        onAjoutConfirm = recipesViewModel::onAjoutConfirm,
-                        onAjoutCancel = recipesViewModel::onAjoutCancel,
-                        onEditClick = { recipesViewModel.onEditClick(it.recette) },
-                        onDeleteClick = { recipesViewModel.onDeleteClick(it.recette) },
-                        onEditorNomChange = recipesViewModel::onEditorNomChange,
-                        onEditorPoidsCuitChange = recipesViewModel::onEditorPoidsCuitChange,
-                        onEditorNombrePartsChange = recipesViewModel::onEditorNombrePartsChange,
-                        onEditorQueryChange = recipesViewModel::onEditorQueryChange,
-                        onEditorAlimentClick = recipesViewModel::onEditorAlimentClick,
-                        onEditorQuantityChange = recipesViewModel::onEditorQuantityChange,
-                        onEditorAddIngredient = recipesViewModel::onEditorAddIngredient,
-                        onEditorIngredientQuantiteChange = recipesViewModel::onEditorIngredientQuantiteChange,
-                        onEditorRemoveIngredient = recipesViewModel::onEditorRemoveIngredient,
-                        onEditorConfirm = recipesViewModel::onEditorConfirm,
-                        onEditorCancel = recipesViewModel::onEditorCancel,
-                    )
-                }
-                AppDestination.PROFILE_WEIGHT -> {
-                    ProfileWeightScreen(
-                        state = profileWeightState,
-                        onSexeChange = profileWeightViewModel::onSexeChange,
-                        onAgeChange = profileWeightViewModel::onAgeChange,
-                        onTailleChange = profileWeightViewModel::onTailleChange,
-                        onPoidsChange = profileWeightViewModel::onPoidsChange,
-                        onEcartChange = profileWeightViewModel::onEcartChange,
-                        onActiviteChange = profileWeightViewModel::onActiviteChange,
-                        onSave = profileWeightViewModel::onSave,
-                        onDatePeseeChange = profileWeightViewModel::onDatePeseeChange,
-                        onPoidsPeseeChange = profileWeightViewModel::onPoidsPeseeChange,
-                        onAjouterPesee = profileWeightViewModel::onAjouterPesee,
-                    )
+                },
+            ) { innerPadding ->
+                Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                    when (destination) {
+                        AppDestination.DAY -> {
+                            DayScreen(
+                                state = dayState,
+                                onEditClick = dayViewModel::onEditClick,
+                                onEditQuantityChange = dayViewModel::onEditQuantityChange,
+                                onEditConfirm = dayViewModel::onEditConfirm,
+                                onEditCancel = dayViewModel::onEditCancel,
+                                onDeleteClick = dayViewModel::onDeleteClick,
+                                onAddClick = { creneau -> openAdd(creneau) },
+                            )
+                        }
+                        AppDestination.SAVED_MEALS -> {
+                            SavedMealsScreen(
+                                state = savedMealsState,
+                                onAddClick = savedMealsViewModel::onAddClick,
+                                onAjouterClick = savedMealsViewModel::onAjouterClick,
+                                onAjoutCreneauChange = savedMealsViewModel::onAjoutCreneauChange,
+                                onAjoutConfirm = savedMealsViewModel::onAjoutConfirm,
+                                onAjoutCancel = savedMealsViewModel::onAjoutCancel,
+                                onEditClick = savedMealsViewModel::onEditClick,
+                                onDeleteClick = savedMealsViewModel::onDeleteClick,
+                                onEditorNomChange = savedMealsViewModel::onEditorNomChange,
+                                onEditorQueryChange = savedMealsViewModel::onEditorQueryChange,
+                                onEditorAlimentClick = savedMealsViewModel::onEditorAlimentClick,
+                                onEditorQuantityChange = savedMealsViewModel::onEditorQuantityChange,
+                                onEditorAddLigne = savedMealsViewModel::onEditorAddLigne,
+                                onEditorLigneQuantiteChange = savedMealsViewModel::onEditorLigneQuantiteChange,
+                                onEditorRemoveLigne = savedMealsViewModel::onEditorRemoveLigne,
+                                onEditorConfirm = savedMealsViewModel::onEditorConfirm,
+                                onEditorCancel = savedMealsViewModel::onEditorCancel,
+                            )
+                        }
+                        AppDestination.RECIPES -> {
+                            RecipesScreen(
+                                state = recipesState,
+                                onAddClick = recipesViewModel::onAddClick,
+                                onRecetteClick = recipesViewModel::onRecetteClick,
+                                onFicheClose = recipesViewModel::onFicheClose,
+                                onAjouterClick = { recipesViewModel.onAjouterClick(it.recette) },
+                                onAjoutCreneauChange = recipesViewModel::onAjoutCreneauChange,
+                                onAjoutUniteChange = recipesViewModel::onAjoutUniteChange,
+                                onAjoutQuantiteChange = recipesViewModel::onAjoutQuantiteChange,
+                                onAjoutConfirm = recipesViewModel::onAjoutConfirm,
+                                onAjoutCancel = recipesViewModel::onAjoutCancel,
+                                onEditClick = { recipesViewModel.onEditClick(it.recette) },
+                                onDeleteClick = { recipesViewModel.onDeleteClick(it.recette) },
+                                onEditorNomChange = recipesViewModel::onEditorNomChange,
+                                onEditorPoidsCuitChange = recipesViewModel::onEditorPoidsCuitChange,
+                                onEditorNombrePartsChange = recipesViewModel::onEditorNombrePartsChange,
+                                onEditorQueryChange = recipesViewModel::onEditorQueryChange,
+                                onEditorAlimentClick = recipesViewModel::onEditorAlimentClick,
+                                onEditorQuantityChange = recipesViewModel::onEditorQuantityChange,
+                                onEditorAddIngredient = recipesViewModel::onEditorAddIngredient,
+                                onEditorIngredientQuantiteChange = recipesViewModel::onEditorIngredientQuantiteChange,
+                                onEditorRemoveIngredient = recipesViewModel::onEditorRemoveIngredient,
+                                onEditorConfirm = recipesViewModel::onEditorConfirm,
+                                onEditorCancel = recipesViewModel::onEditorCancel,
+                            )
+                        }
+                        AppDestination.PROFILE_WEIGHT -> {
+                            ProfileWeightScreen(
+                                state = profileWeightState,
+                                onSexeChange = profileWeightViewModel::onSexeChange,
+                                onAgeChange = profileWeightViewModel::onAgeChange,
+                                onTailleChange = profileWeightViewModel::onTailleChange,
+                                onPoidsChange = profileWeightViewModel::onPoidsChange,
+                                onEcartChange = profileWeightViewModel::onEcartChange,
+                                onActiviteChange = profileWeightViewModel::onActiviteChange,
+                                onSave = profileWeightViewModel::onSave,
+                                onDatePeseeChange = profileWeightViewModel::onDatePeseeChange,
+                                onPoidsPeseeChange = profileWeightViewModel::onPoidsPeseeChange,
+                                onAjouterPesee = profileWeightViewModel::onAjouterPesee,
+                            )
+                        }
+                    }
                 }
             }
         }

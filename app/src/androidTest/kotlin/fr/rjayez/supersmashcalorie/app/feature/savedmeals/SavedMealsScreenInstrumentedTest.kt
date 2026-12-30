@@ -67,7 +67,7 @@ class SavedMealsScreenInstrumentedTest {
             Screen(state = SavedMealsUiState())
         }
 
-        composeRule.onNodeWithText("Ajouter une combinaison").assertIsDisplayed()
+        composeRule.onNodeWithText("Nouvelle combinaison").assertIsDisplayed()
         composeRule.onNodeWithText("Aucune combinaison").assertIsDisplayed()
         composeRule.onNodeWithText("Crée une combinaison pour l'ajouter à un créneau en un geste.")
             .assertIsDisplayed()
@@ -87,7 +87,7 @@ class SavedMealsScreenInstrumentedTest {
             )
         }
 
-        composeRule.onNodeWithText("Petit-déjeuner").assertIsDisplayed()
+        composeRule.onNodeWithText("PETIT-DÉJEUNER").assertIsDisplayed()
         composeRule.onNodeWithText("Pain · 100 g").assertIsDisplayed()
         composeRule.onNodeWithText("Beurre · 10 g").assertIsDisplayed()
         composeRule.onNodeWithText("Ajouter").performClick()
@@ -125,7 +125,7 @@ class SavedMealsScreenInstrumentedTest {
             )
         }
 
-        composeRule.onNodeWithText("Habituel").assertIsDisplayed()
+        composeRule.onNodeWithText("HABITUEL").assertIsDisplayed()
         composeRule.onNodeWithText("Un aliment de cette combinaison est introuvable dans la base.")
             .assertIsDisplayed()
         composeRule.onNodeWithText("Ajouter").assertIsNotEnabled()
@@ -174,7 +174,7 @@ class SavedMealsScreenInstrumentedTest {
             )
         }
 
-        composeRule.onNodeWithText("Nouvelle combinaison").assertIsDisplayed()
+        composeRule.onNodeWithText("NOUVELLE COMBINAISON").assertIsDisplayed()
         composeRule.onNodeWithText("Retirer").assertIsDisplayed()
         composeRule.onNodeWithText("Farine de blé").performClick()
         composeRule.onNodeWithText("Ajouter la ligne").performScrollTo().performClick()
@@ -198,7 +198,7 @@ class SavedMealsScreenInstrumentedTest {
         composeRule.onNodeWithText("La quantité doit être supérieure à 0.").performScrollTo().assertIsDisplayed()
 
         composeRule.runOnIdle { state = state.copy(editor = state.editor?.copy(id = 7)) }
-        composeRule.onNodeWithText("Modifier la combinaison").assertIsDisplayed()
+        composeRule.onNodeWithText("MODIFIER LA COMBINAISON").assertIsDisplayed()
     }
 
     @Composable

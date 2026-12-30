@@ -20,10 +20,12 @@
     <string name="scan_action">Scanner un code-barres</string>
     <string name="scan_instruction">Place le code-barres dans le cadre.</string>
     <string name="scan_absent">Produit absent de la base</string>
+    <string name="scan_local_only">L\'app ne cherche pas en ligne</string>
     <string name="scan_unavailable">Impossible de lire un code-barres. Réessaie ou saisis le code.</string>
     <string name="scan_retry">Réessayer</string>
     <string name="scan_manual_entry">Saisir le code</string>
-    <string name="scan_manual_title">Saisir un code-barres</string>
+    <string name="scan_manual_title">Saisir le code</string>
+    <string name="scan_settings_action">Ouvrir les réglages</string>
     <string name="scan_manual_label">Code-barres</string>
     <string name="scan_manual_error">Saisis un code-barres EAN-13 ou EAN-8 valide.</string>
     <string name="scan_permission_denied">Autorise l\'appareil photo pour scanner un code-barres.</string>
@@ -54,6 +56,8 @@
     <string name="quantity_error_empty_cl">Saisis une quantité en centilitres.</string>
     <string name="quantity_error_empty_parts">Saisis une quantité en parts.</string>
     <string name="recette_quantity_label_parts">Quantité (parts)</string>
+    <string name="recipe_unit_parts_toggle">En parts</string>
+    <string name="recipe_unit_grams_toggle">En grammes</string>
     <string name="quantity_error_not_number">La quantité doit être un nombre.</string>
     <string name="quantity_error_not_positive">La quantité doit être supérieure à 0.</string>
     <string name="add_action">Ajouter</string>
@@ -70,7 +74,7 @@
     <string name="entry_carbs">Glucides %1$s g</string>
     <string name="entry_fat">Lipides %1$s g</string>
     <string name="slot_empty">Aucune entrée</string>
-    <string name="combinaison_add">Ajouter une combinaison</string>
+    <string name="combinaison_add">Nouvelle combinaison</string>
     <string name="combinaison_empty">Aucune combinaison</string>
     <string name="combinaison_empty_hint">Crée une combinaison pour l\'ajouter à un créneau en un geste.</string>
     <string name="combinaison_actions">Actions de la combinaison</string>
@@ -84,7 +88,8 @@
     <string name="combinaison_error_quantite_invalide">Chaque quantité doit être supérieure à 0.</string>
     <string name="combinaison_error_aliment_introuvable">Un aliment de cette combinaison est introuvable dans la base.</string>
     <string name="close_action">Fermer</string>
-    <string name="recette_add">Ajouter une recette</string>
+    <string name="back_action">Retour</string>
+    <string name="recette_add">Nouvelle recette</string>
     <string name="recette_empty">Aucune recette</string>
     <string name="recette_empty_hint">Crée une recette pour l\'ajouter à un créneau en grammes ou en parts.</string>
     <string name="recette_actions">Actions de la recette</string>
@@ -105,6 +110,10 @@
     <string name="recette_error_poids_cuit_invalide">Le poids cuit doit être supérieur à 0.</string>
     <string name="recette_error_nombre_parts_invalide">Le nombre de parts doit être un entier supérieur à 0.</string>
     <string name="day_goal">Objectif : %1$s kcal</string>
+    <string name="day_header_today">Aujourd\'hui</string>
+    <string name="day_remaining_label">Reste</string>
+    <string name="day_kcal_unit">kcal</string>
+    <string name="day_exceeded">Dépassement</string>
     <string name="day_goal_missing">Objectif : à définir dans Profil</string>
     <string name="day_consumed">Consommé : %1$s kcal</string>
     <string name="day_remaining">Reste : %1$s kcal</string>
@@ -113,6 +122,8 @@
     <string name="macro_carbs">Glucides</string>
     <string name="day_macro">%1$s : %2$s / %3$s g · %4$s %%</string>
     <string name="profil_goal">Objectif calorique : %1$s kcal</string>
+    <string name="profil_goal_title">Objectif</string>
+    <string name="profil_goal_per_day">%1$s kcal par jour</string>
     <string name="profil_sexe_label">Sexe</string>
     <string name="sexe_homme">Homme</string>
     <string name="sexe_femme">Femme</string>

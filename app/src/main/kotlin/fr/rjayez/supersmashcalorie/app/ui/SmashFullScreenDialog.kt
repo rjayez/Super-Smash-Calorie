@@ -15,22 +15,27 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import fr.rjayez.supersmashcalorie.app.R
+import fr.rjayez.supersmashcalorie.app.ui.theme.SmashColors
 import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
 
 /**
- * Dialogue plein écran commun : titre, contenu défilant qui reste accessible quand le clavier
- * s'ouvre, et pied d'actions. Remplace les boîtes de dialogue étroites pour les formulaires longs.
+ * Dialogue plein écran commun : flèche retour, bandeau de titre penché, contenu défilant
+ * accessible quand le clavier s'ouvre, et pied d'actions dans la zone du pouce.
  */
 @Composable
 internal fun SmashFullScreenDialog(
@@ -63,17 +68,26 @@ internal fun SmashFullScreenDialog(
         }
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.background,
-            contentColor = MaterialTheme.colorScheme.onBackground,
+            color = SmashColors.Fond,
+            contentColor = SmashColors.Texte,
         ) {
             Column(
                 modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
             ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(horizontal = Spacings.md, vertical = Spacings.md),
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = Spacings.sm, vertical = Spacings.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacings.sm),
+                ) {
+                    IconButton(onClick = onDismiss) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_arrow_back),
+                            contentDescription = stringResource(R.string.back_action),
+                            tint = SmashColors.Texte,
+                        )
+                    }
+                    SmashTitleBanner(text = title)
+                }
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -87,7 +101,7 @@ internal fun SmashFullScreenDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = Spacings.md, vertical = Spacings.sm),
-                    horizontalArrangement = Arrangement.End,
+                    horizontalArrangement = Arrangement.spacedBy(Spacings.sm, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically,
                     content = actions,
                 )

@@ -1,77 +1,75 @@
 package fr.rjayez.supersmashcalorie.app.ui.theme
 
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-internal val LightColors = lightColorScheme(
-    primary = Color(0xFF2E6B4F),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFB3F0CE),
-    onPrimaryContainer = Color(0xFF002113),
-    secondary = Color(0xFF8B5000),
-    onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFFFDCBE),
-    onSecondaryContainer = Color(0xFF2C1600),
-    tertiary = Color(0xFF3F6375),
-    onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFC2E8FD),
-    onTertiaryContainer = Color(0xFF001F2A),
-    background = Color(0xFFF7FAF4),
-    onBackground = Color(0xFF191C19),
-    surface = Color(0xFFF7FAF4),
-    onSurface = Color(0xFF191C19),
-    surfaceVariant = Color(0xFFDDE5DA),
-    onSurfaceVariant = Color(0xFF414942),
-    surfaceTint = Color(0xFF2E6B4F),
-    inverseSurface = Color(0xFF2E312E),
-    inverseOnSurface = Color(0xFFEFF1EB),
-    outline = Color(0xFF717971),
-    outlineVariant = Color(0xFFC1C9BF),
-    scrim = Color(0xFF000000),
-    surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF1F5EE),
-    surfaceContainer = Color(0xFFEBEFE8),
-    surfaceContainerHigh = Color(0xFFE5EAE2),
-    surfaceContainerHighest = Color(0xFFDFE4DC),
-    error = Color(0xFFBA1A1A),
-    onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFFFDAD6),
-    onErrorContainer = Color(0xFF410002),
-)
+/** Jetons de couleur de l'identité visuelle (ADR-0002 et document de design). */
+object SmashColors {
+    val Fond = Color(0xFF101217)
+    val Surface = Color(0xFF1A1D25)
+    val SurfaceHaute = Color(0xFF252A35)
+    val Bordure = Color(0xFF353C4A)
+    val Texte = Color(0xFFF5F7FB)
+    val TexteSecondaire = Color(0xFFA9B2C3)
+    val TexteDesactive = Color(0xFF8C95A6)
+    val RougeAction = Color(0xFFDC2F3C)
+    val TexteSurAccent = Color(0xFF101217)
+    val Voile = Color(0x99101217)
 
-internal val DarkColors = darkColorScheme(
-    primary = Color(0xFF97D5B2),
-    onPrimary = Color(0xFF003824),
-    primaryContainer = Color(0xFF13513A),
-    onPrimaryContainer = Color(0xFFB3F0CE),
-    secondary = Color(0xFFFFB77A),
-    onSecondary = Color(0xFF4A2800),
-    secondaryContainer = Color(0xFF6A3C00),
-    onSecondaryContainer = Color(0xFFFFDCBE),
-    tertiary = Color(0xFFA5CBE0),
-    onTertiary = Color(0xFF073544),
-    tertiaryContainer = Color(0xFF264B5B),
-    onTertiaryContainer = Color(0xFFC2E8FD),
-    background = Color(0xFF101410),
-    onBackground = Color(0xFFE1E3DD),
-    surface = Color(0xFF101410),
-    onSurface = Color(0xFFE1E3DD),
-    surfaceVariant = Color(0xFF414942),
-    onSurfaceVariant = Color(0xFFC1C9BF),
-    surfaceTint = Color(0xFF97D5B2),
-    inverseSurface = Color(0xFFE1E3DD),
-    inverseOnSurface = Color(0xFF2E312E),
-    outline = Color(0xFF929A91),
-    outlineVariant = Color(0xFF5F675F),
-    scrim = Color(0xFF000000),
-    surfaceContainerLowest = Color(0xFF0B0F0B),
-    surfaceContainerLow = Color(0xFF181C18),
-    surfaceContainer = Color(0xFF1C201C),
-    surfaceContainerHigh = Color(0xFF262B26),
-    surfaceContainerHighest = Color(0xFF313531),
-    error = Color(0xFFFFB4AB),
-    onError = Color(0xFF690005),
-    errorContainer = Color(0xFF93000A),
-    onErrorContainer = Color(0xFFFFDAD6),
+    val AccentCyan = Color(0xFF38BDF8)
+    val AccentVert = Color(0xFF3DDC97)
+    val AccentOrange = Color(0xFFFB923C)
+    val AccentViolet = Color(0xFFA78BFA)
+
+    val Proteines = Color(0xFF4F8CFF)
+    val Glucides = Color(0xFFFDE047)
+    val Lipides = Color(0xFFFF6FA8)
+    val Ambre = Color(0xFFFFB020)
+}
+
+/** Accent propre à chaque section de l'application. */
+enum class SectionAccent(val color: Color) {
+    CYAN(SmashColors.AccentCyan),
+    VERT(SmashColors.AccentVert),
+    ORANGE(SmashColors.AccentOrange),
+    VIOLET(SmashColors.AccentViolet),
+}
+
+internal val SmashColorScheme = darkColorScheme(
+    primary = SmashColors.AccentCyan,
+    onPrimary = SmashColors.TexteSurAccent,
+    primaryContainer = SmashColors.SurfaceHaute,
+    onPrimaryContainer = SmashColors.AccentCyan,
+    secondary = SmashColors.SurfaceHaute,
+    onSecondary = SmashColors.Texte,
+    secondaryContainer = SmashColors.SurfaceHaute,
+    onSecondaryContainer = SmashColors.Texte,
+    tertiary = SmashColors.AccentViolet,
+    onTertiary = SmashColors.TexteSurAccent,
+    tertiaryContainer = SmashColors.SurfaceHaute,
+    onTertiaryContainer = SmashColors.Texte,
+    background = SmashColors.Fond,
+    onBackground = SmashColors.Texte,
+    surface = SmashColors.Surface,
+    onSurface = SmashColors.Texte,
+    surfaceVariant = SmashColors.SurfaceHaute,
+    onSurfaceVariant = SmashColors.TexteSecondaire,
+    surfaceTint = Color.Transparent,
+    inverseSurface = SmashColors.Texte,
+    inverseOnSurface = SmashColors.Fond,
+    inversePrimary = SmashColors.AccentCyan,
+    outline = SmashColors.Bordure,
+    outlineVariant = SmashColors.Bordure,
+    scrim = SmashColors.Voile,
+    surfaceBright = SmashColors.Surface,
+    surfaceDim = SmashColors.Fond,
+    surfaceContainerLowest = SmashColors.Fond,
+    surfaceContainerLow = SmashColors.Surface,
+    surfaceContainer = SmashColors.Surface,
+    surfaceContainerHigh = SmashColors.SurfaceHaute,
+    surfaceContainerHighest = SmashColors.SurfaceHaute,
+    error = SmashColors.Ambre,
+    onError = SmashColors.TexteSurAccent,
+    errorContainer = SmashColors.SurfaceHaute,
+    onErrorContainer = SmashColors.Ambre,
 )

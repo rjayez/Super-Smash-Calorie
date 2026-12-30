@@ -5,9 +5,9 @@ import org.junit.Test
 
 class AppDestinationTest {
     @Test
-    fun `les cinq écrans sont déclarés avec des libellés distincts`() {
-        assertEquals(5, AppDestination.entries.size)
-        assertEquals(5, AppDestination.entries.map { it.labelRes }.distinct().size)
-        assertEquals(5, AppDestination.entries.map { it.iconRes }.distinct().size)
+    fun `les quatre onglets sont déclarés avec des libellés et des icônes distincts`() {
+        assertEquals(4, AppDestination.entries.size)
+        assertEquals(4, AppDestination.entries.map { it.labelRes }.distinct().size)
+        assertEquals(4, AppDestination.entries.map { it.iconRes }.distinct().size)
     }
 }

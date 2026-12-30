@@ -3,7 +3,6 @@ package fr.rjayez.supersmashcalorie.app.feature.savedmeals
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -11,33 +10,30 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.error
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.AlimentResultRow
+import fr.rjayez.supersmashcalorie.app.ui.CreneauChips
 import fr.rjayez.supersmashcalorie.app.ui.ErrorMessage
 import fr.rjayez.supersmashcalorie.app.ui.ItemActionsMenu
 import fr.rjayez.supersmashcalorie.app.ui.QuantityField
+import fr.rjayez.supersmashcalorie.app.ui.SmashBottomSheet
 import fr.rjayez.supersmashcalorie.app.ui.SmashButton
 import fr.rjayez.supersmashcalorie.app.ui.SmashCard
 import fr.rjayez.supersmashcalorie.app.ui.SmashFullScreenDialog
+import fr.rjayez.supersmashcalorie.app.ui.SmashSecondaryButton
+import fr.rjayez.supersmashcalorie.app.ui.SmashTextField
 import fr.rjayez.supersmashcalorie.app.ui.SmashTextButton
 import fr.rjayez.supersmashcalorie.app.ui.formatGrammes
-import fr.rjayez.supersmashcalorie.app.ui.labelRes
 import fr.rjayez.supersmashcalorie.app.ui.messageRes
+import fr.rjayez.supersmashcalorie.app.ui.theme.SmashColors
 import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Combinaison
@@ -66,48 +62,6 @@ fun SavedMealsScreen(
     onEditorCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(Spacings.md),
-        verticalArrangement = Arrangement.spacedBy(Spacings.sm),
-    ) {
-        SmashButton(onClick = onAddClick, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.combinaison_add))
-        }
-        if (state.combinaisons.isEmpty()) {
-            SmashCard {
-                Text(
-                    text = stringResource(R.string.combinaison_empty),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    text = stringResource(R.string.combinaison_empty_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = Spacings.xs),
-                )
-            }
-        }
-        state.combinaisons.forEach { combinaison ->
-            CombinaisonRow(
-                combinaison = combinaison,
-                onAjouterClick = { onAjouterClick(combinaison) },
-                onEditClick = { onEditClick(combinaison) },
-                onDeleteClick = { onDeleteClick(combinaison) },
-            )
-        }
-    }
-    val ajout = state.ajout
-    if (ajout != null) {
-        AjoutCombinaisonDialog(
-            ajout = ajout,
-            onCreneauChange = onAjoutCreneauChange,
-            onConfirm = onAjoutConfirm,
-            onCancel = onAjoutCancel,
-        )
-    }
     val editor = state.editor
     if (editor != null) {
         CombinaisonEditorDialog(
@@ -122,6 +76,50 @@ fun SavedMealsScreen(
             onConfirm = onEditorConfirm,
             onCancel = onEditorCancel,
         )
+        return
+    }
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(Spacings.md),
+        verticalArrangement = Arrangement.spacedBy(Spacings.compact),
+    ) {
+        if (state.combinaisons.isEmpty()) {
+            SmashCard {
+                Text(
+                    text = stringResource(R.string.combinaison_empty),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = SmashColors.Texte,
+                )
+                Text(
+                    text = stringResource(R.string.combinaison_empty_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = SmashColors.TexteSecondaire,
+                    modifier = Modifier.padding(top = Spacings.xs),
+                )
+            }
+        }
+        state.combinaisons.forEach { combinaison ->
+            CombinaisonRow(
+                combinaison = combinaison,
+                onAjouterClick = { onAjouterClick(combinaison) },
+                onEditClick = { onEditClick(combinaison) },
+                onDeleteClick = { onDeleteClick(combinaison) },
+            )
+        }
+        SmashButton(onClick = onAddClick, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.combinaison_add))
+        }
+    }
+    val ajout = state.ajout
+    if (ajout != null) {
+        AjoutCombinaisonDialog(
+            ajout = ajout,
+            onCreneauChange = onAjoutCreneauChange,
+            onConfirm = onAjoutConfirm,
+            onCancel = onAjoutCancel,
+        )
     }
 }
 
@@ -133,12 +131,16 @@ private fun CombinaisonRow(
     onDeleteClick: () -> Unit,
 ) {
     SmashCard {
-        Text(text = combinaison.nom, style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = combinaison.nom.uppercase(),
+            style = MaterialTheme.typography.titleSmall,
+            color = SmashColors.Texte,
+        )
         combinaison.lignes.forEach { ligne ->
             Text(
                 text = formatLigne(ligne),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = SmashColors.TexteSecondaire,
             )
         }
         Row(
@@ -165,41 +167,35 @@ private fun AjoutCombinaisonDialog(
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onCancel,
-        title = { Text(ajout.combinaison.nom) },
-        text = {
-            Column {
-                Text(stringResource(R.string.slot_label), style = MaterialTheme.typography.titleSmall)
-                Creneau.entries.forEach { creneau ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).selectable(
-                            selected = ajout.creneau == creneau,
-                            onClick = { onCreneauChange(creneau) },
-                            role = Role.RadioButton,
-                        ),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = ajout.creneau == creneau, onClick = null)
-                        Text(stringResource(creneau.labelRes()))
-                    }
-                }
-                ajout.erreur?.let { erreur ->
-                    ErrorMessage(messageRes = erreur.messageRes())
-                }
+    SmashBottomSheet(
+        onDismiss = onCancel,
+        title = ajout.combinaison.nom,
+        actions = {
+            SmashSecondaryButton(onClick = onCancel) {
+                Text(stringResource(R.string.cancel_action))
             }
-        },
-        confirmButton = {
-            SmashTextButton(onClick = onConfirm, enabled = ajout.creneau != null && !ajout.enCours) {
+            SmashButton(
+                onClick = onConfirm,
+                enabled = ajout.creneau != null && !ajout.enCours,
+            ) {
                 Text(stringResource(R.string.add_action))
             }
         },
-        dismissButton = {
-            SmashTextButton(onClick = onCancel) {
-                Text(stringResource(R.string.cancel_action))
-            }
-        },
-    )
+    ) {
+        ajout.erreur?.let { erreur ->
+            ErrorMessage(messageRes = erreur.messageRes())
+        }
+        Text(
+            text = stringResource(R.string.slot_label),
+            style = MaterialTheme.typography.bodyMedium,
+            color = SmashColors.TexteSecondaire,
+        )
+        CreneauChips(
+            selected = ajout.creneau,
+            onSelect = onCreneauChange,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 @Composable
@@ -227,35 +223,32 @@ private fun CombinaisonEditorDialog(
         ),
         onDismiss = onCancel,
         actions = {
-            SmashTextButton(onClick = onCancel) {
+            SmashSecondaryButton(onClick = onCancel) {
                 Text(stringResource(R.string.cancel_action))
             }
-            SmashTextButton(onClick = onConfirm) {
+            SmashButton(onClick = onConfirm) {
                 Text(stringResource(R.string.confirm_action))
             }
         },
     ) {
         val nomError = editor.validationError?.takeIf { it == ErreurCombinaison.NOM_VIDE }
-        val nomErrorMessage = nomError?.let { stringResource(it.messageRes()) }
-        OutlinedTextField(
+        SmashTextField(
             value = editor.nom,
             onValueChange = onNomChange,
-            label = { Text(stringResource(R.string.combinaison_name_label)) },
-            singleLine = true,
-            isError = nomError != null,
-            supportingText = nomError?.let { erreur ->
-                { ErrorMessage(erreur.messageRes()) }
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics { if (nomErrorMessage != null) error(nomErrorMessage) },
+            labelRes = R.string.combinaison_name_label,
+            errorRes = nomError?.messageRes(),
         )
         editor.lignes.forEachIndexed { index, ligne ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(text = ligne.alimentNom, modifier = Modifier.weight(1f))
+                Text(
+                    text = ligne.alimentNom,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = SmashColors.Texte,
+                    modifier = Modifier.weight(1f),
+                )
                 SmashTextButton(onClick = { onRemoveLigne(index) }) {
                     Text(stringResource(R.string.combinaison_remove_line))
                 }
@@ -266,12 +259,10 @@ private fun CombinaisonEditorDialog(
                 error = ligne.quantiteError,
             )
         }
-        OutlinedTextField(
+        SmashTextField(
             value = editor.query,
             onValueChange = onQueryChange,
-            label = { Text(stringResource(R.string.search_food)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+            labelRes = R.string.search_food,
         )
         LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 160.dp)) {
             items(editor.results, key = { it.id }) { aliment ->
@@ -283,6 +274,7 @@ private fun CombinaisonEditorDialog(
             Text(
                 text = selectedAliment.nom,
                 style = MaterialTheme.typography.bodyLarge,
+                color = SmashColors.Texte,
             )
             QuantityField(
                 value = editor.quantityInput,

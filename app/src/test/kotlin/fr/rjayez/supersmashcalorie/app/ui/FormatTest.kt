@@ -1,5 +1,6 @@
 package fr.rjayez.supersmashcalorie.app.ui
 
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -69,5 +70,10 @@ class FormatTest {
     fun `un pourcentage inconnu ou un objectif nul s'affiche avec un point d'interrogation`() {
         assertEquals("?", formatPourcentage(null, 96))
         assertEquals("?", formatPourcentage(20.0, 0))
+    }
+
+    @Test
+    fun `la date du jour s'affiche en français avec le jour et le mois`() {
+        assertEquals("mardi 29 décembre", formatDateJour(LocalDate.of(2026, 12, 29)))
     }
 }

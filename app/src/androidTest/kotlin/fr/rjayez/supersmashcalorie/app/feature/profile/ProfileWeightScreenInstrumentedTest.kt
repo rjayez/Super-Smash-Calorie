@@ -57,7 +57,7 @@ class ProfileWeightScreenInstrumentedTest {
             }
         }
 
-        composeRule.onNodeWithText("Poids").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("POIDS").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Pesée hebdomadaire recommandée.").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Date (AAAA-MM-JJ)").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Ajouter la pesée").performScrollTo().assertIsDisplayed()
