@@ -8,10 +8,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertRangeInfoEquals
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -24,6 +26,7 @@ import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Apport
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.Entree
+import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
 import fr.rjayez.supersmashcalorie.domain.Source
 import fr.rjayez.supersmashcalorie.domain.Unite
 import java.time.LocalDate
@@ -65,6 +68,27 @@ class SharedComponentsInstrumentedTest {
             SmashTheme { ErrorMessage(messageRes = R.string.quantity_error_not_positive) }
         }
         composeRule.onNodeWithText("La quantité doit être supérieure à 0.").assertIsDisplayed()
+    }
+
+    @Test
+    fun un_champ_de_quantité_en_erreur_porte_le_message_d_erreur() {
+        composeRule.setContent {
+            SmashTheme {
+                QuantityField(
+                    value = "0",
+                    onValueChange = {},
+                    error = ErreurQuantite.NON_POSITIVE,
+                )
+            }
+        }
+        composeRule.onNode(hasSetTextAction()).assert(
+            SemanticsMatcher.expectValue(
+                SemanticsProperties.Error,
+                "La quantité doit être supérieure à 0.",
+            ),
+        )
+        composeRule.onNodeWithText("La quantité doit être supérieure à 0.", useUnmergedTree = true)
+            .assertIsDisplayed()
     }
 
     @Test

@@ -29,7 +29,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import fr.rjayez.supersmashcalorie.app.R
@@ -42,10 +46,10 @@ import fr.rjayez.supersmashcalorie.app.ui.formatGrammes
 import fr.rjayez.supersmashcalorie.app.ui.formatKcal
 import fr.rjayez.supersmashcalorie.app.ui.formatValeur
 import fr.rjayez.supersmashcalorie.app.ui.labelRes
+import fr.rjayez.supersmashcalorie.app.ui.messageRes
 import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Creneau
-import fr.rjayez.supersmashcalorie.domain.ErreurPortionPersonnelle
 import fr.rjayez.supersmashcalorie.domain.GRAMMES_PAR_CENTILITRE
 import fr.rjayez.supersmashcalorie.domain.Unite
 
@@ -265,24 +269,26 @@ private fun AddEntreeDialog(
                     error = state.quantityError,
                     unite = state.selectedUnite,
                 )
+                val portionNomErrorMessage = state.portionNomError?.let { stringResource(it.messageRes()) }
                 OutlinedTextField(
                     value = state.portionNomInput,
                     onValueChange = onPortionNomChange,
                     label = { Text(stringResource(R.string.personal_portion_name_label)) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacings.sm),
+                    isError = state.portionNomError != null,
+                    supportingText = state.portionNomError?.let { erreur ->
+                        { ErrorMessage(erreur.messageRes()) }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = Spacings.sm)
+                        .semantics { if (portionNomErrorMessage != null) error(portionNomErrorMessage) },
                 )
-                state.portionNomError?.let { erreur ->
-                    val message = when (erreur) {
-                        ErreurPortionPersonnelle.NOM_VIDE -> R.string.personal_portion_error_nom_vide
-                        ErreurPortionPersonnelle.QUANTITE_INVALIDE -> R.string.quantity_error_not_positive
-                    }
-                    ErrorMessage(message)
-                }
                 if (state.portionSaved) {
                     Text(
                         text = stringResource(R.string.personal_portion_saved),
                         style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
                 SmashTextButton(onClick = onSavePortionPersonnelle) {

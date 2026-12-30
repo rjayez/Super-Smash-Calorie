@@ -2,6 +2,7 @@ package fr.rjayez.supersmashcalorie.app.feature.add
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import fr.rjayez.supersmashcalorie.app.ui.ActionFeedback
 import fr.rjayez.supersmashcalorie.app.ui.formatValeur
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Creneau
@@ -58,6 +59,7 @@ data class AddUiState(
     val quantityInput: String = "",
     val quantityError: ErreurQuantite? = null,
     val scan: ScanUiState? = null,
+    val feedback: ActionFeedback? = null,
 )
 
 class AddViewModel(
@@ -264,12 +266,18 @@ class AddViewModel(
                     portionSaved = false,
                     quantityInput = "",
                     quantityError = null,
+                    feedback = ActionFeedback.ENTREE_AJOUTEE,
                 )
                 viewModelScope.launch(dispatcher) {
                     journalRepository.enregistrerEntree(entree)
                 }
             }
         }
+    }
+
+    /** Efface le retour affiché une fois qu'il a été montré à l'utilisateur. */
+    fun onFeedbackShown() {
+        _state.value = _state.value.copy(feedback = null)
     }
 
     private fun demarrerScan() {

@@ -2,6 +2,7 @@ package fr.rjayez.supersmashcalorie.app.feature.savedmeals
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import fr.rjayez.supersmashcalorie.app.ui.ActionFeedback
 import fr.rjayez.supersmashcalorie.app.ui.formatSaisie
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Combinaison
@@ -60,6 +61,7 @@ data class SavedMealsUiState(
     val combinaisons: List<Combinaison> = emptyList(),
     val editor: CombinaisonEditorUiState? = null,
     val ajout: AjoutCombinaisonUiState? = null,
+    val feedback: ActionFeedback? = null,
 )
 
 class SavedMealsViewModel(
@@ -133,7 +135,10 @@ class SavedMealsViewModel(
                     journalRepository.enregistrerEntrees(resultat.entrees)
                     ensureActive()
                     if (_state.value.ajout == ajoutEnCours) {
-                        _state.value = _state.value.copy(ajout = null)
+                        _state.value = _state.value.copy(
+                            ajout = null,
+                            feedback = ActionFeedback.COMBINAISON_AJOUTEE,
+                        )
                     }
                 }
             }
@@ -149,8 +154,16 @@ class SavedMealsViewModel(
             journalRepository.supprimerCombinaison(combinaison.id)
             val combinaisons = journalRepository.combinaisons()
             ensureActive()
-            _state.value = _state.value.copy(combinaisons = combinaisons)
+            _state.value = _state.value.copy(
+                combinaisons = combinaisons,
+                feedback = ActionFeedback.COMBINAISON_SUPPRIMEE,
+            )
         }
+    }
+
+    /** Efface le retour affiché une fois qu'il a été montré à l'utilisateur. */
+    fun onFeedbackShown() {
+        _state.value = _state.value.copy(feedback = null)
     }
 
     fun onEditorNomChange(nom: String) {
@@ -243,7 +256,10 @@ class SavedMealsViewModel(
         when (val result = validerCombinaison(combinaison)) {
             is ResultatCombinaison.Invalide -> updateEditor { it.copy(validationError = result.erreur) }
             is ResultatCombinaison.Valide -> {
-                _state.value = _state.value.copy(editor = null)
+                _state.value = _state.value.copy(
+                    editor = null,
+                    feedback = ActionFeedback.COMBINAISON_ENREGISTREE,
+                )
                 viewModelScope.launch(dispatcher) {
                     if (editor.id == null) {
                         journalRepository.enregistrerCombinaison(result.combinaison)

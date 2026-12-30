@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +26,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -72,16 +74,22 @@ fun ProfileWeightScreen(
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
-            Text(
-                text = stringResource(R.string.profil_sexe_label),
-                style = MaterialTheme.typography.titleSmall,
-            )
-            Sexe.entries.forEach { sexe ->
-                RadioOption(
-                    labelRes = sexe.labelRes(),
-                    selected = state.sexe == sexe,
-                    onClick = { onSexeChange(sexe) },
+            val sexeErrorMessage = state.sexeError?.let { stringResource(it.messageRes()) }
+            Column(
+                modifier = Modifier.fillMaxWidth().selectableGroup(),
+            ) {
+                Text(
+                    text = stringResource(R.string.profil_sexe_label),
+                    style = MaterialTheme.typography.titleSmall,
                 )
+                Sexe.entries.forEach { sexe ->
+                    RadioOption(
+                        labelRes = sexe.labelRes(),
+                        selected = state.sexe == sexe,
+                        onClick = { onSexeChange(sexe) },
+                        errorMessage = sexeErrorMessage,
+                    )
+                }
             }
             state.sexeError?.let { erreur ->
                 ErrorMessage(messageRes = erreur.messageRes())
@@ -242,12 +250,14 @@ private fun RadioOption(
     @StringRes labelRes: Int,
     selected: Boolean,
     onClick: () -> Unit,
+    errorMessage: String? = null,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
-            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton),
+            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
+            .semantics { if (errorMessage != null) error(errorMessage) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = null)
@@ -263,6 +273,7 @@ private fun NumberField(
     @StringRes errorRes: Int?,
     keyboardType: KeyboardType,
 ) {
+    val errorMessage = errorRes?.let { stringResource(it) }
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -273,6 +284,8 @@ private fun NumberField(
             { ErrorMessage(res) }
         },
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { if (errorMessage != null) error(errorMessage) },
     )
 }

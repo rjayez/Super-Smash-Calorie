@@ -4,6 +4,7 @@ import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.ErreurAjoutCombinaison
 import fr.rjayez.supersmashcalorie.domain.ErreurCombinaison
 import fr.rjayez.supersmashcalorie.domain.ErreurPesee
+import fr.rjayez.supersmashcalorie.domain.ErreurPortionPersonnelle
 import fr.rjayez.supersmashcalorie.domain.ErreurProfil
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
 import fr.rjayez.supersmashcalorie.domain.ErreurRecette
@@ -84,5 +85,18 @@ class LabelsTest {
     @Test
     fun `chaque niveau d'activité a un libellé distinct`() {
         assertEquals(NiveauActivite.entries.size, NiveauActivite.entries.map { it.labelRes() }.distinct().size)
+    }
+
+    @Test
+    fun `chaque erreur de portion personnelle a un message distinct`() {
+        assertEquals(
+            ErreurPortionPersonnelle.entries.size,
+            ErreurPortionPersonnelle.entries.map { it.messageRes() }.distinct().size,
+        )
+    }
+
+    @Test
+    fun `chaque retour d'action a un message distinct`() {
+        assertEquals(ActionFeedback.entries.size, ActionFeedback.entries.map { it.messageRes() }.distinct().size)
     }
 }

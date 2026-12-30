@@ -1,5 +1,6 @@
 package fr.rjayez.supersmashcalorie.app.feature.add
 
+import fr.rjayez.supersmashcalorie.app.ui.ActionFeedback
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Combinaison
 import fr.rjayez.supersmashcalorie.domain.Creneau
@@ -977,6 +978,41 @@ class AddViewModelTest {
 
         assertEquals(ScanUiState.ManualEntry(), viewModel.state.value.scan)
         assertEquals(0, scanner.appels)
+    }
+
+    @Test
+    fun `ajouter une entrée donne un retour et onFeedbackShown l'efface`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val viewModel = AddViewModel(FakeAlimentRepository(emptyMap()), journal, dispatcher)
+        viewModel.onAlimentClick(banane)
+        advanceUntilIdle()
+        viewModel.onCreneauChange(Creneau.DEJEUNER)
+        viewModel.onQuantityChange("100")
+
+        viewModel.onConfirmAdd()
+        advanceUntilIdle()
+
+        assertEquals(ActionFeedback.ENTREE_AJOUTEE, viewModel.state.value.feedback)
+
+        viewModel.onFeedbackShown()
+
+        assertNull(viewModel.state.value.feedback)
+    }
+
+    @Test
+    fun `une quantité invalide ou un ajout annulé ne donne pas de retour`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val viewModel = AddViewModel(FakeAlimentRepository(emptyMap()), journal, dispatcher)
+        viewModel.onAlimentClick(banane)
+        advanceUntilIdle()
+        viewModel.onCreneauChange(Creneau.DEJEUNER)
+        viewModel.onQuantityChange("0")
+
+        viewModel.onConfirmAdd()
+        assertNull(viewModel.state.value.feedback)
+
+        viewModel.onCancelAdd()
+        assertNull(viewModel.state.value.feedback)
     }
 
     private class FakeScanner(private val results: ArrayDeque<String?>) : ScannerCodeBarres {

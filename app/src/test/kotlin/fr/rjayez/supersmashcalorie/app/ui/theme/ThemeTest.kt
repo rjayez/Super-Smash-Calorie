@@ -26,6 +26,20 @@ class ThemeTest {
         verifierContraste(LightColors.onSurfaceVariant, LightColors.surfaceVariant)
         verifierContraste(LightColors.onSurface, LightColors.surfaceContainerHigh)
         verifierContraste(LightColors.onSurfaceVariant, LightColors.surfaceContainer)
+        verifierContraste(LightColors.onSurface, LightColors.background)
+        verifierContraste(LightColors.onSurfaceVariant, LightColors.surface)
+        verifierContraste(LightColors.onSurfaceVariant, LightColors.background)
+        verifierContraste(LightColors.onSurfaceVariant, LightColors.surfaceContainerHigh)
+        verifierContraste(LightColors.primary, LightColors.surfaceVariant)
+        verifierContraste(LightColors.primary, LightColors.surface)
+        verifierContraste(LightColors.primary, LightColors.background)
+        verifierContraste(LightColors.primary, LightColors.surfaceContainerHigh)
+        verifierContraste(LightColors.error, LightColors.surfaceVariant)
+        verifierContraste(LightColors.error, LightColors.surface)
+        verifierContraste(LightColors.error, LightColors.background)
+        verifierContraste(LightColors.error, LightColors.surfaceContainerHigh)
+        verifierContraste(LightColors.inverseOnSurface, LightColors.inverseSurface)
+        verifierContraste(LightColors.onSecondaryContainer, LightColors.secondaryContainer)
     }
 
     @Test
@@ -37,6 +51,20 @@ class ThemeTest {
         verifierContraste(DarkColors.onSurfaceVariant, DarkColors.surfaceVariant)
         verifierContraste(DarkColors.onSurface, DarkColors.surfaceContainerHigh)
         verifierContraste(DarkColors.onSurfaceVariant, DarkColors.surfaceContainer)
+        verifierContraste(DarkColors.onSurface, DarkColors.background)
+        verifierContraste(DarkColors.onSurfaceVariant, DarkColors.surface)
+        verifierContraste(DarkColors.onSurfaceVariant, DarkColors.background)
+        verifierContraste(DarkColors.onSurfaceVariant, DarkColors.surfaceContainerHigh)
+        verifierContraste(DarkColors.primary, DarkColors.surfaceVariant)
+        verifierContraste(DarkColors.primary, DarkColors.surface)
+        verifierContraste(DarkColors.primary, DarkColors.background)
+        verifierContraste(DarkColors.primary, DarkColors.surfaceContainerHigh)
+        verifierContraste(DarkColors.error, DarkColors.surfaceVariant)
+        verifierContraste(DarkColors.error, DarkColors.surface)
+        verifierContraste(DarkColors.error, DarkColors.background)
+        verifierContraste(DarkColors.error, DarkColors.surfaceContainerHigh)
+        verifierContraste(DarkColors.inverseOnSurface, DarkColors.inverseSurface)
+        verifierContraste(DarkColors.onSecondaryContainer, DarkColors.secondaryContainer)
     }
 
     @Test
@@ -70,10 +98,29 @@ class ThemeTest {
         assertTrue(moyen > petit)
     }
 
+    @Test
+    fun `les contours des champs ont un contraste suffisant en mode clair et en mode sombre`() {
+        verifierContrasteNonTexte(LightColors.outline, LightColors.surface)
+        verifierContrasteNonTexte(LightColors.outline, LightColors.surfaceVariant)
+        verifierContrasteNonTexte(LightColors.outline, LightColors.surfaceContainerHigh)
+        verifierContrasteNonTexte(DarkColors.outline, DarkColors.surface)
+        verifierContrasteNonTexte(DarkColors.outline, DarkColors.surfaceVariant)
+        verifierContrasteNonTexte(DarkColors.outline, DarkColors.surfaceContainerHigh)
+    }
+
     private fun verifierContraste(texte: Color, fond: Color) {
-        val clair = maxOf(texte.luminance(), fond.luminance())
-        val fonce = minOf(texte.luminance(), fond.luminance())
-        val ratio = (clair + 0.05f) / (fonce + 0.05f)
+        val ratio = ratioContraste(texte, fond)
         assertTrue("Contraste insuffisant : $ratio", ratio >= 4.5f)
+    }
+
+    private fun verifierContrasteNonTexte(premier: Color, second: Color) {
+        val ratio = ratioContraste(premier, second)
+        assertTrue("Contraste insuffisant : $ratio", ratio >= 3f)
+    }
+
+    private fun ratioContraste(a: Color, b: Color): Float {
+        val clair = maxOf(a.luminance(), b.luminance())
+        val fonce = minOf(a.luminance(), b.luminance())
+        return (clair + 0.05f) / (fonce + 0.05f)
     }
 }

@@ -6,6 +6,7 @@ import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.ErreurAjoutCombinaison
 import fr.rjayez.supersmashcalorie.domain.ErreurCombinaison
 import fr.rjayez.supersmashcalorie.domain.ErreurPesee
+import fr.rjayez.supersmashcalorie.domain.ErreurPortionPersonnelle
 import fr.rjayez.supersmashcalorie.domain.ErreurProfil
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
 import fr.rjayez.supersmashcalorie.domain.ErreurRecette
@@ -86,4 +87,25 @@ internal fun ErreurProfil.messageRes(): Int = when (this) {
 internal fun ErreurPesee.messageRes(): Int = when (this) {
     ErreurPesee.DATE_INVALIDE -> R.string.pesee_error_date
     ErreurPesee.POIDS_INVALIDE -> R.string.pesee_error_poids
+}
+
+@StringRes
+internal fun ErreurPortionPersonnelle.messageRes(): Int = when (this) {
+    ErreurPortionPersonnelle.NOM_VIDE -> R.string.personal_portion_error_nom_vide
+    ErreurPortionPersonnelle.QUANTITE_INVALIDE -> R.string.quantity_error_not_positive
+}
+
+@StringRes
+internal fun ActionFeedback.messageRes(): Int = when (this) {
+    ActionFeedback.ENTREE_AJOUTEE -> R.string.feedback_entry_added
+    ActionFeedback.ENTREE_MODIFIEE -> R.string.feedback_entry_modified
+    ActionFeedback.ENTREE_SUPPRIMEE -> R.string.feedback_entry_deleted
+    ActionFeedback.COMBINAISON_ENREGISTREE -> R.string.feedback_combinaison_saved
+    ActionFeedback.COMBINAISON_AJOUTEE -> R.string.feedback_combinaison_added
+    ActionFeedback.COMBINAISON_SUPPRIMEE -> R.string.feedback_combinaison_deleted
+    ActionFeedback.RECETTE_ENREGISTREE -> R.string.feedback_recette_saved
+    ActionFeedback.RECETTE_AJOUTEE -> R.string.feedback_recette_added
+    ActionFeedback.RECETTE_SUPPRIMEE -> R.string.feedback_recette_deleted
+    ActionFeedback.PROFIL_ENREGISTRE -> R.string.feedback_profile_saved
+    ActionFeedback.PESEE_AJOUTEE -> R.string.feedback_weight_added
 }

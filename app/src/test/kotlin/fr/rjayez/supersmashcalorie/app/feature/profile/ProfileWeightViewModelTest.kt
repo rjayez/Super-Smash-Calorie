@@ -1,5 +1,6 @@
 package fr.rjayez.supersmashcalorie.app.feature.profile
 
+import fr.rjayez.supersmashcalorie.app.ui.ActionFeedback
 import fr.rjayez.supersmashcalorie.domain.DepotPoids
 import fr.rjayez.supersmashcalorie.domain.DepotProfil
 import fr.rjayez.supersmashcalorie.domain.ErreurPesee
@@ -422,6 +423,67 @@ class ProfileWeightViewModelTest {
         assertNotNull(viewModel.state.value.poidsPeseeError)
         viewModel.onPoidsPeseeChange("72")
         assertNull(viewModel.state.value.poidsPeseeError)
+    }
+
+    @Test
+    fun `enregistrer un profil valide donne un retour et onFeedbackShown l'efface`() = runTest(dispatcher) {
+        val viewModel = ProfileWeightViewModel(FakeDepotProfil(), FakeDepotPoids(), dispatcher)
+        advanceUntilIdle()
+        viewModel.onSexeChange(Sexe.HOMME)
+        viewModel.onAgeChange("35")
+        viewModel.onTailleChange("175")
+        viewModel.onPoidsChange("80")
+
+        viewModel.onSave()
+        assertEquals(ActionFeedback.PROFIL_ENREGISTRE, viewModel.state.value.feedback)
+        advanceUntilIdle()
+        assertEquals(ActionFeedback.PROFIL_ENREGISTRE, viewModel.state.value.feedback)
+
+        viewModel.onFeedbackShown()
+
+        assertNull(viewModel.state.value.feedback)
+    }
+
+    @Test
+    fun `un profil invalide ne donne pas de retour`() = runTest(dispatcher) {
+        val viewModel = ProfileWeightViewModel(FakeDepotProfil(), FakeDepotPoids(), dispatcher)
+        advanceUntilIdle()
+
+        viewModel.onSave()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.feedback)
+    }
+
+    @Test
+    fun `ajouter une Pesée valide donne un retour`() = runTest(dispatcher) {
+        val aujourdhui = LocalDate.of(2026, 12, 30)
+        val viewModel = ProfileWeightViewModel(
+            FakeDepotProfil(),
+            FakeDepotPoids(),
+            dispatcher,
+        ) { aujourdhui }
+        advanceUntilIdle()
+        viewModel.onDatePeseeChange("2026-12-30")
+        viewModel.onPoidsPeseeChange("79,5")
+
+        viewModel.onAjouterPesee()
+        advanceUntilIdle()
+
+        assertEquals(ActionFeedback.PESEE_AJOUTEE, viewModel.state.value.feedback)
+    }
+
+    @Test
+    fun `une Pesée invalide ne donne pas de retour`() = runTest(dispatcher) {
+        val viewModel = ProfileWeightViewModel(FakeDepotProfil(), FakeDepotPoids(), dispatcher)
+        advanceUntilIdle()
+        viewModel.onDatePeseeChange("30/12/2026")
+        viewModel.onPoidsPeseeChange("72")
+
+        viewModel.onAjouterPesee()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.feedback)
     }
 
     private class FakeDepotPoids(initial: List<Pesee> = emptyList()) : DepotPoids {

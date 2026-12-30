@@ -112,6 +112,21 @@ class ScreenFrameInstrumentedTest {
     }
 
     @Test
+    fun le_cadre_affiche_un_retour_d_action() {
+        composeRule.setContent {
+            SmashTheme {
+                SmashScreenFrame(
+                    titleRes = R.string.screen_day,
+                    feedback = ActionFeedback.ENTREE_AJOUTEE,
+                ) { innerPadding ->
+                    Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {}
+                }
+            }
+        }
+        composeRule.onNodeWithText("Entrée ajoutée.").assertIsDisplayed()
+    }
+
+    @Test
     fun les_cibles_tactiles_des_onglets_font_au_moins_48_dp() {
         composeRule.setContent {
             SmashTheme {

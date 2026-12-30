@@ -16,6 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.ErrorMessage
@@ -82,6 +84,7 @@ internal fun ScanScreen(
                 text = stringResource(R.string.scan_manual_title),
                 style = MaterialTheme.typography.titleLarge,
             )
+            val codeErrorMessage = if (scan.codeInvalide) stringResource(R.string.scan_manual_error) else null
             OutlinedTextField(
                 value = scan.codeInput,
                 onValueChange = onManualCodeChange,
@@ -94,7 +97,9 @@ internal fun ScanScreen(
                     null
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { if (codeErrorMessage != null) error(codeErrorMessage) },
             )
             Row(horizontalArrangement = Arrangement.spacedBy(Spacings.sm)) {
                 SmashButton(onClick = onManualCodeConfirm) {

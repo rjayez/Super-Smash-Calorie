@@ -119,21 +119,45 @@ fun SmashApp(
         if (destination == AppDestination.DAY) dayViewModel.refresh()
     }
 
+    val dayState by dayViewModel.state.collectAsState()
+    val addState by addViewModel.state.collectAsState()
+    val savedMealsState by savedMealsViewModel.state.collectAsState()
+    val recipesState by recipesViewModel.state.collectAsState()
+    val profileWeightState by profileWeightViewModel.state.collectAsState()
+    val feedback = when (destination) {
+        AppDestination.DAY -> dayState.feedback
+        AppDestination.ADD -> addState.feedback
+        AppDestination.SAVED_MEALS -> savedMealsState.feedback
+        AppDestination.RECIPES -> recipesState.feedback
+        AppDestination.PROFILE_WEIGHT -> profileWeightState.feedback
+    }
+    val onFeedbackShown = when (destination) {
+        AppDestination.DAY -> dayViewModel::onFeedbackShown
+        AppDestination.ADD -> addViewModel::onFeedbackShown
+        AppDestination.SAVED_MEALS -> savedMealsViewModel::onFeedbackShown
+        AppDestination.RECIPES -> recipesViewModel::onFeedbackShown
+        AppDestination.PROFILE_WEIGHT -> profileWeightViewModel::onFeedbackShown
+    }
+
     SmashScreenFrame(
         titleRes = destination.titleRes,
+        feedback = feedback,
+        onFeedbackShown = onFeedbackShown,
         bottomBar = {
             SmashNavigationBar(
                 destination = destination,
-                onDestinationChange = { destination = it },
+                onDestinationChange = { nouvelle ->
+                    if (nouvelle != destination) onFeedbackShown()
+                    destination = nouvelle
+                },
             )
         },
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
             when (destination) {
                 AppDestination.DAY -> {
-                    val state by dayViewModel.state.collectAsState()
                     DayScreen(
-                        state = state,
+                        state = dayState,
                         onEditClick = dayViewModel::onEditClick,
                         onEditQuantityChange = dayViewModel::onEditQuantityChange,
                         onEditConfirm = dayViewModel::onEditConfirm,
@@ -142,9 +166,8 @@ fun SmashApp(
                     )
                 }
                 AppDestination.ADD -> {
-                    val state by addViewModel.state.collectAsState()
                     AddScreen(
-                        state = state,
+                        state = addState,
                         onQueryChange = addViewModel::onQueryChange,
                         onAlimentClick = addViewModel::onAlimentClick,
                         onCreneauChange = addViewModel::onCreneauChange,
@@ -164,9 +187,8 @@ fun SmashApp(
                     )
                 }
                 AppDestination.SAVED_MEALS -> {
-                    val state by savedMealsViewModel.state.collectAsState()
                     SavedMealsScreen(
-                        state = state,
+                        state = savedMealsState,
                         onAddClick = savedMealsViewModel::onAddClick,
                         onAjouterClick = savedMealsViewModel::onAjouterClick,
                         onAjoutCreneauChange = savedMealsViewModel::onAjoutCreneauChange,
@@ -186,9 +208,8 @@ fun SmashApp(
                     )
                 }
                 AppDestination.RECIPES -> {
-                    val state by recipesViewModel.state.collectAsState()
                     RecipesScreen(
-                        state = state,
+                        state = recipesState,
                         onAddClick = recipesViewModel::onAddClick,
                         onRecetteClick = recipesViewModel::onRecetteClick,
                         onFicheClose = recipesViewModel::onFicheClose,
@@ -214,9 +235,8 @@ fun SmashApp(
                     )
                 }
                 AppDestination.PROFILE_WEIGHT -> {
-                    val state by profileWeightViewModel.state.collectAsState()
                     ProfileWeightScreen(
-                        state = state,
+                        state = profileWeightState,
                         onSexeChange = profileWeightViewModel::onSexeChange,
                         onAgeChange = profileWeightViewModel::onAgeChange,
                         onTailleChange = profileWeightViewModel::onTailleChange,

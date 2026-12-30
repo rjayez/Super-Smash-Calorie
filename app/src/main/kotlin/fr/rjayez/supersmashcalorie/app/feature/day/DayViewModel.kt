@@ -2,6 +2,7 @@ package fr.rjayez.supersmashcalorie.app.feature.day
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import fr.rjayez.supersmashcalorie.app.ui.ActionFeedback
 import fr.rjayez.supersmashcalorie.app.ui.formatSaisie
 import fr.rjayez.supersmashcalorie.domain.Apport
 import fr.rjayez.supersmashcalorie.domain.Creneau
@@ -56,6 +57,7 @@ data class DayUiState(
     val objectifsMacros: ObjectifsMacros? = null,
     val resteKcal: Double? = null,
     val editQuantity: EditQuantityUiState? = null,
+    val feedback: ActionFeedback? = null,
 )
 
 class DayViewModel(
@@ -110,7 +112,10 @@ class DayViewModel(
             }
             is ResultatQuantite.Valide -> {
                 val modifiee = editQuantity.entree.copy(quantiteG = result.grammes)
-                _state.value = _state.value.copy(editQuantity = null)
+                _state.value = _state.value.copy(
+                    editQuantity = null,
+                    feedback = ActionFeedback.ENTREE_MODIFIEE,
+                )
                 viewModelScope.launch(dispatcher) {
                     journalRepository.modifierEntree(modifiee)
                     reload()
@@ -122,8 +127,14 @@ class DayViewModel(
     fun onDeleteClick(entree: Entree) {
         viewModelScope.launch(dispatcher) {
             journalRepository.supprimerEntree(entree.id)
+            _state.value = _state.value.copy(feedback = ActionFeedback.ENTREE_SUPPRIMEE)
             reload()
         }
+    }
+
+    /** Efface le retour affiché une fois qu'il a été montré à l'utilisateur. */
+    fun onFeedbackShown() {
+        _state.value = _state.value.copy(feedback = null)
     }
 
     private suspend fun CoroutineScope.reload() {

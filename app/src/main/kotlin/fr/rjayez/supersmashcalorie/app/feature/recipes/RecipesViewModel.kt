@@ -2,6 +2,7 @@ package fr.rjayez.supersmashcalorie.app.feature.recipes
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import fr.rjayez.supersmashcalorie.app.ui.ActionFeedback
 import fr.rjayez.supersmashcalorie.app.ui.formatSaisie
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Apport
@@ -79,6 +80,7 @@ data class RecipesUiState(
     val editor: RecetteEditorUiState? = null,
     val fiche: RecetteAfficheeUiState? = null,
     val ajout: AjoutRecetteUiState? = null,
+    val feedback: ActionFeedback? = null,
 )
 
 class RecipesViewModel(
@@ -126,8 +128,14 @@ class RecipesViewModel(
             _state.value = state.copy(
                 recettes = recettes,
                 fiche = state.fiche?.takeIf { it.recette.id != recette.id },
+                feedback = ActionFeedback.RECETTE_SUPPRIMEE,
             )
         }
+    }
+
+    /** Efface le retour affiché une fois qu'il a été montré à l'utilisateur. */
+    fun onFeedbackShown() {
+        _state.value = _state.value.copy(feedback = null)
     }
 
     fun onRecetteClick(item: RecetteAfficheeUiState) {
@@ -203,7 +211,10 @@ class RecipesViewModel(
             journalRepository.enregistrerEntree(entree)
             ensureActive()
             if (_state.value.ajout == ajoutEnCours) {
-                _state.value = _state.value.copy(ajout = null)
+                _state.value = _state.value.copy(
+                    ajout = null,
+                    feedback = ActionFeedback.RECETTE_AJOUTEE,
+                )
             }
         }
     }
@@ -334,7 +345,10 @@ class RecipesViewModel(
         when (val result = validerRecette(recette)) {
             is ResultatRecette.Invalide -> updateEditor { it.copy(validationError = result.erreur) }
             is ResultatRecette.Valide -> {
-                _state.value = _state.value.copy(editor = null)
+                _state.value = _state.value.copy(
+                    editor = null,
+                    feedback = ActionFeedback.RECETTE_ENREGISTREE,
+                )
                 viewModelScope.launch(dispatcher) {
                     if (editor.id == null) {
                         journalRepository.enregistrerRecette(result.recette)

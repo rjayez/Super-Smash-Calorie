@@ -27,6 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
@@ -47,6 +49,7 @@ import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Apport
 import fr.rjayez.supersmashcalorie.domain.Creneau
+import fr.rjayez.supersmashcalorie.domain.ErreurRecette
 import fr.rjayez.supersmashcalorie.domain.UnitePortion
 
 @Composable
@@ -211,6 +214,9 @@ private fun AjoutRecetteDialog(
                         onClick = { onUniteChange(unite) },
                     )
                 }
+                val quantiteErrorMessage = ajout.quantiteError?.let {
+                    stringResource(it.messageRes(ajout.unite))
+                }
                 OutlinedTextField(
                     value = ajout.quantiteInput,
                     onValueChange = onQuantiteChange,
@@ -231,7 +237,9 @@ private fun AjoutRecetteDialog(
                         { ErrorMessage(erreur.messageRes(ajout.unite)) }
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { if (quantiteErrorMessage != null) error(quantiteErrorMessage) },
                 )
             }
         },
@@ -358,12 +366,20 @@ private fun RecetteEditorDialog(
             }
         },
     ) {
+        val nomError = editor.validationError?.takeIf { it == ErreurRecette.NOM_VIDE }
+        val nomErrorMessage = nomError?.let { stringResource(it.messageRes()) }
         OutlinedTextField(
             value = editor.nom,
             onValueChange = onNomChange,
             label = { Text(stringResource(R.string.recette_name_label)) },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+            isError = nomError != null,
+            supportingText = nomError?.let { erreur ->
+                { ErrorMessage(erreur.messageRes()) }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { if (nomErrorMessage != null) error(nomErrorMessage) },
         )
         editor.ingredients.forEachIndexed { index, ingredient ->
             Row(
@@ -408,6 +424,7 @@ private fun RecetteEditorDialog(
                 Text(stringResource(R.string.recette_add_ingredient))
             }
         }
+        val poidsCuitErrorMessage = editor.poidsCuitError?.let { stringResource(it.messageRes()) }
         OutlinedTextField(
             value = editor.poidsCuitInput,
             onValueChange = onPoidsCuitChange,
@@ -418,8 +435,11 @@ private fun RecetteEditorDialog(
                 { ErrorMessage(erreur.messageRes()) }
             },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { if (poidsCuitErrorMessage != null) error(poidsCuitErrorMessage) },
         )
+        val nombrePartsErrorMessage = editor.nombrePartsError?.let { stringResource(it.messageRes()) }
         OutlinedTextField(
             value = editor.nombrePartsInput,
             onValueChange = onNombrePartsChange,
@@ -430,9 +450,11 @@ private fun RecetteEditorDialog(
                 { ErrorMessage(erreur.messageRes()) }
             },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { if (nombrePartsErrorMessage != null) error(nombrePartsErrorMessage) },
         )
-        editor.validationError?.let { erreur ->
+        editor.validationError?.takeIf { it != ErreurRecette.NOM_VIDE }?.let { erreur ->
             ErrorMessage(messageRes = erreur.messageRes())
         }
     }

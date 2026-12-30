@@ -1,5 +1,6 @@
 package fr.rjayez.supersmashcalorie.app.feature.recipes
 
+import fr.rjayez.supersmashcalorie.app.ui.ActionFeedback
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Combinaison
 import fr.rjayez.supersmashcalorie.domain.Creneau
@@ -668,6 +669,59 @@ class RecipesViewModelTest {
 
         assertNull(viewModel.state.value.editor)
         assertTrue(journal.enregistrees.isEmpty())
+    }
+
+    @Test
+    fun `enregistrer une recette donne un retour et onFeedbackShown l'efface`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val viewModel = nouveauViewModel(journal)
+        remplirRecetteValide(viewModel)
+
+        viewModel.onEditorConfirm()
+        assertEquals(ActionFeedback.RECETTE_ENREGISTREE, viewModel.state.value.feedback)
+        advanceUntilIdle()
+        assertEquals(ActionFeedback.RECETTE_ENREGISTREE, viewModel.state.value.feedback)
+
+        viewModel.onFeedbackShown()
+
+        assertNull(viewModel.state.value.feedback)
+    }
+
+    @Test
+    fun `enregistrer une recette invalide ne donne pas de retour`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val viewModel = nouveauViewModel(journal)
+        viewModel.onAddClick()
+
+        viewModel.onEditorConfirm()
+
+        assertNull(viewModel.state.value.feedback)
+    }
+
+    @Test
+    fun `ajouter une recette à un créneau donne un retour`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val viewModel = nouveauViewModel(journal)
+        viewModel.onAjouterClick(recette(id = 12))
+        viewModel.onAjoutCreneauChange(Creneau.DEJEUNER)
+
+        viewModel.onAjoutConfirm()
+        advanceUntilIdle()
+
+        assertEquals(ActionFeedback.RECETTE_AJOUTEE, viewModel.state.value.feedback)
+    }
+
+    @Test
+    fun `supprimer une recette donne un retour`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val recette = recette(id = 12)
+        journal.recettes += recette
+        val viewModel = nouveauViewModel(journal)
+
+        viewModel.onDeleteClick(recette)
+        advanceUntilIdle()
+
+        assertEquals(ActionFeedback.RECETTE_SUPPRIMEE, viewModel.state.value.feedback)
     }
 
     private fun recette(

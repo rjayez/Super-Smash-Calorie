@@ -23,6 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.AlimentResultRow
@@ -40,6 +42,7 @@ import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Combinaison
 import fr.rjayez.supersmashcalorie.domain.Creneau
+import fr.rjayez.supersmashcalorie.domain.ErreurCombinaison
 import fr.rjayez.supersmashcalorie.domain.LigneCombinaison
 
 @Composable
@@ -232,12 +235,20 @@ private fun CombinaisonEditorDialog(
             }
         },
     ) {
+        val nomError = editor.validationError?.takeIf { it == ErreurCombinaison.NOM_VIDE }
+        val nomErrorMessage = nomError?.let { stringResource(it.messageRes()) }
         OutlinedTextField(
             value = editor.nom,
             onValueChange = onNomChange,
             label = { Text(stringResource(R.string.combinaison_name_label)) },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+            isError = nomError != null,
+            supportingText = nomError?.let { erreur ->
+                { ErrorMessage(erreur.messageRes()) }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { if (nomErrorMessage != null) error(nomErrorMessage) },
         )
         editor.lignes.forEachIndexed { index, ligne ->
             Row(
@@ -282,7 +293,7 @@ private fun CombinaisonEditorDialog(
                 Text(stringResource(R.string.combinaison_add_line))
             }
         }
-        editor.validationError?.let { erreur ->
+        editor.validationError?.takeIf { it != ErreurCombinaison.NOM_VIDE }?.let { erreur ->
             ErrorMessage(messageRes = erreur.messageRes())
         }
     }

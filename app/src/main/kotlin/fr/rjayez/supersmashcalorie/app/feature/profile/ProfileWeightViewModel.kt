@@ -2,6 +2,7 @@ package fr.rjayez.supersmashcalorie.app.feature.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import fr.rjayez.supersmashcalorie.app.ui.ActionFeedback
 import fr.rjayez.supersmashcalorie.app.ui.formatSaisie
 import fr.rjayez.supersmashcalorie.domain.DepotPoids
 import fr.rjayez.supersmashcalorie.domain.DepotProfil
@@ -45,6 +46,7 @@ data class ProfileUiState(
     val poidsPeseeInput: String = "",
     val datePeseeError: ErreurPesee? = null,
     val poidsPeseeError: ErreurPesee? = null,
+    val feedback: ActionFeedback? = null,
 )
 
 class ProfileWeightViewModel(
@@ -112,10 +114,16 @@ class ProfileWeightViewModel(
                         pesees = pesees,
                         tendance = tendancePoids(pesees, clock()),
                         poidsPeseeInput = "",
+                        feedback = ActionFeedback.PESEE_AJOUTEE,
                     )
                 }
             }
         }
+    }
+
+    /** Efface le retour affiché une fois qu'il a été montré à l'utilisateur. */
+    fun onFeedbackShown() {
+        _state.value = _state.value.copy(feedback = null)
     }
 
     fun onSave() {
@@ -146,6 +154,7 @@ class ProfileWeightViewModel(
                     poidsError = null,
                     ecartError = null,
                     objectifKcal = objectifCalorique(resultat.profil),
+                    feedback = ActionFeedback.PROFIL_ENREGISTRE,
                 )
                 // shortcut: l'écran Jour relit le profil à l'ouverture de l'onglet ; un changement
                 // d'onglet immédiat avant la fin de l'écriture Room peut afficher l'ancien objectif.

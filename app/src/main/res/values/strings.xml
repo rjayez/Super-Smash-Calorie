@@ -144,4 +144,15 @@
     <string name="pesee_error_date">Saisis une date au format AAAA-MM-JJ.</string>
     <string name="pesee_error_poids">Saisis un poids supérieur à 0.</string>
     <string name="pesee_courbe_description">Courbe de poids</string>
+    <string name="feedback_entry_added">Entrée ajoutée.</string>
+    <string name="feedback_entry_modified">Entrée modifiée.</string>
+    <string name="feedback_entry_deleted">Entrée supprimée.</string>
+    <string name="feedback_combinaison_saved">Combinaison enregistrée.</string>
+    <string name="feedback_combinaison_added">Combinaison ajoutée au créneau.</string>
+    <string name="feedback_combinaison_deleted">Combinaison supprimée.</string>
+    <string name="feedback_recette_saved">Recette enregistrée.</string>
+    <string name="feedback_recette_added">Recette ajoutée au créneau.</string>
+    <string name="feedback_recette_deleted">Recette supprimée.</string>
+    <string name="feedback_profile_saved">Profil enregistré.</string>
+    <string name="feedback_weight_added">Pesée ajoutée.</string>
 </resources>

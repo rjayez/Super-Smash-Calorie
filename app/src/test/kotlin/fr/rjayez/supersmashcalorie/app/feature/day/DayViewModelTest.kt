@@ -1,5 +1,6 @@
 package fr.rjayez.supersmashcalorie.app.feature.day
 
+import fr.rjayez.supersmashcalorie.app.ui.ActionFeedback
 import fr.rjayez.supersmashcalorie.domain.Combinaison
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
@@ -459,6 +460,56 @@ class DayViewModelTest {
         assertEquals(listOf(1L), journal.supprimees)
         assertTrue(journal.entrees.isEmpty())
         assertEquals(0.0, viewModel.state.value.consomme.kcal!!, 0.0)
+    }
+
+    @Test
+    fun `une modification réussie donne un retour et onFeedbackShown l'efface`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val banane = entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0)
+        journal.entrees += banane
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
+        advanceUntilIdle()
+
+        viewModel.onEditClick(banane)
+        viewModel.onEditQuantityChange("150")
+        viewModel.onEditConfirm()
+        advanceUntilIdle()
+
+        assertEquals(ActionFeedback.ENTREE_MODIFIEE, viewModel.state.value.feedback)
+
+        viewModel.onFeedbackShown()
+
+        assertNull(viewModel.state.value.feedback)
+    }
+
+    @Test
+    fun `une modification invalide ne donne pas de retour`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val banane = entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0)
+        journal.entrees += banane
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
+        advanceUntilIdle()
+
+        viewModel.onEditClick(banane)
+        viewModel.onEditQuantityChange("0")
+        viewModel.onEditConfirm()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.feedback)
+    }
+
+    @Test
+    fun `une suppression réussie donne un retour`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val banane = entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0)
+        journal.entrees += banane
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
+        advanceUntilIdle()
+
+        viewModel.onDeleteClick(banane)
+        advanceUntilIdle()
+
+        assertEquals(ActionFeedback.ENTREE_SUPPRIMEE, viewModel.state.value.feedback)
     }
 
     private fun entree(
