@@ -94,7 +94,7 @@ class RoomJournalRepositoryInstrumentedTest {
     }
 
     @Test
-    fun une_entrée_de_la_base_version_1_reste_en_grammes_après_migration_vers_la_version_4() {
+    fun une_entrée_de_la_base_version_1_reste_en_grammes_après_migration_vers_la_version_7() {
         val fichier = context.getDatabasePath(databaseName)
         fichier.parentFile?.mkdirs()
         SQLiteDatabase.openOrCreateDatabase(fichier, null).use { base ->
@@ -122,7 +122,7 @@ class RoomJournalRepositoryInstrumentedTest {
         assertEquals(Unite.G, entree.unite)
         assertEquals(150.0, entree.quantiteG, 0.0)
         assertEquals(banane.copy(id = 1), entree)
-        assertEquals(6, database!!.openHelper.readableDatabase.version)
+        assertEquals(7, database!!.openHelper.readableDatabase.version)
         assertTrue(repository.combinaisons().isEmpty())
     }
 
@@ -186,7 +186,7 @@ class RoomJournalRepositoryInstrumentedTest {
 
     private fun openRepository(): RoomJournalRepository {
         val db = Room.databaseBuilder(context, JournalDatabase::class.java, databaseName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
             .allowMainThreadQueries()
             .build()
         database = db
