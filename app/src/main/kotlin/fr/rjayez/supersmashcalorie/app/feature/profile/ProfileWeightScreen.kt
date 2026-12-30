@@ -5,13 +5,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -22,8 +22,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.ErrorMessage
+import fr.rjayez.supersmashcalorie.app.ui.SmashButton
 import fr.rjayez.supersmashcalorie.app.ui.SmashCard
 import fr.rjayez.supersmashcalorie.app.ui.labelRes
 import fr.rjayez.supersmashcalorie.app.ui.messageRes
@@ -52,10 +54,6 @@ fun ProfileWeightScreen(
         verticalArrangement = Arrangement.spacedBy(Spacings.sm),
     ) {
         SmashCard {
-            Text(
-                text = stringResource(R.string.screen_profile_weight),
-                style = MaterialTheme.typography.titleLarge,
-            )
             state.objectifKcal?.let { objectif ->
                 Text(
                     text = stringResource(R.string.profil_goal, objectif.toString()),
@@ -118,7 +116,7 @@ fun ProfileWeightScreen(
                     onClick = { onActiviteChange(activite) },
                 )
             }
-            Button(
+            SmashButton(
                 onClick = onSave,
                 modifier = Modifier.padding(top = Spacings.sm),
             ) {
@@ -137,6 +135,7 @@ private fun RadioOption(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton),
         verticalAlignment = Alignment.CenterVertically,
     ) {
