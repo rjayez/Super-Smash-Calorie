@@ -320,6 +320,7 @@ class DayViewModelTest {
 
         assertNull(viewModel.state.value.objectifKcal)
         assertNull(viewModel.state.value.objectifsMacros)
+        assertNull(viewModel.state.value.resteKcal)
     }
 
     @Test
@@ -363,6 +364,42 @@ class DayViewModelTest {
         assertEquals(10.0, consomme.proteines!!, 1e-9)
         assertEquals(20.0, consomme.glucides!!, 1e-9)
         assertNull(consomme.lipides)
+    }
+
+    @Test
+    fun `le reste est l'objectif moins le consommé`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        journal.entrees += entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0)
+        val profil = Profil(Sexe.HOMME, 35, 175.0, 80.0, NiveauActivite.LEGERE)
+        val viewModel = DayViewModel(journal, FakeProfilRepository(profil), dispatcher, midi)
+
+        advanceUntilIdle()
+
+        assertEquals(2120 - 89.0, viewModel.state.value.resteKcal!!, 1e-9)
+    }
+
+    @Test
+    fun `le reste est négatif quand le consommé dépasse l'objectif`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        journal.entrees += entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 1000.0, kcal = 300.0)
+        val profil = Profil(Sexe.HOMME, 35, 175.0, 80.0, NiveauActivite.LEGERE)
+        val viewModel = DayViewModel(journal, FakeProfilRepository(profil), dispatcher, midi)
+
+        advanceUntilIdle()
+
+        assertEquals(-880.0, viewModel.state.value.resteKcal!!, 1e-9)
+    }
+
+    @Test
+    fun `le reste est inconnu quand le consommé est inconnu`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        journal.entrees += entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Inconnu", quantiteG = 100.0, kcal = null)
+        val profil = Profil(Sexe.HOMME, 35, 175.0, 80.0, NiveauActivite.LEGERE)
+        val viewModel = DayViewModel(journal, FakeProfilRepository(profil), dispatcher, midi)
+
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.resteKcal)
     }
 
     @Test

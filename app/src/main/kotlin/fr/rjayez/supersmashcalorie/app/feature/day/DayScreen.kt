@@ -2,14 +2,18 @@ package fr.rjayez.supersmashcalorie.app.feature.day
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fr.rjayez.supersmashcalorie.app.R
@@ -22,6 +26,7 @@ import fr.rjayez.supersmashcalorie.app.ui.formatGrammes
 import fr.rjayez.supersmashcalorie.app.ui.formatKcal
 import fr.rjayez.supersmashcalorie.app.ui.formatPourcentage
 import fr.rjayez.supersmashcalorie.app.ui.labelRes
+import fr.rjayez.supersmashcalorie.app.ui.macrosSummary
 import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
 import fr.rjayez.supersmashcalorie.domain.Entree
 
@@ -44,14 +49,25 @@ fun DayScreen(
     ) {
         SmashCard {
             Text(
+                text = stringResource(R.string.day_consumed, formatKcal(state.consomme.kcal)),
+                style = MaterialTheme.typography.headlineMedium,
+            )
+            Text(
                 text = state.objectifKcal?.let { objectif ->
                     stringResource(R.string.day_goal, objectif.toString())
                 } ?: stringResource(R.string.day_goal_missing),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(top = Spacings.xs),
             )
             Text(
-                text = stringResource(R.string.day_consumed, formatKcal(state.consomme.kcal)),
-                style = MaterialTheme.typography.bodyLarge,
+                text = stringResource(R.string.day_remaining, formatKcal(state.resteKcal)),
+                style = MaterialTheme.typography.titleMedium,
+                color = if ((state.resteKcal ?: 0.0) < 0.0) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.primary
+                },
+                modifier = Modifier.padding(top = Spacings.xs),
             )
             state.objectifsMacros?.let { objectifs ->
                 MacroBar(
@@ -128,18 +144,24 @@ private fun CreneauSection(
     onDeleteClick: (Entree) -> Unit,
 ) {
     SmashCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacings.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(creneauUi.creneau.labelRes()),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = stringResource(R.string.entry_kcal, formatKcal(creneauUi.total.kcal)),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
         Text(
-            text = stringResource(creneauUi.creneau.labelRes()),
-            style = MaterialTheme.typography.titleLarge,
-        )
-        Text(
-            text = stringResource(
-                R.string.slot_total,
-                formatKcal(creneauUi.total.kcal),
-                formatGrammes(creneauUi.total.proteines),
-                formatGrammes(creneauUi.total.glucides),
-                formatGrammes(creneauUi.total.lipides),
-            ),
+            text = macrosSummary(creneauUi.total),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -148,9 +170,13 @@ private fun CreneauSection(
                 text = stringResource(R.string.slot_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = Spacings.xs),
             )
         }
-        creneauUi.entrees.forEach { entreeUi ->
+        creneauUi.entrees.forEachIndexed { index, entreeUi ->
+            if (index > 0) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
             EntreeRow(
                 entree = entreeUi.entree,
                 apport = entreeUi.apport,

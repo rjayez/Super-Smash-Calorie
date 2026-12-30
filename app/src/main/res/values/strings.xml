@@ -42,6 +42,7 @@
     <string name="cancel_action">Annuler</string>
     <string name="edit_action">Modifier</string>
     <string name="delete_action">Supprimer</string>
+    <string name="entry_actions">Actions de l\'entrée</string>
     <string name="confirm_action">Valider</string>
     <string name="edit_quantity_title">Modifier la quantité</string>
     <string name="entry_quantity">%1$s g</string>
@@ -50,7 +51,6 @@
     <string name="entry_proteins">Protéines %1$s g</string>
     <string name="entry_carbs">Glucides %1$s g</string>
     <string name="entry_fat">Lipides %1$s g</string>
-    <string name="slot_total">Total : %1$s kcal · Protéines %2$s g · Glucides %3$s g · Lipides %4$s g</string>
     <string name="slot_empty">Aucune entrée</string>
     <string name="combinaison_add">Ajouter une combinaison</string>
     <string name="combinaison_empty">Aucune combinaison</string>
@@ -86,6 +86,7 @@
     <string name="day_goal">Objectif : %1$s kcal</string>
     <string name="day_goal_missing">Objectif : à définir dans Profil</string>
     <string name="day_consumed">Consommé : %1$s kcal</string>
+    <string name="day_remaining">Reste : %1$s kcal</string>
     <string name="macro_proteins">Protéines</string>
     <string name="macro_fat">Lipides</string>
     <string name="macro_carbs">Glucides</string>

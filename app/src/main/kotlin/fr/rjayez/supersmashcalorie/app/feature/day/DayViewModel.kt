@@ -54,6 +54,7 @@ data class DayUiState(
     val consomme: Apport = Apport(kcal = 0.0, proteines = 0.0, glucides = 0.0, lipides = 0.0),
     val objectifKcal: Int? = null,
     val objectifsMacros: ObjectifsMacros? = null,
+    val resteKcal: Double? = null,
     val editQuantity: EditQuantityUiState? = null,
 )
 
@@ -137,11 +138,19 @@ class DayViewModel(
     private fun appliquer(jour: LocalDate, entrees: List<Entree>, profil: Profil?) {
         if (_state.value.jour != jour) return
         val journee = Journee(jour, entrees)
+        val consomme = totalApport(entrees)
+        val kcalConsomme = consomme.kcal
+        val objectifKcal = profil?.let { objectifCalorique(it) }
         _state.value = _state.value.copy(
             creneaux = buildCreneaux(journee),
-            consomme = totalApport(entrees),
-            objectifKcal = profil?.let { objectifCalorique(it) },
+            consomme = consomme,
+            objectifKcal = objectifKcal,
             objectifsMacros = profil?.let { objectifsMacros(it) },
+            resteKcal = if (objectifKcal != null && kcalConsomme != null) {
+                objectifKcal - kcalConsomme
+            } else {
+                null
+            },
         )
     }
 

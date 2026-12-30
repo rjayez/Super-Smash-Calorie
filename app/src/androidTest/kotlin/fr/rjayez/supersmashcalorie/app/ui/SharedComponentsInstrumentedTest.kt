@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertRangeInfoEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -95,7 +96,9 @@ class SharedComponentsInstrumentedTest {
         composeRule.onNodeWithText("Banane").assertIsDisplayed()
         composeRule.onNodeWithText("200 g · 200 kcal").assertIsDisplayed()
         composeRule.onNodeWithText("Protéines 20 g · Glucides ? g · Lipides 10 g").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Actions de l'entrée").performClick()
         composeRule.onNodeWithText("Modifier").performClick()
+        composeRule.onNodeWithContentDescription("Actions de l'entrée").performClick()
         composeRule.onNodeWithText("Supprimer").performClick()
         composeRule.runOnIdle {
             assertEquals(true, modifiee)
@@ -173,6 +176,9 @@ class SharedComponentsInstrumentedTest {
         }
         composeRule.onNode(hasText("Yaourt nature") and hasClickAction())
             .assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithContentDescription("Actions de l'entrée")
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
         composeRule.onNode(hasText("Modifier") and hasClickAction())
             .assertHeightIsAtLeast(48.dp)
         composeRule.onNode(hasText("Supprimer") and hasClickAction())

@@ -5,8 +5,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.Entree
@@ -55,16 +57,16 @@ class DayScreenInstrumentedTest {
         composeRule.onNodeWithText("Déjeuner").assertIsDisplayed()
         composeRule.onNodeWithText("Dîner").assertIsDisplayed()
         composeRule.onNodeWithText("Collation").assertIsDisplayed()
-        composeRule.onNodeWithText(
-            "Total : 200 kcal · Protéines 20 g · Glucides ? g · Lipides 10 g",
-        ).assertIsDisplayed()
+        composeRule.onNodeWithText("200 kcal").assertIsDisplayed()
+        composeRule.onAllNodesWithText("0 kcal").assertCountEquals(3)
         composeRule.onNodeWithText("Banane").assertIsDisplayed()
         composeRule.onNodeWithText("200 g · 200 kcal").assertIsDisplayed()
-        composeRule.onNodeWithText("Protéines 20 g · Glucides ? g · Lipides 10 g").assertIsDisplayed()
-        composeRule.onAllNodesWithText(
-            "Total : 0 kcal · Protéines 0 g · Glucides 0 g · Lipides 0 g",
-        ).assertCountEquals(3)
+        composeRule.onAllNodesWithText("Protéines 20 g · Glucides ? g · Lipides 10 g").assertCountEquals(2)
+        composeRule.onAllNodesWithText("Protéines 0 g · Glucides 0 g · Lipides 0 g").assertCountEquals(3)
         composeRule.onAllNodesWithText("Aucune entrée").assertCountEquals(3)
+        composeRule.onNodeWithText("Anses. 2025. Ciqual French food composition table")
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     @Test
@@ -82,7 +84,9 @@ class DayScreenInstrumentedTest {
             )
         }
 
+        composeRule.onNodeWithContentDescription("Actions de l'entrée").performClick()
         composeRule.onNodeWithText("Modifier").performClick()
+        composeRule.onNodeWithContentDescription("Actions de l'entrée").performClick()
         composeRule.onNodeWithText("Supprimer").performClick()
         composeRule.runOnIdle {
             assertEquals(banane, entreeModifiee)
@@ -193,10 +197,10 @@ class DayScreenInstrumentedTest {
     }
 
     @Test
-    fun l_écran_affiche_l_objectif_du_jour_et_le_consommé() {
+    fun l_écran_affiche_l_objectif_du_jour_le_consommé_et_le_reste() {
         composeRule.setContent {
             DayScreen(
-                state = state(entreesPetitDejeuner = emptyList(), objectifKcal = 2120),
+                state = state(entreesPetitDejeuner = emptyList(), objectifKcal = 2120, resteKcal = 2120.0),
                 onEditClick = {},
                 onEditQuantityChange = {},
                 onEditConfirm = {},
@@ -207,6 +211,40 @@ class DayScreenInstrumentedTest {
 
         composeRule.onNodeWithText("Objectif : 2120 kcal").assertIsDisplayed()
         composeRule.onNodeWithText("Consommé : 0 kcal").assertIsDisplayed()
+        composeRule.onNodeWithText("Reste : 2120 kcal").assertIsDisplayed()
+    }
+
+    @Test
+    fun un_reste_négatif_reste_lisible() {
+        composeRule.setContent {
+            DayScreen(
+                state = state(entreesPetitDejeuner = listOf(banane), objectifKcal = 150, resteKcal = -50.0),
+                onEditClick = {},
+                onEditQuantityChange = {},
+                onEditConfirm = {},
+                onEditCancel = {},
+                onDeleteClick = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Reste : -50 kcal").assertIsDisplayed()
+    }
+
+    @Test
+    fun sans_objectif_le_reste_est_inconnu() {
+        composeRule.setContent {
+            DayScreen(
+                state = state(entreesPetitDejeuner = emptyList()),
+                onEditClick = {},
+                onEditQuantityChange = {},
+                onEditConfirm = {},
+                onEditCancel = {},
+                onDeleteClick = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Objectif : à définir dans Profil").assertIsDisplayed()
+        composeRule.onNodeWithText("Reste : ? kcal").assertIsDisplayed()
     }
 
     @Test
@@ -236,6 +274,7 @@ class DayScreenInstrumentedTest {
         editQuantity: EditQuantityUiState? = null,
         objectifKcal: Int? = null,
         objectifsMacros: ObjectifsMacros? = null,
+        resteKcal: Double? = null,
     ): DayUiState {
         val creneaux = Creneau.entries.map { creneau ->
             val entrees = if (creneau == Creneau.PETIT_DEJEUNER) entreesPetitDejeuner else emptyList()
@@ -251,6 +290,7 @@ class DayScreenInstrumentedTest {
             consomme = totalApport(entreesPetitDejeuner),
             objectifKcal = objectifKcal,
             objectifsMacros = objectifsMacros,
+            resteKcal = resteKcal,
             editQuantity = editQuantity,
         )
     }
