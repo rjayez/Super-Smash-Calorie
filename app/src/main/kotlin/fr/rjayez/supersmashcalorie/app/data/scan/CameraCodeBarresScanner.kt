@@ -2,7 +2,9 @@ package fr.rjayez.supersmashcalorie.app.data.scan
 
 import android.content.Context
 import android.media.Image
+import androidx.annotation.OptIn
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
@@ -121,6 +123,7 @@ internal class CodeBarresAnalyzer {
             .build()
     )
 
+    @OptIn(ExperimentalGetImage::class)
     fun lire(imageProxy: ImageProxy): String? {
         val mediaImage: Image = imageProxy.image ?: return null
         val input = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
