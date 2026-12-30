@@ -58,6 +58,61 @@ class RechercheAlimentsTest {
     }
 
     @Test
+    fun `la recherche bornée garde les meilleurs résultats`() {
+        val aliments = sequenceOf(
+            yaourtCiqual(id = "ciqual:3", nom = "Yaourt au lait de brebis, nature"),
+            yaourtCiqual(id = "ciqual:2", nom = "Yaourt nature sucré"),
+            yaourtCiqual(id = "ciqual:1", nom = "Yaourt nature"),
+            produitOff(id = "off:1", nom = "Yaourt nature", marque = "Danone"),
+            yaourtCiqual(id = "ciqual:4", nom = "Pain complet"),
+        )
+
+        val resultats = rechercherAliments(aliments, "yaourt nature", limite = 2)
+
+        assertEquals(listOf("ciqual:1", "ciqual:2"), resultats.map { it.id })
+    }
+
+    @Test
+    fun `la recherche bornée gère une requête vide et une limite non positive`() {
+        val aliments = sequenceOf(yaourtCiqual(nom = "Yaourt nature"))
+
+        assertTrue(rechercherAliments(aliments, "", 10).isEmpty())
+        assertTrue(rechercherAliments(aliments, "   ", 10).isEmpty())
+        assertTrue(rechercherAliments(aliments, "yaourt", 0).isEmpty())
+        assertTrue(rechercherAliments(aliments, "yaourt", -1).isEmpty())
+    }
+
+    @Test
+    fun `la recherche bornée supporte un grand volume de correspondances`() {
+        val aliments = sequence {
+            repeat(100_000) { index ->
+                yield(
+                    yaourtCiqual(
+                        id = "ciqual:${index.toString().padStart(6, '0')}",
+                        nom = "Yaourt nature numéro $index",
+                    )
+                )
+            }
+        }
+
+        val resultats = rechercherAliments(aliments, "yaourt nature", limite = 50)
+
+        assertEquals(50, resultats.size)
+    }
+
+    @Test
+    fun `la recherche bornée retourne tous les résultats quand la limite est plus grande`() {
+        val aliments = sequenceOf(
+            yaourtCiqual(id = "ciqual:1", nom = "Yaourt nature"),
+            produitOff(id = "off:1", nom = "Yaourt nature", marque = "Danone"),
+        )
+
+        val resultats = rechercherAliments(aliments, "yaourt", limite = 10)
+
+        assertEquals(listOf("ciqual:1", "off:1"), resultats.map { it.id })
+    }
+
+    @Test
     fun `les aliments Ciqual arrivent avant les produits de marque`() {
         val aliments = listOf(
             produitOff(nom = "Yaourt nature", marque = "Danone"),

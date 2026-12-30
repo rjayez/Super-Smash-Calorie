@@ -1,6 +1,7 @@
 package fr.rjayez.supersmashcalorie.domain
 
 import java.text.Normalizer
+import java.util.PriorityQueue
 
 /** Minuscules, sans accents, sans ligatures, espaces réduits. */
 fun normaliser(texte: String): String {
@@ -45,15 +46,38 @@ fun rechercherAliments(aliments: List<Aliment>, requete: String): List<Aliment> 
     if (requeteNormalisee.isEmpty()) return emptyList()
     val mots = requeteNormalisee.split(' ')
     return aliments
-        .filter { aliment -> mots.all { mot -> aliment.nomNormalise.contains(mot) } }
-        .sortedWith(
-            compareBy<Aliment> { aliment -> if (aliment.source == Source.CIQUAL) 0 else 1 }
-                .thenBy { aliment -> pertinence(aliment.nomNormalise, mots) }
-                .thenBy { aliment -> aliment.nomNormalise.length }
-                .thenBy { aliment -> aliment.nomNormalise }
-                .thenBy { aliment -> aliment.id }
-        )
+        .filter { aliment -> correspondA(aliment, mots) }
+        .sortedWith(comparateurAliments(mots))
 }
+
+/** Retourne au plus [limite] aliments pertinents sans charger toute la liste en mémoire. */
+fun rechercherAliments(aliments: Sequence<Aliment>, requete: String, limite: Int): List<Aliment> {
+    val requeteNormalisee = normaliser(requete)
+    if (requeteNormalisee.isEmpty() || limite <= 0) return emptyList()
+    val mots = requeteNormalisee.split(' ')
+    val comparateur = comparateurAliments(mots)
+    val meilleurs = PriorityQueue(limite, comparateur.reversed())
+    for (aliment in aliments) {
+        if (!correspondA(aliment, mots)) continue
+        if (meilleurs.size < limite) {
+            meilleurs.add(aliment)
+        } else if (comparateur.compare(aliment, meilleurs.peek()) < 0) {
+            meilleurs.poll()
+            meilleurs.add(aliment)
+        }
+    }
+    return meilleurs.sortedWith(comparateur)
+}
+
+private fun correspondA(aliment: Aliment, mots: List<String>): Boolean =
+    mots.all { mot -> aliment.nomNormalise.contains(mot) }
+
+private fun comparateurAliments(mots: List<String>): Comparator<Aliment> =
+    compareBy<Aliment> { aliment -> if (aliment.source == Source.CIQUAL) 0 else 1 }
+        .thenBy { aliment -> pertinence(aliment.nomNormalise, mots) }
+        .thenBy { aliment -> aliment.nomNormalise.length }
+        .thenBy { aliment -> aliment.nomNormalise }
+        .thenBy { aliment -> aliment.id }
 
 private fun pertinence(nomNormalise: String, motsRequete: List<String>): Int {
     val motsNom = nomNormalise.split(' ')

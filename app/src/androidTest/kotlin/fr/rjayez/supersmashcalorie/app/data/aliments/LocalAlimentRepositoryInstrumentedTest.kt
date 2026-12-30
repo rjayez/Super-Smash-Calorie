@@ -151,6 +151,39 @@ class LocalAlimentRepositoryInstrumentedTest {
     }
 
     @Test
+    fun la_recherche_borne_les_résultats_à_50_quand_la_requête_est_large() {
+        SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READWRITE).use { database ->
+            database.beginTransaction()
+            repeat(1_000) { index ->
+                insert(
+                    database,
+                    id = "ciqual:eau:${index.toString().padStart(2, '0')}",
+                    source = "CIQUAL",
+                    nom = "Eau minérale $index",
+                    nomNormalise = "eau minerale $index",
+                    marque = null,
+                    codeBarres = null,
+                    categorie = "eaux",
+                    kcal = 0.0,
+                    proteines = 0.0,
+                    glucides = 0.0,
+                    lipides = 0.0,
+                    liquide = true,
+                )
+            }
+            database.setTransactionSuccessful()
+            database.endTransaction()
+        }
+        val repository = LocalAlimentRepository(databaseFile)
+
+        val resultats = repository.rechercher("eau")
+
+        assertEquals(50, resultats.size)
+        assertEquals(listOf("ciqual:1", "ciqual:2"), resultats.take(2).map { it.id })
+        assertTrue(resultats.all { it.nomNormalise.contains("eau") })
+    }
+
+    @Test
     fun la_recherche_par_code_barres_retourne_le_produit_ou_null() {
         val repository = LocalAlimentRepository(databaseFile)
 
