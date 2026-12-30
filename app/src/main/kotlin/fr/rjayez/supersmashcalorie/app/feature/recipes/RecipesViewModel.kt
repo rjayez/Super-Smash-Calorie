@@ -149,8 +149,23 @@ class RecipesViewModel(
 
     fun onAjoutUniteChange(unite: UnitePortion) {
         val ajout = _state.value.ajout ?: return
-        if (ajout.enCours) return
-        _state.value = _state.value.copy(ajout = ajout.copy(unite = unite, quantiteError = null))
+        if (ajout.enCours || ajout.unite == unite) return
+        // Convertit la quantité saisie dans la nouvelle unité : 1 part = poids d'une part.
+        val quantiteInput = when (val resultat = validerQuantite(ajout.quantiteInput)) {
+            is ResultatQuantite.Invalide -> ajout.quantiteInput
+            is ResultatQuantite.Valide -> {
+                val poids = poidsPart(ajout.recette)
+                val convertie = if (unite == UnitePortion.G) {
+                    resultat.grammes * poids
+                } else {
+                    resultat.grammes / poids
+                }
+                formatInput(convertie)
+            }
+        }
+        _state.value = _state.value.copy(
+            ajout = ajout.copy(unite = unite, quantiteInput = quantiteInput, quantiteError = null),
+        )
     }
 
     fun onAjoutQuantiteChange(saisie: String) {

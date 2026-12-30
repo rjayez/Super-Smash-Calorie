@@ -478,6 +478,48 @@ class RecipesViewModelTest {
         }
 
     @Test
+    fun `changer d'unité convertit la quantité saisie entre parts et grammes`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val recette = recette(id = 12)
+        val viewModel = nouveauViewModel(journal)
+        viewModel.onAjouterClick(recette)
+        viewModel.onAjoutCreneauChange(Creneau.DEJEUNER)
+
+        assertEquals("1", viewModel.state.value.ajout!!.quantiteInput)
+        viewModel.onAjoutUniteChange(UnitePortion.G)
+        assertEquals(UnitePortion.G, viewModel.state.value.ajout!!.unite)
+        assertEquals("200", viewModel.state.value.ajout!!.quantiteInput)
+
+        viewModel.onAjoutQuantiteChange("150")
+        viewModel.onAjoutUniteChange(UnitePortion.PARTS)
+        assertEquals(UnitePortion.PARTS, viewModel.state.value.ajout!!.unite)
+        assertEquals("0.75", viewModel.state.value.ajout!!.quantiteInput)
+
+        viewModel.onAjoutQuantiteChange("0,5")
+        viewModel.onAjoutUniteChange(UnitePortion.PARTS)
+        assertEquals("0,5", viewModel.state.value.ajout!!.quantiteInput)
+        viewModel.onAjoutUniteChange(UnitePortion.G)
+        assertEquals("100", viewModel.state.value.ajout!!.quantiteInput)
+    }
+
+    @Test
+    fun `changer d'unité avec une quantité invalide garde la saisie et efface l'erreur`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val recette = recette(id = 12)
+        val viewModel = nouveauViewModel(journal)
+        viewModel.onAjouterClick(recette)
+        viewModel.onAjoutCreneauChange(Creneau.DEJEUNER)
+        viewModel.onAjoutQuantiteChange("abc")
+        viewModel.onAjoutConfirm()
+        assertEquals(ErreurQuantite.NON_NUMERIQUE, viewModel.state.value.ajout!!.quantiteError)
+
+        viewModel.onAjoutUniteChange(UnitePortion.G)
+
+        assertEquals("abc", viewModel.state.value.ajout!!.quantiteInput)
+        assertNull(viewModel.state.value.ajout!!.quantiteError)
+    }
+
+    @Test
     fun `une quantité de recette invalide affiche l'erreur typée sans ajouter d'entrée`() =
         runTest(dispatcher) {
             val journal = FakeJournalRepository()
