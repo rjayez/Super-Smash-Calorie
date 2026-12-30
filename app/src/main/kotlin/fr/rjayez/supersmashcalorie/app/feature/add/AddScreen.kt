@@ -40,11 +40,13 @@ import fr.rjayez.supersmashcalorie.app.ui.SmashButton
 import fr.rjayez.supersmashcalorie.app.ui.SmashTextButton
 import fr.rjayez.supersmashcalorie.app.ui.formatGrammes
 import fr.rjayez.supersmashcalorie.app.ui.formatKcal
+import fr.rjayez.supersmashcalorie.app.ui.formatValeur
 import fr.rjayez.supersmashcalorie.app.ui.labelRes
 import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.ErreurPortionPersonnelle
+import fr.rjayez.supersmashcalorie.domain.GRAMMES_PAR_CENTILITRE
 import fr.rjayez.supersmashcalorie.domain.Unite
 
 @Composable
@@ -221,12 +223,21 @@ private fun AddEntreeDialog(
                     }
                 }
                 state.portionPersonnelle?.let { portion ->
-                    Text(
-                        text = stringResource(
+                    val texte = if (state.selectedUnite == Unite.CL) {
+                        stringResource(
+                            R.string.personal_portion_cl,
+                            portion.nom,
+                            formatValeur(portion.grammes / GRAMMES_PAR_CENTILITRE),
+                        )
+                    } else {
+                        stringResource(
                             R.string.personal_portion,
                             portion.nom,
                             formatGrammes(portion.grammes),
-                        ),
+                        )
+                    }
+                    Text(
+                        text = texte,
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 } ?: state.portionParDefaut?.let { portion ->

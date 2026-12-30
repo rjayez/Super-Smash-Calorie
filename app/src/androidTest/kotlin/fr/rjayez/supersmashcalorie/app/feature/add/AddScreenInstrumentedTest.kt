@@ -283,6 +283,38 @@ class AddScreenInstrumentedTest {
     }
 
     @Test
+    fun la_fiche_d_un_aliment_liquide_affiche_la_portion_personnelle_en_centilitres() {
+        val soda = aliment(
+            id = "off:5449000000996",
+            source = Source.OPEN_FOOD_FACTS,
+            nom = "Soda au cola",
+            marque = "Marque",
+            kcal = 42.0,
+        ).copy(liquide = true)
+
+        composeRule.setContent {
+            AddScreen(
+                state = AddUiState(
+                    selectedAliment = soda,
+                    selectedUnite = Unite.CL,
+                    portionPersonnelle = PortionPersonnelle(soda.id, "ma canette", 330.0),
+                    quantityInput = "33",
+                ),
+                onQueryChange = {},
+                onAlimentClick = {},
+                onCreneauChange = {},
+                onUniteChange = {},
+                onQuantityChange = {},
+                onConfirmAdd = {},
+                onCancelAdd = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Quantité (cl)").assertIsDisplayed()
+        composeRule.onNodeWithText("Portion personnelle : ma canette (33 cl)").assertIsDisplayed()
+    }
+
+    @Test
     fun la_fiche_d_un_aliment_affiche_sa_portion_par_défaut() {
         val pates = aliment(
             id = "ciqual:9811",
