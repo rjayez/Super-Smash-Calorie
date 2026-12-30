@@ -104,3 +104,13 @@ L'un des cinq coefficients d'activité appliqués au métabolisme de repos : sé
 ## Objectif calorique
 
 Calories à consommer par jour : maximum entre (dépense − Écart) et le Plancher, arrondi à l'unité.
+
+## Objectifs de macros
+
+Quantité quotidienne visée de protéines, lipides et glucides, en grammes, arrondie à l'unité :
+
+- protéines : 1,2 g par kg de poids actuel ;
+- lipides : 37,5 % des calories de l'objectif, en grammes (kcal / 9) ;
+- glucides : le reste des calories de l'objectif, en grammes (kcal / 4, comme les protéines).
+
+Garde-fou : si les protéines dépassent 20 % des calories ou si les glucides tombent sous 40 %, les protéines sont plafonnées à 20 % de l'objectif, puis lipides et glucides sont recalculés.

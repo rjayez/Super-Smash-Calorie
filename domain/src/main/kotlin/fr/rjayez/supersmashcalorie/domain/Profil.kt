@@ -106,3 +106,37 @@ fun plancher(sexe: Sexe): Int = when (sexe) {
 /** Objectif calorique : maximum entre (dépense - écart) et le plancher, arrondi à l'unité. */
 fun objectifCalorique(profil: Profil): Int =
     Math.round(max(depense(profil) - profil.ecart, plancher(profil.sexe).toDouble())).toInt()
+
+/** Objectifs quotidiens de macros, en grammes, arrondis à l'unité. */
+data class ObjectifsMacros(
+    val proteines: Int,
+    val lipides: Int,
+    val glucides: Int,
+)
+
+/**
+ * Objectifs de macros à partir de l'objectif calorique et du poids actuel :
+ * protéines à 1,2 g/kg, lipides à 37,5 % des calories, glucides le reste.
+ * Garde-fou : si les glucides tombent sous 40 % des calories ou si les protéines dépassent
+ * 20 % de l'objectif, les protéines sont plafonnées à 20 % de l'objectif, puis lipides et
+ * glucides sont recalculés. Chaque valeur est arrondie à l'unité.
+ */
+fun objectifsMacros(profil: Profil): ObjectifsMacros {
+    val objectif = objectifCalorique(profil)
+    val lipidesKcal = objectif * 0.375
+    val proteinesKcalInitiales = profil.poidsKg * 1.2 * 4.0
+    val glucidesKcalInitiales = objectif - proteinesKcalInitiales - lipidesKcal
+    val proteinesKcal = if (
+        glucidesKcalInitiales < objectif * 0.40 || proteinesKcalInitiales > objectif * 0.20
+    ) {
+        objectif * 0.20
+    } else {
+        proteinesKcalInitiales
+    }
+    val glucidesKcal = objectif - proteinesKcal - lipidesKcal
+    return ObjectifsMacros(
+        proteines = Math.round(proteinesKcal / 4.0).toInt(),
+        lipides = Math.round(lipidesKcal / 9.0).toInt(),
+        glucides = Math.round(glucidesKcal / 4.0).toInt(),
+    )
+}
