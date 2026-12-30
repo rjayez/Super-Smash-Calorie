@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
@@ -13,7 +15,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.AnnotatedString
 import fr.rjayez.supersmashcalorie.app.ui.theme.SmashTheme
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Creneau
@@ -231,9 +235,9 @@ class RecipesScreenInstrumentedTest {
         }
 
         composeRule.onNodeWithText("Nouvelle recette").assertIsDisplayed()
-        composeRule.onNode(hasSetTextAction() and hasText("Gâteau")).performTextReplacement("Tarte")
-        composeRule.onNodeWithText("Poids cuit (g)").performScrollTo().performTextReplacement("900")
-        composeRule.onNodeWithText("Nombre de parts").performScrollTo().performTextReplacement("6")
+        composeRule.onNode(hasSetTextAction() and hasText("Gâteau")).remplacerTexteSansClavier("Tarte")
+        composeRule.onNodeWithText("Poids cuit (g)").performScrollTo().remplacerTexteSansClavier("900")
+        composeRule.onNodeWithText("Nombre de parts").performScrollTo().remplacerTexteSansClavier("6")
         composeRule.onNodeWithText("Retirer").performScrollTo().performClick()
         composeRule.onNodeWithText("Ajouter l'ingrédient").performScrollTo().performClick()
         composeRule.onNodeWithText("Valider").performClick()
@@ -256,6 +260,14 @@ class RecipesScreenInstrumentedTest {
 
         composeRule.runOnIdle { state = state.copy(editor = state.editor?.copy(id = 7)) }
         composeRule.onNodeWithText("Modifier la recette").assertIsDisplayed()
+    }
+
+    /**
+     * Remplace le texte sans demander le focus, pour ne pas ouvrir le clavier :
+     * le panneau du dialogue se décale alors sous le clavier dans le test Compose.
+     */
+    private fun SemanticsNodeInteraction.remplacerTexteSansClavier(texte: String) {
+        performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString(texte)) }
     }
 
     @Composable
