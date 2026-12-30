@@ -41,6 +41,7 @@
     <string name="unit_cl">cl</string>
     <string name="unit_parts">parts</string>
     <string name="default_portion">Portion proposée : %1$s (%2$s g)</string>
+    <string name="default_portion_cl">Portion proposée : %1$s (%2$s cl)</string>
     <string name="personal_portion">Portion personnelle : %1$s (%2$s g)</string>
     <string name="personal_portion_cl">Portion personnelle : %1$s (%2$s cl)</string>
     <string name="personal_portion_name_label">Nom de la portion</string>

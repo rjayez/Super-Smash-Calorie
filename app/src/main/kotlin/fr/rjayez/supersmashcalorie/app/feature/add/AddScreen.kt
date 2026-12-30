@@ -241,12 +241,21 @@ private fun AddEntreeDialog(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 } ?: state.portionParDefaut?.let { portion ->
-                    Text(
-                        text = stringResource(
+                    val texte = if (state.selectedUnite == Unite.CL) {
+                        stringResource(
+                            R.string.default_portion_cl,
+                            portion.nom,
+                            formatValeur(portion.grammes / GRAMMES_PAR_CENTILITRE),
+                        )
+                    } else {
+                        stringResource(
                             R.string.default_portion,
                             portion.nom,
                             formatGrammes(portion.grammes),
-                        ),
+                        )
+                    }
+                    Text(
+                        text = texte,
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }

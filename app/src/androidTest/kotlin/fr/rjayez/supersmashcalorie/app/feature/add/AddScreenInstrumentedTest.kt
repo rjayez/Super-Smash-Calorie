@@ -315,6 +315,38 @@ class AddScreenInstrumentedTest {
     }
 
     @Test
+    fun la_fiche_d_un_aliment_liquide_affiche_la_portion_par_défaut_en_centilitres() {
+        val soda = aliment(
+            id = "off:5449000000996",
+            source = Source.OPEN_FOOD_FACTS,
+            nom = "Soda au cola",
+            marque = "Marque",
+            kcal = 42.0,
+        ).copy(liquide = true)
+
+        composeRule.setContent {
+            AddScreen(
+                state = AddUiState(
+                    selectedAliment = soda,
+                    selectedUnite = Unite.CL,
+                    portionParDefaut = PortionParDefaut("1 verre", 200.0),
+                    quantityInput = "20",
+                ),
+                onQueryChange = {},
+                onAlimentClick = {},
+                onCreneauChange = {},
+                onUniteChange = {},
+                onQuantityChange = {},
+                onConfirmAdd = {},
+                onCancelAdd = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Quantité (cl)").assertIsDisplayed()
+        composeRule.onNodeWithText("Portion proposée : 1 verre (20 cl)").assertIsDisplayed()
+    }
+
+    @Test
     fun la_fiche_d_un_aliment_affiche_sa_portion_par_défaut() {
         val pates = aliment(
             id = "ciqual:9811",
