@@ -1,5 +1,6 @@
 package fr.rjayez.supersmashcalorie.app.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +16,7 @@ import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
 @Composable
 internal fun SmashCard(
     modifier: Modifier = Modifier,
+    verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Card(
@@ -25,6 +27,10 @@ internal fun SmashCard(
             contentColor = MaterialTheme.colorScheme.onSurface,
         ),
     ) {
-        Column(modifier = Modifier.padding(Spacings.md), content = content)
+        Column(
+            modifier = Modifier.padding(Spacings.md),
+            verticalArrangement = verticalArrangement,
+            content = content,
+        )
     }
 }

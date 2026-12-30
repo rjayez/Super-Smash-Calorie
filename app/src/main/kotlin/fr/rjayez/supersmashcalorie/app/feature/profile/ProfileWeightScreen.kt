@@ -64,7 +64,7 @@ fun ProfileWeightScreen(
             .padding(Spacings.md),
         verticalArrangement = Arrangement.spacedBy(Spacings.sm),
     ) {
-        SmashCard {
+        SmashCard(verticalArrangement = Arrangement.spacedBy(Spacings.sm)) {
             state.objectifKcal?.let { objectif ->
                 Text(
                     text = stringResource(R.string.profil_goal, objectif.toString()),
@@ -75,7 +75,6 @@ fun ProfileWeightScreen(
             Text(
                 text = stringResource(R.string.profil_sexe_label),
                 style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.padding(top = Spacings.sm),
             )
             Sexe.entries.forEach { sexe ->
                 RadioOption(
@@ -118,7 +117,6 @@ fun ProfileWeightScreen(
             Text(
                 text = stringResource(R.string.profil_activite_label),
                 style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.padding(top = Spacings.sm),
             )
             NiveauActivite.entries.forEach { activite ->
                 RadioOption(
@@ -129,12 +127,12 @@ fun ProfileWeightScreen(
             }
             SmashButton(
                 onClick = onSave,
-                modifier = Modifier.padding(top = Spacings.sm),
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.profil_save_action))
             }
         }
-        SmashCard {
+        SmashCard(verticalArrangement = Arrangement.spacedBy(Spacings.sm)) {
             Text(
                 text = stringResource(R.string.pesee_titre),
                 style = MaterialTheme.typography.titleMedium,
@@ -159,27 +157,23 @@ fun ProfileWeightScreen(
                 errorRes = state.poidsPeseeError?.messageRes(),
                 keyboardType = KeyboardType.Decimal,
             )
-            SmashButton(onClick = onAjouterPesee) {
+            SmashButton(onClick = onAjouterPesee, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.pesee_add_action))
             }
             state.tendance?.let { tendance ->
                 Text(
                     text = stringResource(R.string.pesee_tendance, formatTendance(tendance)),
                     style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(top = Spacings.sm),
                 )
             }
             if (state.pesees.isNotEmpty()) {
                 PoidsCourbe(
                     pesees = state.pesees,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = Spacings.sm),
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
                     text = stringResource(R.string.pesee_historique_label),
                     style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(top = Spacings.sm),
                 )
                 state.pesees.forEach { pesee ->
                     Text(
@@ -196,7 +190,6 @@ fun ProfileWeightScreen(
                     text = stringResource(R.string.pesee_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = Spacings.sm),
                 )
             }
         }
