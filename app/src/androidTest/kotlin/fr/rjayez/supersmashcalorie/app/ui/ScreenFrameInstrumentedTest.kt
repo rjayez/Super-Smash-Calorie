@@ -4,10 +4,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
@@ -18,10 +21,14 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.theme.SmashTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -72,6 +79,36 @@ class ScreenFrameInstrumentedTest {
         composeRule.runOnIdle { assertEquals(AppDestination.RECIPES, destination) }
         composeRule.onNodeWithText("Recettes").assertIsSelected()
         composeRule.onNodeWithText("Jour").assertIsNotSelected()
+    }
+
+    @Test
+    fun les_libellés_des_onglets_restent_complets_avec_une_grande_police() {
+        composeRule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density = density.density, fontScale = 2f),
+            ) {
+                SmashTheme {
+                    SmashNavigationBar(destination = AppDestination.DAY, onDestinationChange = {})
+                }
+            }
+        }
+        listOf("Jour", "Ajout", "Repas", "Recettes", "Profil").forEach { label ->
+            val layout = mutableListOf<TextLayoutResult>()
+            composeRule.onNodeWithText(label, useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
+            assertTrue("Aucun résultat de mise en page pour $label", layout.isNotEmpty())
+            val result = layout.first()
+            val largeurMax = result.layoutInput.constraints.maxWidth.toFloat()
+            assertTrue(
+                "Le libellé $label est sur plusieurs lignes",
+                result.lineCount == 1,
+            )
+            assertTrue(
+                "Le libellé $label déborde en largeur (${result.getLineRight(0)} > $largeurMax)",
+                result.getLineRight(0) <= largeurMax + 0.5f,
+            )
+        }
     }
 
     @Test

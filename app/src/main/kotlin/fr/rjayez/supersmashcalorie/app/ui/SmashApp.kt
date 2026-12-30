@@ -3,9 +3,11 @@ package fr.rjayez.supersmashcalorie.app.ui
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
@@ -14,12 +16,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.sp
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.feature.add.AddScreen
 import fr.rjayez.supersmashcalorie.app.feature.add.AddViewModel
@@ -60,16 +66,41 @@ internal fun SmashNavigationBar(
                         contentDescription = null,
                     )
                 },
-                label = {
-                    Text(
-                        text = stringResource(item.labelRes),
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
+                label = { NavigationLabel(labelRes = item.labelRes) },
             )
         }
+    }
+}
+
+/** Libellé d'onglet qui réduit sa taille pour rester complet avec une grande police. */
+@Composable
+private fun NavigationLabel(@StringRes labelRes: Int) {
+    val text = stringResource(labelRes)
+    val style = MaterialTheme.typography.labelMedium
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(contentAlignment = Alignment.Center) {
+        val maxWidth = constraints.maxWidth
+        val fontSize = remember(text, maxWidth, density.fontScale) {
+            var size = style.fontSize
+            while (size.value > 5f) {
+                val width = textMeasurer.measure(
+                    text = text,
+                    style = style.copy(fontSize = size),
+                    maxLines = 1,
+                    softWrap = false,
+                ).size.width
+                if (width <= maxWidth) break
+                size = (size.value * 0.9f).sp
+            }
+            size
+        }
+        Text(
+            text = text,
+            style = style.copy(fontSize = fontSize),
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }
 
