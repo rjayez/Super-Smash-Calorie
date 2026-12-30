@@ -1,0 +1,90 @@
+package fr.rjayez.supersmashcalorie.app.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import fr.rjayez.supersmashcalorie.app.R
+import fr.rjayez.supersmashcalorie.app.ui.theme.SmashTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class ScreenFrameInstrumentedTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun le_cadre_affiche_le_titre_de_l_écran_et_son_contenu() {
+        composeRule.setContent {
+            SmashTheme {
+                SmashScreenFrame(titleRes = R.string.screen_day) { innerPadding ->
+                    Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                        Text("Contenu de l'écran")
+                    }
+                }
+            }
+        }
+        composeRule.onNodeWithText("Jour").assertIsDisplayed()
+        composeRule.onNodeWithText("Contenu de l'écran").assertIsDisplayed()
+    }
+
+    @Test
+    fun la_barre_de_navigation_affiche_les_cinq_onglets_sans_troncature() {
+        composeRule.setContent {
+            SmashTheme {
+                SmashNavigationBar(destination = AppDestination.DAY, onDestinationChange = {})
+            }
+        }
+        listOf("Jour", "Ajout", "Repas", "Recettes", "Profil").forEach { label ->
+            composeRule.onNodeWithText(label).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun cliquer_sur_un_onglet_change_l_onglet_actif() {
+        var destination by mutableStateOf(AppDestination.DAY)
+        composeRule.setContent {
+            SmashTheme {
+                SmashNavigationBar(
+                    destination = destination,
+                    onDestinationChange = { destination = it },
+                )
+            }
+        }
+        composeRule.onNodeWithText("Jour").assertIsSelected()
+        composeRule.onNodeWithText("Recettes").assertIsNotSelected().performClick()
+        composeRule.runOnIdle { assertEquals(AppDestination.RECIPES, destination) }
+        composeRule.onNodeWithText("Recettes").assertIsSelected()
+        composeRule.onNodeWithText("Jour").assertIsNotSelected()
+    }
+
+    @Test
+    fun les_cibles_tactiles_des_onglets_font_au_moins_48_dp() {
+        composeRule.setContent {
+            SmashTheme {
+                SmashNavigationBar(destination = AppDestination.DAY, onDestinationChange = {})
+            }
+        }
+        listOf("Jour", "Ajout", "Repas", "Recettes", "Profil").forEach { label ->
+            composeRule.onNode(hasText(label) and hasClickAction())
+                .assertHeightIsAtLeast(48.dp)
+                .assertWidthIsAtLeast(48.dp)
+        }
+    }
+}

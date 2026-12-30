@@ -9,7 +9,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -17,6 +16,7 @@ import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.EntreeRow
 import fr.rjayez.supersmashcalorie.app.ui.QuantityField
 import fr.rjayez.supersmashcalorie.app.ui.SmashCard
+import fr.rjayez.supersmashcalorie.app.ui.SmashTextButton
 import fr.rjayez.supersmashcalorie.app.ui.formatGrammes
 import fr.rjayez.supersmashcalorie.app.ui.formatKcal
 import fr.rjayez.supersmashcalorie.app.ui.labelRes
@@ -139,12 +139,12 @@ private fun EditQuantityDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
+            SmashTextButton(onClick = onConfirm) {
                 Text(stringResource(R.string.confirm_action))
             }
         },
         dismissButton = {
-            TextButton(onClick = onCancel) {
+            SmashTextButton(onClick = onCancel) {
                 Text(stringResource(R.string.cancel_action))
             }
         },

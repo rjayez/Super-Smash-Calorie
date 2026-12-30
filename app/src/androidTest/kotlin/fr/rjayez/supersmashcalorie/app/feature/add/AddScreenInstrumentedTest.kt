@@ -2,8 +2,11 @@ package fr.rjayez.supersmashcalorie.app.feature.add
 
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -11,6 +14,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Combinaison
 import fr.rjayez.supersmashcalorie.domain.Creneau
@@ -152,6 +156,8 @@ class AddScreenInstrumentedTest {
         }
 
         composeRule.onNodeWithText("Unité").assertIsDisplayed()
+        composeRule.onNode(hasText("Collation") and hasClickAction())
+            .assertHeightIsAtLeast(48.dp)
         composeRule.onNodeWithText("cl").assertIsDisplayed()
         composeRule.onNodeWithText("g").assertIsDisplayed()
         composeRule.onNodeWithText("Quantité (cl)").assertIsDisplayed()

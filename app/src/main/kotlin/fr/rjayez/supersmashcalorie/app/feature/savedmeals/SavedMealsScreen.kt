@@ -3,6 +3,7 @@ package fr.rjayez.supersmashcalorie.app.feature.savedmeals
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -13,12 +14,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,8 +27,10 @@ import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.AlimentResultRow
 import fr.rjayez.supersmashcalorie.app.ui.ErrorMessage
+import fr.rjayez.supersmashcalorie.app.ui.SmashButton
 import fr.rjayez.supersmashcalorie.app.ui.QuantityField
 import fr.rjayez.supersmashcalorie.app.ui.SmashCard
+import fr.rjayez.supersmashcalorie.app.ui.SmashTextButton
 import fr.rjayez.supersmashcalorie.app.ui.formatGrammes
 import fr.rjayez.supersmashcalorie.app.ui.labelRes
 import fr.rjayez.supersmashcalorie.app.ui.messageRes
@@ -67,7 +68,7 @@ fun SavedMealsScreen(
             .padding(Spacings.md),
         verticalArrangement = Arrangement.spacedBy(Spacings.sm),
     ) {
-        Button(onClick = onAddClick) {
+        SmashButton(onClick = onAddClick) {
             Text(stringResource(R.string.combinaison_add))
         }
         if (state.combinaisons.isEmpty()) {
@@ -129,13 +130,13 @@ private fun CombinaisonRow(
             )
         }
         Row {
-            TextButton(onClick = onAjouterClick) {
+            SmashTextButton(onClick = onAjouterClick) {
                 Text(stringResource(R.string.add_action))
             }
-            TextButton(onClick = onEditClick) {
+            SmashTextButton(onClick = onEditClick) {
                 Text(stringResource(R.string.edit_action))
             }
-            TextButton(onClick = onDeleteClick) {
+            SmashTextButton(onClick = onDeleteClick) {
                 Text(stringResource(R.string.delete_action))
             }
         }
@@ -157,7 +158,7 @@ private fun AjoutCombinaisonDialog(
                 Text(stringResource(R.string.slot_label), style = MaterialTheme.typography.titleSmall)
                 Creneau.entries.forEach { creneau ->
                     Row(
-                        modifier = Modifier.fillMaxWidth().selectable(
+                        modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).selectable(
                             selected = ajout.creneau == creneau,
                             onClick = { onCreneauChange(creneau) },
                             role = Role.RadioButton,
@@ -174,12 +175,12 @@ private fun AjoutCombinaisonDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm, enabled = ajout.creneau != null && !ajout.enCours) {
+            SmashTextButton(onClick = onConfirm, enabled = ajout.creneau != null && !ajout.enCours) {
                 Text(stringResource(R.string.add_action))
             }
         },
         dismissButton = {
-            TextButton(onClick = onCancel) {
+            SmashTextButton(onClick = onCancel) {
                 Text(stringResource(R.string.cancel_action))
             }
         },
@@ -229,7 +230,7 @@ private fun CombinaisonEditorDialog(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(text = ligne.alimentNom, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { onRemoveLigne(index) }) {
+                        SmashTextButton(onClick = { onRemoveLigne(index) }) {
                             Text(stringResource(R.string.combinaison_remove_line))
                         }
                     }
@@ -263,7 +264,7 @@ private fun CombinaisonEditorDialog(
                         onValueChange = onQuantityChange,
                         error = editor.quantityError,
                     )
-                    TextButton(onClick = onAddLigne) {
+                    SmashTextButton(onClick = onAddLigne) {
                         Text(stringResource(R.string.combinaison_add_line))
                     }
                 }
@@ -273,12 +274,12 @@ private fun CombinaisonEditorDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
+            SmashTextButton(onClick = onConfirm) {
                 Text(stringResource(R.string.confirm_action))
             }
         },
         dismissButton = {
-            TextButton(onClick = onCancel) {
+            SmashTextButton(onClick = onCancel) {
                 Text(stringResource(R.string.cancel_action))
             }
         },

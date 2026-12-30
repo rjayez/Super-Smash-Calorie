@@ -3,6 +3,7 @@ package fr.rjayez.supersmashcalorie.app.feature.add
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,15 +14,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.AlimentResultRow
 import fr.rjayez.supersmashcalorie.app.ui.QuantityField
+import fr.rjayez.supersmashcalorie.app.ui.SmashTextButton
 import fr.rjayez.supersmashcalorie.app.ui.formatGrammes
 import fr.rjayez.supersmashcalorie.app.ui.labelRes
 import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
@@ -87,7 +89,7 @@ private fun AddEntreeDialog(
                 Text(stringResource(R.string.slot_label), style = MaterialTheme.typography.titleSmall)
                 Creneau.entries.forEach { creneau ->
                     Row(
-                        modifier = Modifier.fillMaxWidth().selectable(
+                        modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).selectable(
                             selected = state.selectedCreneau == creneau,
                             onClick = { onCreneauChange(creneau) },
                             role = Role.RadioButton,
@@ -102,7 +104,7 @@ private fun AddEntreeDialog(
                     Text(stringResource(R.string.unit_label), style = MaterialTheme.typography.titleSmall)
                     listOf(Unite.CL, Unite.G).forEach { unite ->
                         Row(
-                            modifier = Modifier.fillMaxWidth().selectable(
+                            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).selectable(
                                 selected = state.selectedUnite == unite,
                                 onClick = { onUniteChange(unite) },
                                 role = Role.RadioButton,
@@ -137,12 +139,12 @@ private fun AddEntreeDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirmAdd, enabled = state.selectedCreneau != null) {
+            SmashTextButton(onClick = onConfirmAdd, enabled = state.selectedCreneau != null) {
                 Text(stringResource(R.string.add_action))
             }
         },
         dismissButton = {
-            TextButton(onClick = onCancelAdd) {
+            SmashTextButton(onClick = onCancelAdd) {
                 Text(stringResource(R.string.cancel_action))
             }
         },

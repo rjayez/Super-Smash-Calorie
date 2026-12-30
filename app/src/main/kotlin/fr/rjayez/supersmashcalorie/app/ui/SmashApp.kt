@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,12 +35,42 @@ import fr.rjayez.supersmashcalorie.app.feature.savedmeals.SavedMealsViewModel
 enum class AppDestination(
     @StringRes val labelRes: Int,
     @DrawableRes val iconRes: Int,
+    @StringRes val titleRes: Int,
 ) {
-    DAY(R.string.tab_day, R.drawable.ic_tab_day),
-    ADD(R.string.tab_add, R.drawable.ic_tab_add),
-    SAVED_MEALS(R.string.tab_saved_meals, R.drawable.ic_tab_saved_meals),
-    RECIPES(R.string.tab_recipes, R.drawable.ic_tab_recipes),
-    PROFILE_WEIGHT(R.string.tab_profile_weight, R.drawable.ic_tab_profile),
+    DAY(R.string.tab_day, R.drawable.ic_tab_day, R.string.screen_day),
+    ADD(R.string.tab_add, R.drawable.ic_tab_add, R.string.screen_add),
+    SAVED_MEALS(R.string.tab_saved_meals, R.drawable.ic_tab_saved_meals, R.string.screen_saved_meals),
+    RECIPES(R.string.tab_recipes, R.drawable.ic_tab_recipes, R.string.screen_recipes),
+    PROFILE_WEIGHT(R.string.tab_profile_weight, R.drawable.ic_tab_profile, R.string.screen_profile_weight),
+}
+
+@Composable
+internal fun SmashNavigationBar(
+    destination: AppDestination,
+    onDestinationChange: (AppDestination) -> Unit,
+) {
+    NavigationBar {
+        AppDestination.entries.forEach { item ->
+            NavigationBarItem(
+                selected = destination == item,
+                onClick = { onDestinationChange(item) },
+                icon = {
+                    Icon(
+                        painter = painterResource(item.iconRes),
+                        contentDescription = null,
+                    )
+                },
+                label = {
+                    Text(
+                        text = stringResource(item.labelRes),
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+            )
+        }
+    }
 }
 
 @Composable
@@ -58,30 +87,13 @@ fun SmashApp(
         if (destination == AppDestination.DAY) dayViewModel.refresh()
     }
 
-    Scaffold(
+    SmashScreenFrame(
+        titleRes = destination.titleRes,
         bottomBar = {
-            NavigationBar {
-                AppDestination.entries.forEach { item ->
-                    NavigationBarItem(
-                        selected = destination == item,
-                        onClick = { destination = item },
-                        icon = {
-                            Icon(
-                                painter = painterResource(item.iconRes),
-                                contentDescription = null,
-                            )
-                        },
-                        label = {
-                            Text(
-                                text = stringResource(item.labelRes),
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                    )
-                }
-            }
+            SmashNavigationBar(
+                destination = destination,
+                onDestinationChange = { destination = it },
+            )
         },
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {

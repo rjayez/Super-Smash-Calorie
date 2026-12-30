@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -52,10 +51,10 @@ internal fun EntreeRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row {
-            TextButton(onClick = onEditClick) {
+            SmashTextButton(onClick = onEditClick) {
                 Text(stringResource(R.string.edit_action))
             }
-            TextButton(onClick = onDeleteClick) {
+            SmashTextButton(onClick = onDeleteClick) {
                 Text(stringResource(R.string.delete_action))
             }
         }

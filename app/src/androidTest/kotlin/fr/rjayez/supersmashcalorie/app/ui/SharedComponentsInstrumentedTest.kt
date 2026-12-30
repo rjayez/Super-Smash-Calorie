@@ -1,5 +1,6 @@
 package fr.rjayez.supersmashcalorie.app.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -7,16 +8,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertRangeInfoEquals
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.theme.SmashTheme
+import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Apport
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.Entree
+import fr.rjayez.supersmashcalorie.domain.Source
 import fr.rjayez.supersmashcalorie.domain.Unite
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -122,6 +129,70 @@ class SharedComponentsInstrumentedTest {
             }
         }
         composeRule.onNodeWithText("33 cl · 138,6 kcal").assertIsDisplayed()
+    }
+
+    @Test
+    fun les_cibles_tactiles_des_actions_et_des_lignes_font_au_moins_48_dp() {
+        val entree = Entree(
+            id = 1,
+            jour = LocalDate.of(2026, 12, 29),
+            creneau = Creneau.PETIT_DEJEUNER,
+            alimentId = "ciqual:13005",
+            alimentNom = "Banane",
+            quantiteG = 200.0,
+            kcalPour100g = 100.0,
+            proteinesPour100g = 10.0,
+            glucidesPour100g = null,
+            lipidesPour100g = 5.0,
+        )
+        val yaourt = Aliment(
+            id = "ciqual:1",
+            source = Source.CIQUAL,
+            nom = "Yaourt nature",
+            nomNormalise = "yaourt nature",
+            marque = null,
+            codeBarres = null,
+            categorie = null,
+            kcal = 50.0,
+            proteines = null,
+            glucides = null,
+            lipides = null,
+        )
+        composeRule.setContent {
+            SmashTheme {
+                Column {
+                    AlimentResultRow(aliment = yaourt, onClick = {})
+                    EntreeRow(
+                        entree = entree,
+                        apport = Apport(200.0, 20.0, null, 10.0),
+                        onEditClick = {},
+                        onDeleteClick = {},
+                    )
+                }
+            }
+        }
+        composeRule.onNode(hasText("Yaourt nature") and hasClickAction())
+            .assertHeightIsAtLeast(48.dp)
+        composeRule.onNode(hasText("Modifier") and hasClickAction())
+            .assertHeightIsAtLeast(48.dp)
+        composeRule.onNode(hasText("Supprimer") and hasClickAction())
+            .assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun les_boutons_ont_une_cible_tactile_d_au_moins_48_dp() {
+        composeRule.setContent {
+            SmashTheme {
+                Column {
+                    SmashButton(onClick = {}) { Text("Ajouter") }
+                    SmashTextButton(onClick = {}) { Text("Annuler") }
+                }
+            }
+        }
+        composeRule.onNode(hasText("Ajouter") and hasClickAction())
+            .assertHeightIsAtLeast(48.dp)
+        composeRule.onNode(hasText("Annuler") and hasClickAction())
+            .assertHeightIsAtLeast(48.dp)
     }
 
     @Test

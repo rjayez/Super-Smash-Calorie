@@ -20,6 +20,7 @@ class PreparationScreenInstrumentedTest {
         composeRule.setContent {
             SmashTheme { PreparationScreen(state = PreparationState.InProgress) }
         }
+        composeRule.onNodeWithText("Préparation").assertIsDisplayed()
         composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
             .assertRangeInfoEquals(ProgressBarRangeInfo.Indeterminate)
         composeRule.onNodeWithText("Préparation de la base d'aliments…").assertIsDisplayed()

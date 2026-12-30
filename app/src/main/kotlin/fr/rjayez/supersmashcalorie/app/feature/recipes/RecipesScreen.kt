@@ -14,11 +14,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,7 +27,9 @@ import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.AlimentResultRow
 import fr.rjayez.supersmashcalorie.app.ui.ErrorMessage
 import fr.rjayez.supersmashcalorie.app.ui.QuantityField
+import fr.rjayez.supersmashcalorie.app.ui.SmashButton
 import fr.rjayez.supersmashcalorie.app.ui.SmashCard
+import fr.rjayez.supersmashcalorie.app.ui.SmashTextButton
 import fr.rjayez.supersmashcalorie.app.ui.formatKcal
 import fr.rjayez.supersmashcalorie.app.ui.formatGrammes
 import fr.rjayez.supersmashcalorie.app.ui.formatValeur
@@ -66,7 +66,7 @@ fun RecipesScreen(
             .padding(Spacings.md),
         verticalArrangement = Arrangement.spacedBy(Spacings.sm),
     ) {
-        Button(onClick = onAddClick) {
+        SmashButton(onClick = onAddClick) {
             Text(stringResource(R.string.recette_add))
         }
         if (state.recettes.isEmpty()) {
@@ -128,10 +128,10 @@ private fun RecetteRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row {
-            TextButton(onClick = onEditClick) {
+            SmashTextButton(onClick = onEditClick) {
                 Text(stringResource(R.string.edit_action))
             }
-            TextButton(onClick = onDeleteClick) {
+            SmashTextButton(onClick = onDeleteClick) {
                 Text(stringResource(R.string.delete_action))
             }
         }
@@ -173,7 +173,7 @@ private fun RecetteFicheDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onClose) {
+            SmashTextButton(onClick = onClose) {
                 Text(stringResource(R.string.close_action))
             }
         },
@@ -219,7 +219,7 @@ private fun RecetteEditorDialog(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(text = ingredient.alimentNom, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { onRemoveIngredient(index) }) {
+                        SmashTextButton(onClick = { onRemoveIngredient(index) }) {
                             Text(stringResource(R.string.recette_remove_ingredient))
                         }
                     }
@@ -253,7 +253,7 @@ private fun RecetteEditorDialog(
                         onValueChange = onQuantityChange,
                         error = editor.quantityError,
                     )
-                    TextButton(onClick = onAddIngredient) {
+                    SmashTextButton(onClick = onAddIngredient) {
                         Text(stringResource(R.string.recette_add_ingredient))
                     }
                 }
@@ -287,12 +287,12 @@ private fun RecetteEditorDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
+            SmashTextButton(onClick = onConfirm) {
                 Text(stringResource(R.string.confirm_action))
             }
         },
         dismissButton = {
-            TextButton(onClick = onCancel) {
+            SmashTextButton(onClick = onCancel) {
                 Text(stringResource(R.string.cancel_action))
             }
         },
