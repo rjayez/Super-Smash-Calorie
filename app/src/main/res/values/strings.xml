@@ -13,7 +13,7 @@
     <string name="tab_recipes">Recettes</string>
     <string name="tab_profile_weight">Profil</string>
     <string name="preparation_en_cours">Préparation de la base d\'aliments…</string>
-    <string name="preparation_echec">La préparation a échoué. Relance l\'application.</string>
+    <string name="preparation_echec">La préparation a échoué. Appuie sur Réessayer.</string>
     <string name="preparation_retry">Réessayer</string>
     <string name="mention_ciqual">Anses. 2025. Ciqual French food composition table</string>
     <string name="search_food">Rechercher un aliment</string>

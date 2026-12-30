@@ -34,7 +34,7 @@ class PreparationScreenInstrumentedTest {
         composeRule.setContent {
             SmashTheme { PreparationScreen(state = PreparationState.Failed, onRetry = { clics++ }) }
         }
-        composeRule.onNodeWithText("La préparation a échoué. Relance l'application.").assertIsDisplayed()
+        composeRule.onNodeWithText("La préparation a échoué. Appuie sur Réessayer.").assertIsDisplayed()
         composeRule.onNodeWithText("Réessayer").assertIsDisplayed().performClick()
         assertEquals(1, clics)
     }
