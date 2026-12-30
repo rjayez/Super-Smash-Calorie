@@ -2,6 +2,7 @@ package fr.rjayez.supersmashcalorie.app.feature.day
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import fr.rjayez.supersmashcalorie.app.ui.formatSaisie
 import fr.rjayez.supersmashcalorie.domain.Apport
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
@@ -81,7 +82,7 @@ class DayViewModel(
         _state.value = _state.value.copy(
             editQuantity = EditQuantityUiState(
                 entree = entree,
-                quantityInput = formatInput(quantiteDansUnite(entree)),
+                quantityInput = formatSaisie(quantiteDansUnite(entree)),
             ),
         )
     }
@@ -150,6 +151,4 @@ class DayViewModel(
             )
         }
 
-    private fun formatInput(quantite: Double): String =
-        if (quantite % 1.0 == 0.0) quantite.toLong().toString() else quantite.toString()
 }

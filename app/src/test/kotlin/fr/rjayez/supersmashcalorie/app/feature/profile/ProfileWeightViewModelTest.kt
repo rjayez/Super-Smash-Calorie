@@ -79,8 +79,8 @@ class ProfileWeightViewModelTest {
 
         advanceUntilIdle()
 
-        assertEquals("165.5", viewModel.state.value.tailleInput)
-        assertEquals("60.5", viewModel.state.value.poidsInput)
+        assertEquals("165,5", viewModel.state.value.tailleInput)
+        assertEquals("60,5", viewModel.state.value.poidsInput)
     }
 
     @Test

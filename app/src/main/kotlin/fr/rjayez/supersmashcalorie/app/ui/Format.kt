@@ -12,6 +12,10 @@ internal fun formatValeur(valeur: Double?): String {
     }
 }
 
+/** Formate une quantité pour un champ de saisie : sans décimale inutile, avec une virgule. */
+internal fun formatSaisie(valeur: Double): String =
+    if (valeur % 1.0 == 0.0) valeur.toLong().toString() else valeur.toString().replace('.', ',')
+
 internal fun formatKcal(kcal: Double?): String = formatValeur(kcal)
 
 internal fun formatGrammes(grammes: Double?): String = formatValeur(grammes)

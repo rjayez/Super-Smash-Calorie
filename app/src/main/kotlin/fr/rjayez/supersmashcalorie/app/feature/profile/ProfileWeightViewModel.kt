@@ -2,6 +2,7 @@ package fr.rjayez.supersmashcalorie.app.feature.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import fr.rjayez.supersmashcalorie.app.ui.formatSaisie
 import fr.rjayez.supersmashcalorie.domain.DepotProfil
 import fr.rjayez.supersmashcalorie.domain.ECART_INITIAL
 import fr.rjayez.supersmashcalorie.domain.ErreurProfil
@@ -24,7 +25,7 @@ data class ProfileUiState(
     val tailleInput: String = "",
     val poidsInput: String = "",
     val activite: NiveauActivite = NiveauActivite.SEDENTAIRE,
-    val ecartInput: String = formatInput(ECART_INITIAL),
+    val ecartInput: String = formatSaisie(ECART_INITIAL),
     val sexeError: ErreurProfil? = null,
     val ageError: ErreurProfil? = null,
     val tailleError: ErreurProfil? = null,
@@ -116,10 +117,10 @@ class ProfileWeightViewModel(
                 _state.value = ProfileUiState(
                     sexe = profil.sexe,
                     ageInput = profil.age.toString(),
-                    tailleInput = formatInput(profil.tailleCm),
-                    poidsInput = formatInput(profil.poidsKg),
+                    tailleInput = formatSaisie(profil.tailleCm),
+                    poidsInput = formatSaisie(profil.poidsKg),
                     activite = profil.activite,
-                    ecartInput = formatInput(profil.ecart),
+                    ecartInput = formatSaisie(profil.ecart),
                     objectifKcal = objectifCalorique(profil),
                 )
             }
@@ -127,5 +128,3 @@ class ProfileWeightViewModel(
     }
 }
 
-private fun formatInput(valeur: Double): String =
-    if (valeur % 1.0 == 0.0) valeur.toLong().toString() else valeur.toString()

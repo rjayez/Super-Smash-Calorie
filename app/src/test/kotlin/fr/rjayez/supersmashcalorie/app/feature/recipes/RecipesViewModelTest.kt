@@ -144,10 +144,10 @@ class RecipesViewModelTest {
         viewModel.onEditClick(existante)
         val editor = viewModel.state.value.editor!!
         assertEquals("Gâteau", editor.nom)
-        assertEquals("400.5", editor.poidsCuitInput)
+        assertEquals("400,5", editor.poidsCuitInput)
         assertEquals("4", editor.nombrePartsInput)
         assertEquals(
-            listOf(IngredientEditorUiState(farine.id, farine.nom, "12.5")),
+            listOf(IngredientEditorUiState(farine.id, farine.nom, "12,5")),
             editor.ingredients,
         )
         viewModel.onEditorNomChange("Gâteau léger")
@@ -493,7 +493,7 @@ class RecipesViewModelTest {
         viewModel.onAjoutQuantiteChange("150")
         viewModel.onAjoutUniteChange(UnitePortion.PARTS)
         assertEquals(UnitePortion.PARTS, viewModel.state.value.ajout!!.unite)
-        assertEquals("0.75", viewModel.state.value.ajout!!.quantiteInput)
+        assertEquals("0,75", viewModel.state.value.ajout!!.quantiteInput)
 
         viewModel.onAjoutQuantiteChange("0,5")
         viewModel.onAjoutUniteChange(UnitePortion.PARTS)

@@ -2,6 +2,7 @@ package fr.rjayez.supersmashcalorie.app.feature.savedmeals
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import fr.rjayez.supersmashcalorie.app.ui.formatSaisie
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Combinaison
 import fr.rjayez.supersmashcalorie.domain.Creneau
@@ -88,7 +89,7 @@ class SavedMealsViewModel(
                     LigneCombinaisonEditorUiState(
                         alimentId = ligne.alimentId,
                         alimentNom = ligne.alimentNom,
-                        quantiteInput = formatInput(ligne.quantiteG),
+                        quantiteInput = formatSaisie(ligne.quantiteG),
                     )
                 },
             ),
@@ -191,7 +192,7 @@ class SavedMealsViewModel(
                     lignes = it.lignes + LigneCombinaisonEditorUiState(
                         alimentId = aliment.id,
                         alimentNom = aliment.nom,
-                        quantiteInput = formatInput(result.grammes),
+                        quantiteInput = formatSaisie(result.grammes),
                     ),
                     selectedAliment = null,
                     quantityInput = "",
@@ -274,6 +275,4 @@ class SavedMealsViewModel(
         _state.value = _state.value.copy(editor = transform(editor))
     }
 
-    private fun formatInput(quantite: Double): String =
-        if (quantite % 1.0 == 0.0) quantite.toLong().toString() else quantite.toString()
 }

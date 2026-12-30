@@ -105,7 +105,7 @@ class DayViewModelTest {
 
         viewModel.onEditClick(banane)
 
-        assertEquals("12.5", viewModel.state.value.editQuantity!!.quantityInput)
+        assertEquals("12,5", viewModel.state.value.editQuantity!!.quantityInput)
     }
 
     @Test

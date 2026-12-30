@@ -2,6 +2,7 @@ package fr.rjayez.supersmashcalorie.app.feature.recipes
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import fr.rjayez.supersmashcalorie.app.ui.formatSaisie
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Apport
 import fr.rjayez.supersmashcalorie.domain.Creneau
@@ -107,10 +108,10 @@ class RecipesViewModel(
                     IngredientEditorUiState(
                         alimentId = ingredient.alimentId,
                         alimentNom = ingredient.alimentNom,
-                        quantiteInput = formatInput(ingredient.quantiteG),
+                        quantiteInput = formatSaisie(ingredient.quantiteG),
                     )
                 },
-                poidsCuitInput = formatInput(recette.poidsCuitG),
+                poidsCuitInput = formatSaisie(recette.poidsCuitG),
                 nombrePartsInput = recette.nombreParts.toString(),
             ),
         )
@@ -160,7 +161,7 @@ class RecipesViewModel(
                 } else {
                     resultat.grammes / poids
                 }
-                formatInput(convertie)
+                formatSaisie(convertie)
             }
         }
         _state.value = _state.value.copy(
@@ -260,7 +261,7 @@ class RecipesViewModel(
                     ingredients = it.ingredients + IngredientEditorUiState(
                         alimentId = aliment.id,
                         alimentNom = aliment.nom,
-                        quantiteInput = formatInput(result.grammes),
+                        quantiteInput = formatSaisie(result.grammes),
                     ),
                     selectedAliment = null,
                     quantityInput = "",
@@ -375,7 +376,4 @@ class RecipesViewModel(
         val editor = _state.value.editor ?: return
         _state.value = _state.value.copy(editor = transform(editor))
     }
-
-    private fun formatInput(quantite: Double): String =
-        if (quantite % 1.0 == 0.0) quantite.toLong().toString() else quantite.toString()
 }

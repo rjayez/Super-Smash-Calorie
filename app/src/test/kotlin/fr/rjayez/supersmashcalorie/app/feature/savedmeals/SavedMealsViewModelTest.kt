@@ -184,7 +184,7 @@ class SavedMealsViewModelTest {
 
         viewModel.onEditClick(existante)
 
-        assertEquals("12.5", viewModel.state.value.editor!!.lignes.single().quantiteInput)
+        assertEquals("12,5", viewModel.state.value.editor!!.lignes.single().quantiteInput)
     }
 
     @Test
