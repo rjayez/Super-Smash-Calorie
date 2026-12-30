@@ -41,6 +41,11 @@
     <string name="unit_cl">cl</string>
     <string name="unit_parts">parts</string>
     <string name="default_portion">Portion proposée : %1$s (%2$s g)</string>
+    <string name="personal_portion">Portion personnelle : %1$s (%2$s g)</string>
+    <string name="personal_portion_name_label">Nom de la portion</string>
+    <string name="personal_portion_save">Enregistrer la portion</string>
+    <string name="personal_portion_saved">Portion personnelle enregistrée.</string>
+    <string name="personal_portion_error_nom_vide">Saisis un nom pour la portion.</string>
     <string name="quantity_label">Quantité (g)</string>
     <string name="quantity_label_cl">Quantité (cl)</string>
     <string name="quantity_error_empty">Saisis une quantité en grammes.</string>

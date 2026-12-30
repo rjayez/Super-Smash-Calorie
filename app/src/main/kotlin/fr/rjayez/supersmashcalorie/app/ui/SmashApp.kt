@@ -152,6 +152,8 @@ fun SmashApp(
                         onQuantityChange = addViewModel::onQuantityChange,
                         onConfirmAdd = addViewModel::onConfirmAdd,
                         onCancelAdd = addViewModel::onCancelAdd,
+                        onPortionNomChange = addViewModel::onPortionNomChange,
+                        onSavePortionPersonnelle = addViewModel::onSavePortionPersonnelle,
                         onScanClick = addViewModel::onScanClick,
                         onScanRetry = addViewModel::onScanRetry,
                         onScanCancel = addViewModel::onScanCancel,

@@ -1,7 +1,13 @@
 package fr.rjayez.supersmashcalorie.app.data.aliments
 
+import fr.rjayez.supersmashcalorie.app.data.journal.PortionPersonnelleDao
+import fr.rjayez.supersmashcalorie.app.data.journal.PortionPersonnelleEntity
+import fr.rjayez.supersmashcalorie.app.data.journal.toPortionPersonnelle
+import fr.rjayez.supersmashcalorie.app.data.journal.toPortionPersonnelleEntity
 import fr.rjayez.supersmashcalorie.domain.Aliment
+import fr.rjayez.supersmashcalorie.domain.PortionPersonnelle
 import fr.rjayez.supersmashcalorie.domain.Source
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -109,6 +115,64 @@ class LocalAlimentRepositoryTest {
                 glucides = null,
                 lipides = null,
             )
+        }
+    }
+
+    @Test
+    fun `sans portion personnelle le dépôt retourne null`() {
+        val repository = LocalAlimentRepository(File("aliments-test.db"), FakePortionDao())
+
+        assertNull(repository.portionPersonnelle("ciqual:9811"))
+    }
+
+    @Test
+    fun `le dépôt enregistre puis relit une portion personnelle pour un aliment`() {
+        val dao = FakePortionDao()
+        val repository = LocalAlimentRepository(File("aliments-test.db"), dao)
+        val portion = PortionPersonnelle("ciqual:9811", "mon bol de pâtes", 280.0)
+
+        repository.enregistrerPortionPersonnelle(portion)
+
+        assertEquals(portion, repository.portionPersonnelle("ciqual:9811"))
+        assertTrue(dao.enregistrees.single().let { it.alimentId == portion.alimentId && it.grammes == portion.grammes })
+    }
+
+    @Test
+    fun `enregistrer une portion personnelle remplace celle du même aliment`() {
+        val dao = FakePortionDao()
+        val repository = LocalAlimentRepository(File("aliments-test.db"), dao)
+        val premiere = PortionPersonnelle("ciqual:9811", "mon bol", 280.0)
+        val seconde = PortionPersonnelle("ciqual:9811", "grand bol", 300.0)
+
+        repository.enregistrerPortionPersonnelle(premiere)
+        repository.enregistrerPortionPersonnelle(seconde)
+
+        assertEquals(seconde, repository.portionPersonnelle("ciqual:9811"))
+        assertEquals(1, dao.entites.size)
+    }
+
+    @Test
+    fun `la conversion préserve tous les champs de la portion personnelle`() {
+        val portion = PortionPersonnelle("ciqual:9811", "mon bol de pâtes", 280.5)
+
+        val entite = portion.toPortionPersonnelleEntity()
+        val relue = entite.toPortionPersonnelle()
+
+        assertEquals("ciqual:9811", entite.alimentId)
+        assertEquals("mon bol de pâtes", entite.nom)
+        assertEquals(280.5, entite.grammes, 0.0)
+        assertEquals(portion, relue)
+    }
+
+    private class FakePortionDao : PortionPersonnelleDao {
+        val entites = mutableMapOf<String, PortionPersonnelleEntity>()
+        val enregistrees = mutableListOf<PortionPersonnelleEntity>()
+
+        override fun portion(alimentId: String): PortionPersonnelleEntity? = entites[alimentId]
+
+        override fun enregistrer(portion: PortionPersonnelleEntity) {
+            entites[portion.alimentId] = portion
+            enregistrees += portion
         }
     }
 }

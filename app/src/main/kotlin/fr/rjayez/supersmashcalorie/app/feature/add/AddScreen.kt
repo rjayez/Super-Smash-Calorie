@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -42,6 +44,7 @@ import fr.rjayez.supersmashcalorie.app.ui.labelRes
 import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Creneau
+import fr.rjayez.supersmashcalorie.domain.ErreurPortionPersonnelle
 import fr.rjayez.supersmashcalorie.domain.Unite
 
 @Composable
@@ -54,6 +57,8 @@ fun AddScreen(
     onQuantityChange: (String) -> Unit,
     onConfirmAdd: () -> Unit,
     onCancelAdd: () -> Unit,
+    onPortionNomChange: (String) -> Unit = {},
+    onSavePortionPersonnelle: () -> Unit = {},
     onScanClick: () -> Unit = {},
     onScanRetry: () -> Unit = {},
     onScanCancel: () -> Unit = {},
@@ -139,6 +144,8 @@ fun AddScreen(
             onQuantityChange = onQuantityChange,
             onConfirmAdd = onConfirmAdd,
             onCancelAdd = onCancelAdd,
+            onPortionNomChange = onPortionNomChange,
+            onSavePortionPersonnelle = onSavePortionPersonnelle,
         )
     }
 }
@@ -152,12 +159,14 @@ private fun AddEntreeDialog(
     onQuantityChange: (String) -> Unit,
     onConfirmAdd: () -> Unit,
     onCancelAdd: () -> Unit,
+    onPortionNomChange: (String) -> Unit,
+    onSavePortionPersonnelle: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onCancelAdd,
         title = { Text(aliment.nom) },
         text = {
-            Column {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 val marque = aliment.marque?.takeIf { it.isNotBlank() }
                 if (marque != null) {
                     Text(
@@ -211,7 +220,16 @@ private fun AddEntreeDialog(
                         }
                     }
                 }
-                state.portionParDefaut?.let { portion ->
+                state.portionPersonnelle?.let { portion ->
+                    Text(
+                        text = stringResource(
+                            R.string.personal_portion,
+                            portion.nom,
+                            formatGrammes(portion.grammes),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                } ?: state.portionParDefaut?.let { portion ->
                     Text(
                         text = stringResource(
                             R.string.default_portion,
@@ -227,6 +245,29 @@ private fun AddEntreeDialog(
                     error = state.quantityError,
                     unite = state.selectedUnite,
                 )
+                OutlinedTextField(
+                    value = state.portionNomInput,
+                    onValueChange = onPortionNomChange,
+                    label = { Text(stringResource(R.string.personal_portion_name_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(top = Spacings.sm),
+                )
+                state.portionNomError?.let { erreur ->
+                    val message = when (erreur) {
+                        ErreurPortionPersonnelle.NOM_VIDE -> R.string.personal_portion_error_nom_vide
+                        ErreurPortionPersonnelle.QUANTITE_INVALIDE -> R.string.quantity_error_not_positive
+                    }
+                    ErrorMessage(message)
+                }
+                if (state.portionSaved) {
+                    Text(
+                        text = stringResource(R.string.personal_portion_saved),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                SmashTextButton(onClick = onSavePortionPersonnelle) {
+                    Text(stringResource(R.string.personal_portion_save))
+                }
             }
         },
         confirmButton = {

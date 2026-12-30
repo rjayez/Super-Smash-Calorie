@@ -8,6 +8,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import fr.rjayez.supersmashcalorie.domain.Ingredient
 import fr.rjayez.supersmashcalorie.domain.NiveauActivite
 import fr.rjayez.supersmashcalorie.domain.Pesee
+import fr.rjayez.supersmashcalorie.domain.PortionPersonnelle
 import fr.rjayez.supersmashcalorie.domain.Profil
 import fr.rjayez.supersmashcalorie.domain.Recette
 import fr.rjayez.supersmashcalorie.domain.Sexe
@@ -73,7 +74,7 @@ class JournalDatabaseMigrationInstrumentedTest {
         sqlite.close()
 
         val db = Room.databaseBuilder(context, JournalDatabase::class.java, databaseName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
             .allowMainThreadQueries()
             .build()
         database = db
@@ -102,6 +103,21 @@ class JournalDatabaseMigrationInstrumentedTest {
         val pesee = Pesee(date = LocalDate.of(2026, 12, 30), poidsKg = 79.5)
         val idPesee = poidsRepository.enregistrerPesee(pesee)
         assertEquals(listOf(pesee.copy(id = idPesee)), poidsRepository.pesees())
-        assertEquals(6, db.openHelper.readableDatabase.version)
+        val portionDao = db.portionPersonnelleDao()
+        val portion = PortionPersonnelle("ciqual:9811", "mon bol de pâtes", 280.0)
+        portionDao.enregistrer(portion.toPortionPersonnelleEntity())
+        assertEquals(portion, portionDao.portion("ciqual:9811")?.toPortionPersonnelle())
+        assertEquals(7, db.openHelper.readableDatabase.version)
+        db.close()
+        database = null
+        val reopened = Room.databaseBuilder(context, JournalDatabase::class.java, databaseName)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+            .allowMainThreadQueries()
+            .build()
+        database = reopened
+        assertEquals(
+            portion,
+            reopened.portionPersonnelleDao().portion("ciqual:9811")?.toPortionPersonnelle(),
+        )
     }
 }

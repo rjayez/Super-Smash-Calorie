@@ -23,6 +23,7 @@ import fr.rjayez.supersmashcalorie.domain.DepotJournal
 import fr.rjayez.supersmashcalorie.domain.Entree
 import fr.rjayez.supersmashcalorie.domain.LigneCombinaison
 import fr.rjayez.supersmashcalorie.domain.PortionParDefaut
+import fr.rjayez.supersmashcalorie.domain.PortionPersonnelle
 import fr.rjayez.supersmashcalorie.domain.Recette
 import fr.rjayez.supersmashcalorie.domain.Source
 import fr.rjayez.supersmashcalorie.domain.Unite
@@ -243,6 +244,45 @@ class AddScreenInstrumentedTest {
     }
 
     @Test
+    fun la_fiche_d_un_aliment_propose_la_portion_personnelle_et_transmet_son_enregistrement() {
+        val pates = aliment(
+            id = "ciqual:9811",
+            source = Source.CIQUAL,
+            nom = "Pâtes cuites",
+            marque = null,
+            kcal = 167.0,
+        ).copy(categorie = "pâtes, riz et céréales")
+        var enregistre = false
+
+        composeRule.setContent {
+            AddScreen(
+                state = AddUiState(
+                    selectedAliment = pates,
+                    portionParDefaut = PortionParDefaut("1 bol", 250.0),
+                    portionPersonnelle = PortionPersonnelle(pates.id, "mon bol de pâtes", 280.0),
+                    quantityInput = "280",
+                    portionSaved = true,
+                ),
+                onQueryChange = {},
+                onAlimentClick = {},
+                onCreneauChange = {},
+                onUniteChange = {},
+                onQuantityChange = {},
+                onConfirmAdd = {},
+                onCancelAdd = {},
+                onSavePortionPersonnelle = { enregistre = true },
+            )
+        }
+
+        composeRule.onNodeWithText("Portion personnelle : mon bol de pâtes (280 g)").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Portion proposée", substring = true).assertCountEquals(0)
+        composeRule.onNodeWithText("Nom de la portion").assertIsDisplayed()
+        composeRule.onNodeWithText("Portion personnelle enregistrée.").assertIsDisplayed()
+        composeRule.onNodeWithText("Enregistrer la portion").performClick()
+        composeRule.runOnIdle { assertEquals(true, enregistre) }
+    }
+
+    @Test
     fun la_fiche_d_un_aliment_affiche_sa_portion_par_défaut() {
         val pates = aliment(
             id = "ciqual:9811",
@@ -283,6 +323,10 @@ class AddScreenInstrumentedTest {
 
         override fun rechercher(requete: String): List<Aliment> =
             aliments.filter { it.nomNormalise.contains(requete.lowercase()) }
+
+        override fun portionPersonnelle(alimentId: String): PortionPersonnelle? = null
+
+        override fun enregistrerPortionPersonnelle(portion: PortionPersonnelle) = Unit
     }
 
     private class FakeJournalRepository : DepotJournal {

@@ -13,6 +13,7 @@ import fr.rjayez.supersmashcalorie.domain.DepotPoids
 import fr.rjayez.supersmashcalorie.domain.DepotProfil
 import fr.rjayez.supersmashcalorie.domain.Entree
 import fr.rjayez.supersmashcalorie.domain.Pesee
+import fr.rjayez.supersmashcalorie.domain.PortionPersonnelle
 import fr.rjayez.supersmashcalorie.domain.Profil
 import fr.rjayez.supersmashcalorie.domain.Recette
 import fr.rjayez.supersmashcalorie.domain.ScannerCodeBarres
@@ -64,6 +65,10 @@ class AppModulesTest {
         override fun trouverParCodeBarres(code: String): Aliment? = null
 
         override fun rechercher(requete: String): List<Aliment> = emptyList()
+
+        override fun portionPersonnelle(alimentId: String): PortionPersonnelle? = null
+
+        override fun enregistrerPortionPersonnelle(portion: PortionPersonnelle) = Unit
     }
 
     private class FakeDepotJournal : DepotJournal {

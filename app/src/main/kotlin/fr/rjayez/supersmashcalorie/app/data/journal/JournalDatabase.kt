@@ -143,6 +143,15 @@ interface PeseeDao {
     fun inserer(pesee: PeseeEntity): Long
 }
 
+@Dao
+interface PortionPersonnelleDao {
+    @Query("SELECT * FROM portion_personnelle WHERE alimentId = :alimentId")
+    fun portion(alimentId: String): PortionPersonnelleEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun enregistrer(portion: PortionPersonnelleEntity)
+}
+
 /** Ajoute les tables des combinaisons à la base utilisateur version 1. */
 val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -206,6 +215,17 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
     }
 }
 
+/** Ajoute la table des portions personnelles à la base utilisateur version 6. */
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `portion_personnelle` (" +
+                "`alimentId` TEXT NOT NULL, `nom` TEXT NOT NULL, `grammes` REAL NOT NULL, " +
+                "PRIMARY KEY(`alimentId`))",
+        )
+    }
+}
+
 @Database(
     entities = [
         EntreeEntity::class,
@@ -215,8 +235,9 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
         IngredientEntity::class,
         ProfilEntity::class,
         PeseeEntity::class,
+        PortionPersonnelleEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = false,
 )
 abstract class JournalDatabase : RoomDatabase() {
@@ -225,4 +246,5 @@ abstract class JournalDatabase : RoomDatabase() {
     abstract fun recetteDao(): RecetteDao
     abstract fun profilDao(): ProfilDao
     abstract fun peseeDao(): PeseeDao
+    abstract fun portionPersonnelleDao(): PortionPersonnelleDao
 }

@@ -7,10 +7,13 @@ import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.DepotAliments
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
+import fr.rjayez.supersmashcalorie.domain.ErreurPortionPersonnelle
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
 import fr.rjayez.supersmashcalorie.domain.GRAMMES_PAR_CENTILITRE
 import fr.rjayez.supersmashcalorie.domain.PortionParDefaut
+import fr.rjayez.supersmashcalorie.domain.PortionPersonnelle
 import fr.rjayez.supersmashcalorie.domain.ResultatCodeBarres
+import fr.rjayez.supersmashcalorie.domain.ResultatPortionPersonnelle
 import fr.rjayez.supersmashcalorie.domain.ResultatQuantite
 import fr.rjayez.supersmashcalorie.domain.ScannerCodeBarres
 import fr.rjayez.supersmashcalorie.domain.Unite
@@ -18,11 +21,13 @@ import fr.rjayez.supersmashcalorie.domain.creerEntree
 import fr.rjayez.supersmashcalorie.domain.journeeDe
 import fr.rjayez.supersmashcalorie.domain.portionParDefaut
 import fr.rjayez.supersmashcalorie.domain.validerCodeBarres
+import fr.rjayez.supersmashcalorie.domain.validerPortionPersonnelle
 import fr.rjayez.supersmashcalorie.domain.validerQuantite
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -46,6 +51,10 @@ data class AddUiState(
     val selectedCreneau: Creneau? = null,
     val selectedUnite: Unite = Unite.G,
     val portionParDefaut: PortionParDefaut? = null,
+    val portionPersonnelle: PortionPersonnelle? = null,
+    val portionNomInput: String = "",
+    val portionNomError: ErreurPortionPersonnelle? = null,
+    val portionSaved: Boolean = false,
     val quantityInput: String = "",
     val quantityError: ErreurQuantite? = null,
     val scan: ScanUiState? = null,
@@ -63,6 +72,7 @@ class AddViewModel(
     val state: StateFlow<AddUiState> = _state.asStateFlow()
     private var searchJob: Job? = null
     private var scanJob: Job? = null
+    private var selectionJob: Job? = null
 
     fun onQueryChange(query: String) {
         _state.value = _state.value.copy(query = query)
@@ -79,7 +89,12 @@ class AddViewModel(
     }
 
     fun onAlimentClick(aliment: Aliment) {
-        _state.value = etatSelection(aliment)
+        selectionJob?.cancel()
+        selectionJob = viewModelScope.launch(dispatcher) {
+            val portionPersonnelle = alimentRepository.portionPersonnelle(aliment.id)
+            currentCoroutineContext().ensureActive()
+            _state.value = etatSelection(aliment, portionPersonnelle)
+        }
     }
 
     fun onCreneauChange(creneau: Creneau) {
@@ -91,8 +106,9 @@ class AddViewModel(
         val aliment = current.selectedAliment ?: return
         if (unite == Unite.CL && !aliment.liquide) return
         // Reconvertit la portion proposée si elle n'a pas été corrigée par l'utilisateur.
-        val quantite = if (current.quantityInput == quantiteDePortion(current.portionParDefaut, current.selectedUnite)) {
-            quantiteDePortion(current.portionParDefaut, unite)
+        val portion = portionProposee(current)
+        val quantite = if (current.quantityInput == quantiteDePortion(portion, current.selectedUnite)) {
+            quantiteDePortion(portion, unite)
         } else {
             current.quantityInput
         }
@@ -100,15 +116,77 @@ class AddViewModel(
     }
 
     fun onQuantityChange(saisie: String) {
-        _state.value = _state.value.copy(quantityInput = saisie, quantityError = null)
+        _state.value = _state.value.copy(
+            quantityInput = saisie,
+            quantityError = null,
+            portionSaved = false,
+        )
+    }
+
+    fun onPortionNomChange(saisie: String) {
+        _state.value = _state.value.copy(
+            portionNomInput = saisie,
+            portionNomError = null,
+            portionSaved = false,
+        )
+    }
+
+    fun onSavePortionPersonnelle() {
+        val current = _state.value
+        val aliment = current.selectedAliment ?: return
+        when (val result = validerQuantite(current.quantityInput, current.selectedUnite)) {
+            is ResultatQuantite.Invalide -> {
+                _state.value = current.copy(
+                    quantityError = result.erreur,
+                    portionNomError = null,
+                    portionSaved = false,
+                )
+            }
+            is ResultatQuantite.Valide -> {
+                when (
+                    val validation = validerPortionPersonnelle(
+                        alimentId = aliment.id,
+                        nom = current.portionNomInput,
+                        grammes = result.grammes,
+                    )
+                ) {
+                    is ResultatPortionPersonnelle.Invalide -> {
+                        _state.value = current.copy(
+                            quantityError = null,
+                            portionNomError = validation.erreur,
+                            portionSaved = false,
+                        )
+                    }
+                    is ResultatPortionPersonnelle.Valide -> {
+                        val portion = validation.portion
+                        _state.value = current.copy(
+                            portionPersonnelle = portion,
+                            portionNomInput = "",
+                            portionNomError = null,
+                            portionSaved = true,
+                            quantityError = null,
+                        )
+                        viewModelScope.launch(dispatcher) {
+                            alimentRepository.enregistrerPortionPersonnelle(portion)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     fun onCancelAdd() {
+        selectionJob?.cancel()
+        selectionJob = null
         _state.value = _state.value.copy(
             selectedAliment = null,
             selectedCreneau = null,
             selectedUnite = Unite.G,
             portionParDefaut = null,
+            portionPersonnelle = null,
+            portionNomInput = "",
+            portionNomError = null,
+            portionSaved = false,
             quantityInput = "",
             quantityError = null,
         )
@@ -126,6 +204,8 @@ class AddViewModel(
     fun onScanCancel() {
         scanJob?.cancel()
         scanJob = null
+        selectionJob?.cancel()
+        selectionJob = null
         _state.value = _state.value.copy(scan = null)
     }
 
@@ -150,7 +230,10 @@ class AddViewModel(
             ResultatCodeBarres.Invalide -> {
                 _state.value = _state.value.copy(scan = scan.copy(codeInvalide = true))
             }
-            is ResultatCodeBarres.Valide -> traiterCode(resultat.code)
+            is ResultatCodeBarres.Valide -> {
+                selectionJob?.cancel()
+                selectionJob = viewModelScope.launch(dispatcher) { traiterCode(resultat.code) }
+            }
         }
     }
 
@@ -175,6 +258,10 @@ class AddViewModel(
                     selectedCreneau = null,
                     selectedUnite = Unite.G,
                     portionParDefaut = null,
+                    portionPersonnelle = null,
+                    portionNomInput = "",
+                    portionNomError = null,
+                    portionSaved = false,
                     quantityInput = "",
                     quantityError = null,
                 )
@@ -199,28 +286,44 @@ class AddViewModel(
         }
     }
 
-    private fun traiterCode(code: String) {
+    private suspend fun traiterCode(code: String) {
         val aliment = alimentRepository.trouverParCodeBarres(code)
         if (aliment == null) {
             _state.value = _state.value.copy(scan = ScanUiState.NotFound(code))
         } else {
-            _state.value = etatSelection(aliment)
+            val portionPersonnelle = alimentRepository.portionPersonnelle(aliment.id)
+            currentCoroutineContext().ensureActive()
+            _state.value = etatSelection(aliment, portionPersonnelle)
         }
     }
 
-    private fun etatSelection(aliment: Aliment): AddUiState {
+    private fun etatSelection(
+        aliment: Aliment,
+        portionPersonnelle: PortionPersonnelle?,
+    ): AddUiState {
         val unite = if (aliment.liquide) Unite.CL else Unite.G
         val portion = portionParDefaut(aliment)
+        val portionProposee = portionPersonnelle?.enPortionParDefaut() ?: portion
         return _state.value.copy(
             selectedAliment = aliment,
             selectedCreneau = null,
             selectedUnite = unite,
             portionParDefaut = portion,
-            quantityInput = quantiteDePortion(portion, unite),
+            portionPersonnelle = portionPersonnelle,
+            portionNomInput = "",
+            portionNomError = null,
+            portionSaved = false,
+            quantityInput = quantiteDePortion(portionProposee, unite),
             quantityError = null,
             scan = null,
         )
     }
+
+    private fun portionProposee(current: AddUiState): PortionParDefaut? =
+        current.portionPersonnelle?.enPortionParDefaut() ?: current.portionParDefaut
+
+    private fun PortionPersonnelle.enPortionParDefaut(): PortionParDefaut =
+        PortionParDefaut(nom = nom, grammes = grammes)
 
     private fun quantiteDePortion(portion: PortionParDefaut?, unite: Unite): String =
         portion?.let {

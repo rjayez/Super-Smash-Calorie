@@ -6,6 +6,43 @@ data class PortionParDefaut(
     val grammes: Double,
 )
 
+/** Portion enregistrée par l'utilisateur pour un aliment, avec son nom et ses grammes. */
+data class PortionPersonnelle(
+    val alimentId: String,
+    val nom: String,
+    val grammes: Double,
+)
+
+/** Erreurs de validation d'une portion personnelle. */
+enum class ErreurPortionPersonnelle {
+    NOM_VIDE,
+    QUANTITE_INVALIDE,
+}
+
+/** Résultat explicite de la validation d'une portion personnelle. */
+sealed interface ResultatPortionPersonnelle {
+    data class Valide(val portion: PortionPersonnelle) : ResultatPortionPersonnelle
+    data class Invalide(val erreur: ErreurPortionPersonnelle) : ResultatPortionPersonnelle
+}
+
+/**
+ * Valide une portion personnelle : un nom non vide et des grammes finis et strictement
+ * positifs. Le nom valide est débarrassé de ses espaces de bord.
+ */
+fun validerPortionPersonnelle(
+    alimentId: String,
+    nom: String,
+    grammes: Double,
+): ResultatPortionPersonnelle {
+    if (nom.isBlank()) return ResultatPortionPersonnelle.Invalide(ErreurPortionPersonnelle.NOM_VIDE)
+    if (!grammes.isFinite() || grammes <= 0.0) {
+        return ResultatPortionPersonnelle.Invalide(ErreurPortionPersonnelle.QUANTITE_INVALIDE)
+    }
+    return ResultatPortionPersonnelle.Valide(
+        PortionPersonnelle(alimentId = alimentId, nom = nom.trim(), grammes = grammes),
+    )
+}
+
 /**
  * Table des portions par défaut, indexée par catégorie d'aliment normalisée.
  * Chaque portion reste en grammes ; elle est modifiable avant validation sans changer la table.

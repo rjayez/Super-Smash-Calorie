@@ -12,6 +12,7 @@ import fr.rjayez.supersmashcalorie.app.data.journal.MIGRATION_2_3
 import fr.rjayez.supersmashcalorie.app.data.journal.MIGRATION_3_4
 import fr.rjayez.supersmashcalorie.app.data.journal.MIGRATION_4_5
 import fr.rjayez.supersmashcalorie.app.data.journal.MIGRATION_5_6
+import fr.rjayez.supersmashcalorie.app.data.journal.MIGRATION_6_7
 import fr.rjayez.supersmashcalorie.app.data.journal.RoomJournalRepository
 import fr.rjayez.supersmashcalorie.app.data.journal.RoomPoidsRepository
 import fr.rjayez.supersmashcalorie.app.data.journal.RoomProfilRepository
@@ -47,7 +48,10 @@ val profileWeightModule = module {
 
 val alimentsModule = module {
     single<DepotAliments> {
-        LocalAlimentRepository(File(androidContext().filesDir, FOOD_DATABASE_NAME))
+        LocalAlimentRepository(
+            databaseFile = File(androidContext().filesDir, FOOD_DATABASE_NAME),
+            portionPersonnelleDao = get<JournalDatabase>().portionPersonnelleDao(),
+        )
     }
     single {
         val context = androidContext()
@@ -61,7 +65,7 @@ val alimentsModule = module {
 val journalModule = module {
     single {
         Room.databaseBuilder(androidContext(), JournalDatabase::class.java, JOURNAL_DATABASE_NAME)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
             .build()
     }
     single<DepotJournal> {

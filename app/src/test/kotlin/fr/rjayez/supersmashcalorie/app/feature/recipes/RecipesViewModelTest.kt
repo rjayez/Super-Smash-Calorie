@@ -9,6 +9,7 @@ import fr.rjayez.supersmashcalorie.domain.Entree
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
 import fr.rjayez.supersmashcalorie.domain.ErreurRecette
 import fr.rjayez.supersmashcalorie.domain.Ingredient
+import fr.rjayez.supersmashcalorie.domain.PortionPersonnelle
 import fr.rjayez.supersmashcalorie.domain.Recette
 import fr.rjayez.supersmashcalorie.domain.Source
 import fr.rjayez.supersmashcalorie.domain.UnitePortion
@@ -364,6 +365,10 @@ class RecipesViewModelTest {
                 if (requete == "farine") viewModel.onEditorQueryChange("oeuf")
                 return if (requete == "farine") listOf(farine) else listOf(oeuf)
             }
+
+            override fun portionPersonnelle(alimentId: String): PortionPersonnelle? = null
+
+            override fun enregistrerPortionPersonnelle(portion: PortionPersonnelle) = Unit
         }
         viewModel = nouveauViewModel(aliments = aliments)
         viewModel.onAddClick()
@@ -723,6 +728,10 @@ class RecipesViewModelTest {
             queries += requete
             return resultsByQuery[requete].orEmpty()
         }
+
+        override fun portionPersonnelle(alimentId: String): PortionPersonnelle? = null
+
+        override fun enregistrerPortionPersonnelle(portion: PortionPersonnelle) = Unit
     }
 
     private class FakeJournalRepository : DepotJournal {

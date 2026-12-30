@@ -2,15 +2,25 @@ package fr.rjayez.supersmashcalorie.app.data.aliments
 
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import fr.rjayez.supersmashcalorie.app.data.journal.PortionPersonnelleDao
+import fr.rjayez.supersmashcalorie.app.data.journal.toPortionPersonnelle
+import fr.rjayez.supersmashcalorie.app.data.journal.toPortionPersonnelleEntity
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.DepotAliments
+import fr.rjayez.supersmashcalorie.domain.PortionPersonnelle
 import fr.rjayez.supersmashcalorie.domain.Source
 import fr.rjayez.supersmashcalorie.domain.normaliser
 import fr.rjayez.supersmashcalorie.domain.rechercherAliments
 import java.io.File
 
-/** Lecture hors ligne de la base d'aliments copiée sur le téléphone. */
-class LocalAlimentRepository(private val databaseFile: File) : DepotAliments {
+/**
+ * Lecture hors ligne de la base d'aliments copiée sur le téléphone, et portions personnelles
+ * stockées dans la base utilisateur Room.
+ */
+class LocalAlimentRepository(
+    private val databaseFile: File,
+    private val portionPersonnelleDao: PortionPersonnelleDao,
+) : DepotAliments {
     override fun trouverParId(id: String): Aliment? = trouverParRequete(QUERY_BY_ID, arrayOf(id))
 
     override fun trouverParCodeBarres(code: String): Aliment? =
@@ -24,6 +34,12 @@ class LocalAlimentRepository(private val databaseFile: File) : DepotAliments {
             }
         }
     }
+
+    override fun portionPersonnelle(alimentId: String): PortionPersonnelle? =
+        portionPersonnelleDao.portion(alimentId)?.toPortionPersonnelle()
+
+    override fun enregistrerPortionPersonnelle(portion: PortionPersonnelle) =
+        portionPersonnelleDao.enregistrer(portion.toPortionPersonnelleEntity())
 
     override fun rechercher(requete: String): List<Aliment> {
         val terms = normaliser(requete).split(' ').filter { it.isNotEmpty() }
