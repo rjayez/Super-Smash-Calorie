@@ -1,5 +1,7 @@
 package fr.rjayez.supersmashcalorie.domain
 
+import java.time.LocalDate
+
 /** Ingrédient d'une recette : un aliment de la base et une quantité en grammes. */
 data class Ingredient(
     val alimentId: String,
@@ -76,6 +78,40 @@ fun valeursPour100g(recette: Recette, trouverAliment: (String) -> Aliment?): App
         proteines = pour100g(apports.map { it.proteines }, recette.poidsCuitG),
         glucides = pour100g(apports.map { it.glucides }, recette.poidsCuitG),
         lipides = pour100g(apports.map { it.lipides }, recette.poidsCuitG),
+    )
+}
+
+/** Unité d'une portion de recette : en grammes ou en parts. */
+enum class UnitePortion {
+    G,
+    PARTS,
+}
+
+/**
+ * Crée une entrée pour une portion de recette dans le créneau du jour, en grammes ou en parts.
+ * Les valeurs pour 100 g du plat cuit sont figées au moment de l'ajout.
+ */
+fun creerEntreeRecette(
+    jour: LocalDate,
+    creneau: Creneau,
+    recette: Recette,
+    quantite: Double,
+    unite: UnitePortion,
+    trouverAliment: (String) -> Aliment?,
+): Entree {
+    require(quantite.isFinite() && quantite > 0.0) { "La quantité doit être strictement positive" }
+    val grammes = if (unite == UnitePortion.PARTS) quantite * poidsPart(recette) else quantite
+    val valeurs = valeursPour100g(recette, trouverAliment)
+    return Entree(
+        jour = jour,
+        creneau = creneau,
+        alimentId = "recette:${recette.id}",
+        alimentNom = recette.nom,
+        quantiteG = grammes,
+        kcalPour100g = valeurs.kcal,
+        proteinesPour100g = valeurs.proteines,
+        glucidesPour100g = valeurs.glucides,
+        lipidesPour100g = valeurs.lipides,
     )
 }
 
