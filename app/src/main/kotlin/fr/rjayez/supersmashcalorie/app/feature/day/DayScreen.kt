@@ -40,6 +40,18 @@ fun DayScreen(
             .padding(Spacings.md),
         verticalArrangement = Arrangement.spacedBy(Spacings.sm),
     ) {
+        SmashCard {
+            Text(
+                text = state.objectifKcal?.let { objectif ->
+                    stringResource(R.string.day_goal, objectif.toString())
+                } ?: stringResource(R.string.day_goal_missing),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = stringResource(R.string.day_consumed, formatKcal(state.consomme.kcal)),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
         state.creneaux.forEach { creneauUi ->
             CreneauSection(
                 creneauUi = creneauUi,

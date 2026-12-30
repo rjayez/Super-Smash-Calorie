@@ -10,6 +10,7 @@ import fr.rjayez.supersmashcalorie.app.feature.day.DayViewModel
 import fr.rjayez.supersmashcalorie.app.feature.preparation.PreparationScreen
 import fr.rjayez.supersmashcalorie.app.feature.preparation.PreparationState
 import fr.rjayez.supersmashcalorie.app.feature.preparation.PreparationViewModel
+import fr.rjayez.supersmashcalorie.app.feature.profile.ProfileWeightViewModel
 import fr.rjayez.supersmashcalorie.app.feature.recipes.RecipesViewModel
 import fr.rjayez.supersmashcalorie.app.feature.savedmeals.SavedMealsViewModel
 import fr.rjayez.supersmashcalorie.app.ui.SmashApp
@@ -22,6 +23,7 @@ class MainActivity : ComponentActivity() {
     private val dayViewModel: DayViewModel by viewModel()
     private val savedMealsViewModel: SavedMealsViewModel by viewModel()
     private val recipesViewModel: RecipesViewModel by viewModel()
+    private val profileWeightViewModel: ProfileWeightViewModel by viewModel()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,6 +36,7 @@ class MainActivity : ComponentActivity() {
                         dayViewModel = dayViewModel,
                         savedMealsViewModel = savedMealsViewModel,
                         recipesViewModel = recipesViewModel,
+                        profileWeightViewModel = profileWeightViewModel,
                     )
                 } else {
                     PreparationScreen(state = state)

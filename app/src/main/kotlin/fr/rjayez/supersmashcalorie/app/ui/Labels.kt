@@ -5,8 +5,11 @@ import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.ErreurAjoutCombinaison
 import fr.rjayez.supersmashcalorie.domain.ErreurCombinaison
+import fr.rjayez.supersmashcalorie.domain.ErreurProfil
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
 import fr.rjayez.supersmashcalorie.domain.ErreurRecette
+import fr.rjayez.supersmashcalorie.domain.NiveauActivite
+import fr.rjayez.supersmashcalorie.domain.Sexe
 import fr.rjayez.supersmashcalorie.domain.Unite
 
 @StringRes
@@ -44,4 +47,28 @@ internal fun ErreurRecette.messageRes(): Int = when (this) {
     ErreurRecette.QUANTITE_INVALIDE -> R.string.recette_error_quantite_invalide
     ErreurRecette.POIDS_CUIT_INVALIDE -> R.string.recette_error_poids_cuit_invalide
     ErreurRecette.NOMBRE_PARTS_INVALIDE -> R.string.recette_error_nombre_parts_invalide
+}
+
+@StringRes
+internal fun Sexe.labelRes(): Int = when (this) {
+    Sexe.HOMME -> R.string.sexe_homme
+    Sexe.FEMME -> R.string.sexe_femme
+}
+
+@StringRes
+internal fun NiveauActivite.labelRes(): Int = when (this) {
+    NiveauActivite.SEDENTAIRE -> R.string.activite_sedentaire
+    NiveauActivite.LEGERE -> R.string.activite_legere
+    NiveauActivite.MODEREE -> R.string.activite_moderee
+    NiveauActivite.ACTIVE -> R.string.activite_active
+    NiveauActivite.TRES_ACTIVE -> R.string.activite_tres_active
+}
+
+@StringRes
+internal fun ErreurProfil.messageRes(): Int = when (this) {
+    ErreurProfil.SEXE_MANQUANT -> R.string.profil_error_sexe
+    ErreurProfil.AGE_INVALIDE -> R.string.profil_error_age
+    ErreurProfil.TAILLE_INVALIDE -> R.string.profil_error_taille
+    ErreurProfil.POIDS_INVALIDE -> R.string.profil_error_poids
+    ErreurProfil.ECART_INVALIDE -> R.string.profil_error_ecart
 }

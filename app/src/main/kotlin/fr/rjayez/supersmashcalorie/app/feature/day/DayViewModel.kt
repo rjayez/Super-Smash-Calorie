@@ -5,13 +5,17 @@ import androidx.lifecycle.viewModelScope
 import fr.rjayez.supersmashcalorie.domain.Apport
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
+import fr.rjayez.supersmashcalorie.domain.DepotProfil
 import fr.rjayez.supersmashcalorie.domain.Entree
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
 import fr.rjayez.supersmashcalorie.domain.Journee
+import fr.rjayez.supersmashcalorie.domain.Profil
 import fr.rjayez.supersmashcalorie.domain.ResultatQuantite
 import fr.rjayez.supersmashcalorie.domain.apport
 import fr.rjayez.supersmashcalorie.domain.journeeDe
+import fr.rjayez.supersmashcalorie.domain.objectifCalorique
 import fr.rjayez.supersmashcalorie.domain.quantiteDansUnite
+import fr.rjayez.supersmashcalorie.domain.totalApport
 import fr.rjayez.supersmashcalorie.domain.validerQuantite
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -44,11 +48,14 @@ data class EditQuantityUiState(
 data class DayUiState(
     val jour: LocalDate,
     val creneaux: List<CreneauUiState> = emptyList(),
+    val consomme: Apport = Apport(kcal = 0.0, proteines = 0.0, glucides = 0.0, lipides = 0.0),
+    val objectifKcal: Int? = null,
     val editQuantity: EditQuantityUiState? = null,
 )
 
 class DayViewModel(
     private val journalRepository: DepotJournal,
+    private val profilRepository: DepotProfil,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val clock: () -> LocalDateTime = { LocalDateTime.now() },
 ) : ViewModel() {
@@ -64,8 +71,9 @@ class DayViewModel(
         _state.value = _state.value.copy(jour = jour)
         viewModelScope.launch(dispatcher) {
             val entrees = journalRepository.entreesDuJour(jour)
+            val profil = profilRepository.profil()
             ensureActive()
-            appliquer(jour, entrees)
+            appliquer(jour, entrees, profil)
         }
     }
 
@@ -116,19 +124,24 @@ class DayViewModel(
     private suspend fun CoroutineScope.reload() {
         val jour = _state.value.jour
         val entrees = journalRepository.entreesDuJour(jour)
+        val profil = profilRepository.profil()
         ensureActive()
-        appliquer(jour, entrees)
+        appliquer(jour, entrees, profil)
     }
 
     /** Ignore le résultat d'une requête sur une journée qui n'est plus celle affichée. */
-    private fun appliquer(jour: LocalDate, entrees: List<Entree>) {
+    private fun appliquer(jour: LocalDate, entrees: List<Entree>, profil: Profil?) {
         if (_state.value.jour != jour) return
-        _state.value = _state.value.copy(creneaux = buildCreneaux(jour, entrees))
+        val journee = Journee(jour, entrees)
+        _state.value = _state.value.copy(
+            creneaux = buildCreneaux(journee),
+            consomme = totalApport(entrees),
+            objectifKcal = profil?.let { objectifCalorique(it) },
+        )
     }
 
-    private fun buildCreneaux(jour: LocalDate, entrees: List<Entree>): List<CreneauUiState> {
-        val journee = Journee(jour, entrees)
-        return Creneau.entries.map { creneau ->
+    private fun buildCreneaux(journee: Journee): List<CreneauUiState> =
+        Creneau.entries.map { creneau ->
             val entreesCreneau = journee.entreesDuCreneau(creneau)
             CreneauUiState(
                 creneau = creneau,
@@ -136,7 +149,6 @@ class DayViewModel(
                 total = journee.totalDuCreneau(creneau),
             )
         }
-    }
 
     private fun formatInput(quantite: Double): String =
         if (quantite % 1.0 == 0.0) quantite.toLong().toString() else quantite.toString()

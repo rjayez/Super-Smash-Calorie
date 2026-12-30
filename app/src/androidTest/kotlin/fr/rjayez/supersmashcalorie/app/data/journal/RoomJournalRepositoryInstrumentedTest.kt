@@ -186,7 +186,7 @@ class RoomJournalRepositoryInstrumentedTest {
 
     private fun openRepository(): RoomJournalRepository {
         val db = Room.databaseBuilder(context, JournalDatabase::class.java, databaseName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
             .allowMainThreadQueries()
             .build()
         database = db

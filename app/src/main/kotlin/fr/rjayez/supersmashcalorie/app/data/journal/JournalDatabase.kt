@@ -3,6 +3,7 @@ package fr.rjayez.supersmashcalorie.app.data.journal
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
@@ -124,6 +125,15 @@ interface RecetteDao {
     }
 }
 
+@Dao
+interface ProfilDao {
+    @Query("SELECT * FROM profil WHERE id = 1")
+    fun profil(): ProfilEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun enregistrer(profil: ProfilEntity)
+}
+
 /** Ajoute les tables des combinaisons à la base utilisateur version 1. */
 val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -164,6 +174,18 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
     }
 }
 
+/** Ajoute la table du profil à la base utilisateur version 4. */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `profil` (" +
+                "`id` INTEGER NOT NULL, `sexe` TEXT NOT NULL, `age` INTEGER NOT NULL, " +
+                "`tailleCm` REAL NOT NULL, `poidsKg` REAL NOT NULL, `activite` TEXT NOT NULL, " +
+                "`ecart` REAL NOT NULL, PRIMARY KEY(`id`))",
+        )
+    }
+}
+
 @Database(
     entities = [
         EntreeEntity::class,
@@ -171,12 +193,14 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
         LigneCombinaisonEntity::class,
         RecetteEntity::class,
         IngredientEntity::class,
+        ProfilEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 abstract class JournalDatabase : RoomDatabase() {
     abstract fun entreeDao(): EntreeDao
     abstract fun combinaisonDao(): CombinaisonDao
     abstract fun recetteDao(): RecetteDao
+    abstract fun profilDao(): ProfilDao
 }

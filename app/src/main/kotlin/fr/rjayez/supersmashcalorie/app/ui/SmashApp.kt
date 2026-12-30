@@ -27,6 +27,7 @@ import fr.rjayez.supersmashcalorie.app.feature.add.AddViewModel
 import fr.rjayez.supersmashcalorie.app.feature.day.DayScreen
 import fr.rjayez.supersmashcalorie.app.feature.day.DayViewModel
 import fr.rjayez.supersmashcalorie.app.feature.profile.ProfileWeightScreen
+import fr.rjayez.supersmashcalorie.app.feature.profile.ProfileWeightViewModel
 import fr.rjayez.supersmashcalorie.app.feature.recipes.RecipesScreen
 import fr.rjayez.supersmashcalorie.app.feature.recipes.RecipesViewModel
 import fr.rjayez.supersmashcalorie.app.feature.savedmeals.SavedMealsScreen
@@ -49,6 +50,7 @@ fun SmashApp(
     dayViewModel: DayViewModel,
     savedMealsViewModel: SavedMealsViewModel,
     recipesViewModel: RecipesViewModel,
+    profileWeightViewModel: ProfileWeightViewModel,
 ) {
     var destination by rememberSaveable { mutableStateOf(AppDestination.DAY) }
 
@@ -152,7 +154,19 @@ fun SmashApp(
                         onEditorCancel = recipesViewModel::onEditorCancel,
                     )
                 }
-                AppDestination.PROFILE_WEIGHT -> ProfileWeightScreen()
+                AppDestination.PROFILE_WEIGHT -> {
+                    val state by profileWeightViewModel.state.collectAsState()
+                    ProfileWeightScreen(
+                        state = state,
+                        onSexeChange = profileWeightViewModel::onSexeChange,
+                        onAgeChange = profileWeightViewModel::onAgeChange,
+                        onTailleChange = profileWeightViewModel::onTailleChange,
+                        onPoidsChange = profileWeightViewModel::onPoidsChange,
+                        onEcartChange = profileWeightViewModel::onEcartChange,
+                        onActiviteChange = profileWeightViewModel::onActiviteChange,
+                        onSave = profileWeightViewModel::onSave,
+                    )
+                }
             }
         }
     }

@@ -3,8 +3,11 @@ package fr.rjayez.supersmashcalorie.app.ui
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.ErreurAjoutCombinaison
 import fr.rjayez.supersmashcalorie.domain.ErreurCombinaison
+import fr.rjayez.supersmashcalorie.domain.ErreurProfil
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
 import fr.rjayez.supersmashcalorie.domain.ErreurRecette
+import fr.rjayez.supersmashcalorie.domain.NiveauActivite
+import fr.rjayez.supersmashcalorie.domain.Sexe
 import fr.rjayez.supersmashcalorie.domain.Unite
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -46,5 +49,20 @@ class LabelsTest {
     @Test
     fun `chaque erreur de recette a un message distinct`() {
         assertEquals(ErreurRecette.entries.size, ErreurRecette.entries.map { it.messageRes() }.distinct().size)
+    }
+
+    @Test
+    fun `chaque erreur de profil a un message distinct`() {
+        assertEquals(ErreurProfil.entries.size, ErreurProfil.entries.map { it.messageRes() }.distinct().size)
+    }
+
+    @Test
+    fun `chaque sexe a un libellé distinct`() {
+        assertEquals(Sexe.entries.size, Sexe.entries.map { it.labelRes() }.distinct().size)
+    }
+
+    @Test
+    fun `chaque niveau d'activité a un libellé distinct`() {
+        assertEquals(NiveauActivite.entries.size, NiveauActivite.entries.map { it.labelRes() }.distinct().size)
     }
 }

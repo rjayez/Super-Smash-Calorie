@@ -3,8 +3,12 @@ package fr.rjayez.supersmashcalorie.app.feature.day
 import fr.rjayez.supersmashcalorie.domain.Combinaison
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
+import fr.rjayez.supersmashcalorie.domain.DepotProfil
 import fr.rjayez.supersmashcalorie.domain.Entree
+import fr.rjayez.supersmashcalorie.domain.NiveauActivite
+import fr.rjayez.supersmashcalorie.domain.Profil
 import fr.rjayez.supersmashcalorie.domain.Recette
+import fr.rjayez.supersmashcalorie.domain.Sexe
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
 import fr.rjayez.supersmashcalorie.domain.Unite
 import fr.rjayez.supersmashcalorie.domain.apport
@@ -47,7 +51,7 @@ class DayViewModelTest {
         journal.entrees += entree(id = 2, creneau = Creneau.DEJEUNER, nom = "Yaourt", quantiteG = 125.0, kcal = 50.1)
         journal.entrees += entree(id = 3, creneau = Creneau.DINER, nom = "Pomme", quantiteG = 150.0, kcal = null)
         journal.entrees += entree(id = 4, creneau = Creneau.DINER, nom = "Demain", quantiteG = 100.0, kcal = 10.0, jour = jour.plusDays(1))
-        val viewModel = DayViewModel(journal, dispatcher, midi)
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
 
         advanceUntilIdle()
 
@@ -75,7 +79,7 @@ class DayViewModelTest {
         val journal = FakeJournalRepository()
         val banane = entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0)
         journal.entrees += banane
-        val viewModel = DayViewModel(journal, dispatcher, midi)
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
         advanceUntilIdle()
 
         viewModel.onEditClick(banane)
@@ -96,7 +100,7 @@ class DayViewModelTest {
         val journal = FakeJournalRepository()
         val banane = entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 12.5, kcal = 89.0)
         journal.entrees += banane
-        val viewModel = DayViewModel(journal, dispatcher, midi)
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
         advanceUntilIdle()
 
         viewModel.onEditClick(banane)
@@ -109,7 +113,7 @@ class DayViewModelTest {
         val journal = FakeJournalRepository()
         val banane = entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0)
         journal.entrees += banane
-        val viewModel = DayViewModel(journal, dispatcher, midi)
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
         advanceUntilIdle()
 
         viewModel.onEditClick(banane)
@@ -127,7 +131,7 @@ class DayViewModelTest {
         val journal = FakeJournalRepository()
         val banane = entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0)
         journal.entrees += banane
-        val viewModel = DayViewModel(journal, dispatcher, midi)
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
         advanceUntilIdle()
         viewModel.onEditClick(banane)
         viewModel.onEditQuantityChange("abc")
@@ -145,7 +149,7 @@ class DayViewModelTest {
         val journal = FakeJournalRepository()
         val banane = entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0)
         journal.entrees += banane
-        val viewModel = DayViewModel(journal, dispatcher, midi)
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
         advanceUntilIdle()
         viewModel.onEditClick(banane)
 
@@ -159,7 +163,7 @@ class DayViewModelTest {
     @Test
     fun `les actions de modification sans dialogue ouvert ne font rien`() = runTest(dispatcher) {
         val journal = FakeJournalRepository()
-        val viewModel = DayViewModel(journal, dispatcher, midi)
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
         advanceUntilIdle()
 
         viewModel.onEditQuantityChange("150")
@@ -177,7 +181,7 @@ class DayViewModelTest {
         val yaourt = entree(id = 2, creneau = Creneau.DEJEUNER, nom = "Yaourt", quantiteG = 100.0, kcal = 50.1)
         journal.entrees += banane
         journal.entrees += yaourt
-        val viewModel = DayViewModel(journal, dispatcher, midi)
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
         advanceUntilIdle()
 
         viewModel.onDeleteClick(banane)
@@ -202,7 +206,7 @@ class DayViewModelTest {
             jour = jour.plusDays(1),
         )
         var now = LocalDateTime.of(2026, 12, 27, 23, 59)
-        val viewModel = DayViewModel(journal, dispatcher) { now }
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher) { now }
         advanceUntilIdle()
         assertEquals(jour, viewModel.state.value.jour)
 
@@ -232,7 +236,7 @@ class DayViewModelTest {
             jour = jour.plusDays(1),
         )
         var now = LocalDateTime.of(2026, 12, 27, 23, 59)
-        val viewModel = DayViewModel(journal, dispatcher) { now }
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher) { now }
         now = LocalDateTime.of(2026, 12, 28, 0, 1)
         viewModel.refresh()
 
@@ -255,7 +259,7 @@ class DayViewModelTest {
             unite = Unite.CL,
         )
         journal.entrees += soda
-        val viewModel = DayViewModel(journal, dispatcher, midi)
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
         advanceUntilIdle()
 
         viewModel.onEditClick(soda)
@@ -282,7 +286,7 @@ class DayViewModelTest {
             unite = Unite.CL,
         )
         journal.entrees += soda
-        val viewModel = DayViewModel(journal, dispatcher, midi)
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
         advanceUntilIdle()
 
         viewModel.onEditClick(soda)
@@ -293,6 +297,54 @@ class DayViewModelTest {
         assertEquals(ErreurQuantite.VIDE, viewModel.state.value.editQuantity!!.quantityError)
         assertEquals(Unite.CL, viewModel.state.value.editQuantity!!.entree.unite)
         assertTrue(journal.modifiees.isEmpty())
+    }
+
+    @Test
+    fun `un jour vide affiche zéro consommé et l'objectif du profil`() = runTest(dispatcher) {
+        val profil = Profil(Sexe.HOMME, 35, 175.0, 80.0, NiveauActivite.LEGERE)
+        val viewModel = DayViewModel(FakeJournalRepository(), FakeProfilRepository(profil), dispatcher, midi)
+
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals(0.0, state.consomme.kcal!!, 0.0)
+        assertEquals(2120, state.objectifKcal)
+    }
+
+    @Test
+    fun `sans profil l'objectif est inconnu`() = runTest(dispatcher) {
+        val viewModel = DayViewModel(FakeJournalRepository(), FakeProfilRepository(), dispatcher, midi)
+
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.objectifKcal)
+    }
+
+    @Test
+    fun `le consommé additionne les entrées du jour sans compter une valeur inconnue`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        journal.entrees += entree(id = 1, creneau = Creneau.PETIT_DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0)
+        journal.entrees += entree(id = 2, creneau = Creneau.DINER, nom = "Yaourt", quantiteG = 125.0, kcal = 50.1)
+        journal.entrees += entree(id = 3, creneau = Creneau.DINER, nom = "Inconnu", quantiteG = 100.0, kcal = null)
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
+
+        advanceUntilIdle()
+
+        assertEquals(89.0 + 50.1 * 1.25, viewModel.state.value.consomme.kcal!!, 1e-9)
+    }
+
+    @Test
+    fun `rafraîchir après modification du profil met à jour l'objectif`() = runTest(dispatcher) {
+        val profil = FakeProfilRepository(Profil(Sexe.HOMME, 35, 175.0, 80.0, NiveauActivite.LEGERE))
+        val viewModel = DayViewModel(FakeJournalRepository(), profil, dispatcher, midi)
+        advanceUntilIdle()
+        assertEquals(2120, viewModel.state.value.objectifKcal)
+
+        profil.courant = Profil(Sexe.FEMME, 35, 165.0, 60.0, NiveauActivite.LEGERE)
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        assertEquals(1531, viewModel.state.value.objectifKcal)
     }
 
     private fun entree(
@@ -363,5 +415,13 @@ class DayViewModelTest {
         override fun modifierRecette(recette: Recette) = Unit
 
         override fun supprimerRecette(id: Long) = Unit
+    }
+
+    private class FakeProfilRepository(var courant: Profil? = null) : DepotProfil {
+        override fun profil(): Profil? = courant
+
+        override fun enregistrerProfil(profil: Profil) {
+            courant = profil
+        }
     }
 }

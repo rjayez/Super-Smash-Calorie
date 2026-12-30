@@ -6,7 +6,10 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import fr.rjayez.supersmashcalorie.domain.Ingredient
+import fr.rjayez.supersmashcalorie.domain.NiveauActivite
+import fr.rjayez.supersmashcalorie.domain.Profil
 import fr.rjayez.supersmashcalorie.domain.Recette
+import fr.rjayez.supersmashcalorie.domain.Sexe
 import fr.rjayez.supersmashcalorie.domain.Unite
 import java.time.LocalDate
 import org.junit.After
@@ -69,7 +72,7 @@ class JournalDatabaseMigrationInstrumentedTest {
         sqlite.close()
 
         val db = Room.databaseBuilder(context, JournalDatabase::class.java, databaseName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
             .allowMainThreadQueries()
             .build()
         database = db
@@ -91,6 +94,9 @@ class JournalDatabaseMigrationInstrumentedTest {
         )
         val id = repository.enregistrerRecette(recette)
         assertEquals(listOf(recette.copy(id = id)), repository.recettes())
-        assertEquals(4, db.openHelper.readableDatabase.version)
+        val profil = Profil(Sexe.HOMME, 35, 175.0, 80.0, NiveauActivite.LEGERE)
+        RoomProfilRepository(db.profilDao()).enregistrerProfil(profil)
+        assertEquals(profil, RoomProfilRepository(db.profilDao()).profil())
+        assertEquals(5, db.openHelper.readableDatabase.version)
     }
 }

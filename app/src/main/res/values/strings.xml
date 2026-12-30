@@ -78,4 +78,27 @@
     <string name="recette_error_quantite_invalide">Chaque quantité doit être supérieure à 0.</string>
     <string name="recette_error_poids_cuit_invalide">Le poids cuit doit être supérieur à 0.</string>
     <string name="recette_error_nombre_parts_invalide">Le nombre de parts doit être un entier supérieur à 0.</string>
+    <string name="day_goal">Objectif : %1$s kcal</string>
+    <string name="day_goal_missing">Objectif : à définir dans Profil</string>
+    <string name="day_consumed">Consommé : %1$s kcal</string>
+    <string name="profil_goal">Objectif calorique : %1$s kcal</string>
+    <string name="profil_sexe_label">Sexe</string>
+    <string name="sexe_homme">Homme</string>
+    <string name="sexe_femme">Femme</string>
+    <string name="profil_age_label">Âge (ans)</string>
+    <string name="profil_taille_label">Taille (cm)</string>
+    <string name="profil_poids_label">Poids (kg)</string>
+    <string name="profil_ecart_label">Écart (kcal)</string>
+    <string name="profil_activite_label">Niveau d\'activité</string>
+    <string name="activite_sedentaire">Sédentaire</string>
+    <string name="activite_legere">Légère</string>
+    <string name="activite_moderee">Modérée</string>
+    <string name="activite_active">Active</string>
+    <string name="activite_tres_active">Très active</string>
+    <string name="profil_save_action">Enregistrer</string>
+    <string name="profil_error_sexe">Choisis le sexe.</string>
+    <string name="profil_error_age">Saisis un âge entier supérieur à 0.</string>
+    <string name="profil_error_taille">Saisis une taille supérieure à 0.</string>
+    <string name="profil_error_poids">Saisis un poids supérieur à 0.</string>
+    <string name="profil_error_ecart">Saisis un écart valide.</string>
 </resources>

@@ -191,9 +191,27 @@ class DayScreenInstrumentedTest {
         composeRule.onNodeWithText("Saisis une quantité en centilitres.").assertIsDisplayed()
     }
 
+    @Test
+    fun l_écran_affiche_l_objectif_du_jour_et_le_consommé() {
+        composeRule.setContent {
+            DayScreen(
+                state = state(entreesPetitDejeuner = emptyList(), objectifKcal = 2120),
+                onEditClick = {},
+                onEditQuantityChange = {},
+                onEditConfirm = {},
+                onEditCancel = {},
+                onDeleteClick = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Objectif : 2120 kcal").assertIsDisplayed()
+        composeRule.onNodeWithText("Consommé : 0 kcal").assertIsDisplayed()
+    }
+
     private fun state(
         entreesPetitDejeuner: List<Entree>,
         editQuantity: EditQuantityUiState? = null,
+        objectifKcal: Int? = null,
     ): DayUiState {
         val creneaux = Creneau.entries.map { creneau ->
             val entrees = if (creneau == Creneau.PETIT_DEJEUNER) entreesPetitDejeuner else emptyList()
@@ -203,6 +221,12 @@ class DayScreenInstrumentedTest {
                 total = totalApport(entrees),
             )
         }
-        return DayUiState(jour = jour, creneaux = creneaux, editQuantity = editQuantity)
+        return DayUiState(
+            jour = jour,
+            creneaux = creneaux,
+            consomme = totalApport(entreesPetitDejeuner),
+            objectifKcal = objectifKcal,
+            editQuantity = editQuantity,
+        )
     }
 }

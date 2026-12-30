@@ -9,7 +9,9 @@ import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Combinaison
 import fr.rjayez.supersmashcalorie.domain.DepotAliments
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
+import fr.rjayez.supersmashcalorie.domain.DepotProfil
 import fr.rjayez.supersmashcalorie.domain.Entree
+import fr.rjayez.supersmashcalorie.domain.Profil
 import fr.rjayez.supersmashcalorie.domain.Recette
 import java.time.LocalDate
 import org.junit.Assert.assertNotNull
@@ -27,6 +29,7 @@ class AppModulesTest {
                 module {
                     single<DepotAliments> { FakeDepotAliments() }
                     single<DepotJournal> { FakeDepotJournal() }
+                    single<DepotProfil> { FakeDepotProfil() }
                 },
             )
         }.koin
@@ -36,6 +39,12 @@ class AppModulesTest {
         assertNotNull(koin.get<SavedMealsViewModel>())
         assertNotNull(koin.get<RecipesViewModel>())
         assertNotNull(koin.get<ProfileWeightViewModel>())
+    }
+
+    private class FakeDepotProfil : DepotProfil {
+        override fun profil(): Profil? = null
+
+        override fun enregistrerProfil(profil: Profil) = Unit
     }
 
     private class FakeDepotAliments : DepotAliments {
