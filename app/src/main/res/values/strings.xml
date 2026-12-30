@@ -86,6 +86,10 @@
     <string name="day_goal">Objectif : %1$s kcal</string>
     <string name="day_goal_missing">Objectif : à définir dans Profil</string>
     <string name="day_consumed">Consommé : %1$s kcal</string>
+    <string name="macro_proteins">Protéines</string>
+    <string name="macro_fat">Lipides</string>
+    <string name="macro_carbs">Glucides</string>
+    <string name="day_macro">%1$s : %2$s / %3$s g · %4$s %%</string>
     <string name="profil_goal">Objectif calorique : %1$s kcal</string>
     <string name="profil_sexe_label">Sexe</string>
     <string name="sexe_homme">Homme</string>

@@ -16,9 +16,11 @@ import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.EntreeRow
 import fr.rjayez.supersmashcalorie.app.ui.QuantityField
 import fr.rjayez.supersmashcalorie.app.ui.SmashCard
+import fr.rjayez.supersmashcalorie.app.ui.SmashProgressBar
 import fr.rjayez.supersmashcalorie.app.ui.SmashTextButton
 import fr.rjayez.supersmashcalorie.app.ui.formatGrammes
 import fr.rjayez.supersmashcalorie.app.ui.formatKcal
+import fr.rjayez.supersmashcalorie.app.ui.formatPourcentage
 import fr.rjayez.supersmashcalorie.app.ui.labelRes
 import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
 import fr.rjayez.supersmashcalorie.domain.Entree
@@ -51,6 +53,23 @@ fun DayScreen(
                 text = stringResource(R.string.day_consumed, formatKcal(state.consomme.kcal)),
                 style = MaterialTheme.typography.bodyLarge,
             )
+            state.objectifsMacros?.let { objectifs ->
+                MacroBar(
+                    label = stringResource(R.string.macro_proteins),
+                    consomme = state.consomme.proteines,
+                    objectif = objectifs.proteines,
+                )
+                MacroBar(
+                    label = stringResource(R.string.macro_fat),
+                    consomme = state.consomme.lipides,
+                    objectif = objectifs.lipides,
+                )
+                MacroBar(
+                    label = stringResource(R.string.macro_carbs),
+                    consomme = state.consomme.glucides,
+                    objectif = objectifs.glucides,
+                )
+            }
         }
         state.creneaux.forEach { creneauUi ->
             CreneauSection(
@@ -74,6 +93,31 @@ fun DayScreen(
             onConfirm = onEditConfirm,
             onCancel = onEditCancel,
         )
+    }
+}
+
+@Composable
+private fun MacroBar(
+    label: String,
+    consomme: Double?,
+    objectif: Int,
+) {
+    Column(
+        modifier = Modifier.padding(top = Spacings.sm),
+        verticalArrangement = Arrangement.spacedBy(Spacings.xs),
+    ) {
+        Text(
+            text = stringResource(
+                R.string.day_macro,
+                label,
+                formatGrammes(consomme),
+                objectif.toString(),
+                formatPourcentage(consomme, objectif),
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        val progress = if (consomme == null || objectif <= 0) 0f else (consomme / objectif).toFloat()
+        SmashProgressBar(progress = progress)
     }
 }
 

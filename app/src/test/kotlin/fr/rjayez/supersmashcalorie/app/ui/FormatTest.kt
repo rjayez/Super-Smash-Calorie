@@ -57,4 +57,17 @@ class FormatTest {
         assertEquals("0,00", formatTendance(0.0))
         assertEquals("0,00", formatTendance(-0.0))
     }
+
+    @Test
+    fun `un pourcentage consommé s'arrondit à l'unité`() {
+        assertEquals("21", formatPourcentage(20.0, 96))
+        assertEquals("100", formatPourcentage(235.0, 235))
+        assertEquals("250", formatPourcentage(250.0, 100))
+    }
+
+    @Test
+    fun `un pourcentage inconnu ou un objectif nul s'affiche avec un point d'interrogation`() {
+        assertEquals("?", formatPourcentage(null, 96))
+        assertEquals("?", formatPourcentage(20.0, 0))
+    }
 }

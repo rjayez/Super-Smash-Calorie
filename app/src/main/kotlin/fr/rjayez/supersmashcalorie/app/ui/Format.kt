@@ -27,3 +27,9 @@ internal fun formatTendance(tendance: Double): String {
     val signe = if (valeur > 0.0) "+" else ""
     return signe + String.format(Locale.FRENCH, "%.2f", valeur)
 }
+
+/** Pourcentage consommé arrondi à l'unité, ou « ? » si la valeur consommée est inconnue. */
+internal fun formatPourcentage(consomme: Double?, objectif: Int): String {
+    if (consomme == null || objectif <= 0) return "?"
+    return Math.round(consomme / objectif * 100.0).toString()
+}

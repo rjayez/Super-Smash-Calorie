@@ -6,6 +6,7 @@ import fr.rjayez.supersmashcalorie.domain.DepotJournal
 import fr.rjayez.supersmashcalorie.domain.DepotProfil
 import fr.rjayez.supersmashcalorie.domain.Entree
 import fr.rjayez.supersmashcalorie.domain.NiveauActivite
+import fr.rjayez.supersmashcalorie.domain.ObjectifsMacros
 import fr.rjayez.supersmashcalorie.domain.Profil
 import fr.rjayez.supersmashcalorie.domain.Recette
 import fr.rjayez.supersmashcalorie.domain.Sexe
@@ -318,6 +319,50 @@ class DayViewModelTest {
         advanceUntilIdle()
 
         assertNull(viewModel.state.value.objectifKcal)
+        assertNull(viewModel.state.value.objectifsMacros)
+    }
+
+    @Test
+    fun `avec un profil le jour expose les objectifs de macros`() = runTest(dispatcher) {
+        val profil = Profil(Sexe.HOMME, 35, 175.0, 80.0, NiveauActivite.LEGERE)
+        val viewModel = DayViewModel(FakeJournalRepository(), FakeProfilRepository(profil), dispatcher, midi)
+
+        advanceUntilIdle()
+
+        assertEquals(ObjectifsMacros(96, 88, 235), viewModel.state.value.objectifsMacros)
+    }
+
+    @Test
+    fun `le consommé de macros ignore une valeur inconnue sans la compter`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        journal.entrees += entree(
+            id = 1,
+            creneau = Creneau.DEJEUNER,
+            nom = "Banane",
+            quantiteG = 100.0,
+            kcal = 89.0,
+            proteinesPour100g = 10.0,
+            glucidesPour100g = null,
+            lipidesPour100g = null,
+        )
+        journal.entrees += entree(
+            id = 2,
+            creneau = Creneau.DINER,
+            nom = "Yaourt",
+            quantiteG = 100.0,
+            kcal = 50.1,
+            proteinesPour100g = null,
+            glucidesPour100g = 20.0,
+            lipidesPour100g = null,
+        )
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
+
+        advanceUntilIdle()
+
+        val consomme = viewModel.state.value.consomme
+        assertEquals(10.0, consomme.proteines!!, 1e-9)
+        assertEquals(20.0, consomme.glucides!!, 1e-9)
+        assertNull(consomme.lipides)
     }
 
     @Test
@@ -387,6 +432,9 @@ class DayViewModelTest {
         kcal: Double?,
         jour: LocalDate = this.jour,
         unite: Unite = Unite.G,
+        proteinesPour100g: Double? = 1.0,
+        glucidesPour100g: Double? = 10.0,
+        lipidesPour100g: Double? = 0.5,
     ): Entree = Entree(
         id = id,
         jour = jour,
@@ -395,9 +443,9 @@ class DayViewModelTest {
         alimentNom = nom,
         quantiteG = quantiteG,
         kcalPour100g = kcal,
-        proteinesPour100g = 1.0,
-        glucidesPour100g = 10.0,
-        lipidesPour100g = 0.5,
+        proteinesPour100g = proteinesPour100g,
+        glucidesPour100g = glucidesPour100g,
+        lipidesPour100g = lipidesPour100g,
         unite = unite,
     )
 

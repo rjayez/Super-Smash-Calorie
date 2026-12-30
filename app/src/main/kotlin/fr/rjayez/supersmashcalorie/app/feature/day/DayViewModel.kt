@@ -10,11 +10,13 @@ import fr.rjayez.supersmashcalorie.domain.DepotProfil
 import fr.rjayez.supersmashcalorie.domain.Entree
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
 import fr.rjayez.supersmashcalorie.domain.Journee
+import fr.rjayez.supersmashcalorie.domain.ObjectifsMacros
 import fr.rjayez.supersmashcalorie.domain.Profil
 import fr.rjayez.supersmashcalorie.domain.ResultatQuantite
 import fr.rjayez.supersmashcalorie.domain.apport
 import fr.rjayez.supersmashcalorie.domain.journeeDe
 import fr.rjayez.supersmashcalorie.domain.objectifCalorique
+import fr.rjayez.supersmashcalorie.domain.objectifsMacros
 import fr.rjayez.supersmashcalorie.domain.quantiteDansUnite
 import fr.rjayez.supersmashcalorie.domain.totalApport
 import fr.rjayez.supersmashcalorie.domain.validerQuantite
@@ -51,6 +53,7 @@ data class DayUiState(
     val creneaux: List<CreneauUiState> = emptyList(),
     val consomme: Apport = Apport(kcal = 0.0, proteines = 0.0, glucides = 0.0, lipides = 0.0),
     val objectifKcal: Int? = null,
+    val objectifsMacros: ObjectifsMacros? = null,
     val editQuantity: EditQuantityUiState? = null,
 )
 
@@ -138,6 +141,7 @@ class DayViewModel(
             creneaux = buildCreneaux(journee),
             consomme = totalApport(entrees),
             objectifKcal = profil?.let { objectifCalorique(it) },
+            objectifsMacros = profil?.let { objectifsMacros(it) },
         )
     }
 

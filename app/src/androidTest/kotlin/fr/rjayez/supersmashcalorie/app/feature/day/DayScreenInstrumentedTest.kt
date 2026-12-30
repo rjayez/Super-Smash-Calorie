@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performTextReplacement
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.Entree
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
+import fr.rjayez.supersmashcalorie.domain.ObjectifsMacros
 import fr.rjayez.supersmashcalorie.domain.Unite
 import fr.rjayez.supersmashcalorie.domain.apport
 import fr.rjayez.supersmashcalorie.domain.totalApport
@@ -208,10 +209,33 @@ class DayScreenInstrumentedTest {
         composeRule.onNodeWithText("Consommé : 0 kcal").assertIsDisplayed()
     }
 
+    @Test
+    fun l_écran_affiche_les_barres_de_macros_avec_consommé_objectif_et_pourcentage() {
+        composeRule.setContent {
+            DayScreen(
+                state = state(
+                    entreesPetitDejeuner = listOf(banane),
+                    objectifKcal = 2120,
+                    objectifsMacros = ObjectifsMacros(96, 88, 235),
+                ),
+                onEditClick = {},
+                onEditQuantityChange = {},
+                onEditConfirm = {},
+                onEditCancel = {},
+                onDeleteClick = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Protéines : 20 / 96 g · 21 %").assertIsDisplayed()
+        composeRule.onNodeWithText("Lipides : 10 / 88 g · 11 %").assertIsDisplayed()
+        composeRule.onNodeWithText("Glucides : ? / 235 g · ? %").assertIsDisplayed()
+    }
+
     private fun state(
         entreesPetitDejeuner: List<Entree>,
         editQuantity: EditQuantityUiState? = null,
         objectifKcal: Int? = null,
+        objectifsMacros: ObjectifsMacros? = null,
     ): DayUiState {
         val creneaux = Creneau.entries.map { creneau ->
             val entrees = if (creneau == Creneau.PETIT_DEJEUNER) entreesPetitDejeuner else emptyList()
@@ -226,6 +250,7 @@ class DayScreenInstrumentedTest {
             creneaux = creneaux,
             consomme = totalApport(entreesPetitDejeuner),
             objectifKcal = objectifKcal,
+            objectifsMacros = objectifsMacros,
             editQuantity = editQuantity,
         )
     }
