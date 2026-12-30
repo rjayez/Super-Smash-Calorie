@@ -218,4 +218,26 @@ class SharedComponentsInstrumentedTest {
         composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
             .assertRangeInfoEquals(ProgressBarRangeInfo.Indeterminate)
     }
+
+    @Test
+    fun le_dialog_plein_écran_affiche_son_titre_son_contenu_et_ses_actions() {
+        var valide = false
+        composeRule.setContent {
+            SmashTheme {
+                SmashFullScreenDialog(
+                    title = "Nouvelle combinaison",
+                    onDismiss = {},
+                    actions = {
+                        SmashTextButton(onClick = { valide = true }) { Text("Valider") }
+                    },
+                ) {
+                    Text("Nom")
+                }
+            }
+        }
+        composeRule.onNodeWithText("Nouvelle combinaison").assertIsDisplayed()
+        composeRule.onNodeWithText("Nom").assertIsDisplayed()
+        composeRule.onNodeWithText("Valider").performClick()
+        composeRule.runOnIdle { assertEquals(true, valide) }
+    }
 }

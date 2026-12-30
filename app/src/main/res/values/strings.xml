@@ -72,6 +72,8 @@
     <string name="slot_empty">Aucune entrée</string>
     <string name="combinaison_add">Ajouter une combinaison</string>
     <string name="combinaison_empty">Aucune combinaison</string>
+    <string name="combinaison_empty_hint">Crée une combinaison pour l\'ajouter à un créneau en un geste.</string>
+    <string name="combinaison_actions">Actions de la combinaison</string>
     <string name="combinaison_new_title">Nouvelle combinaison</string>
     <string name="combinaison_edit_title">Modifier la combinaison</string>
     <string name="combinaison_name_label">Nom</string>
@@ -84,9 +86,10 @@
     <string name="close_action">Fermer</string>
     <string name="recette_add">Ajouter une recette</string>
     <string name="recette_empty">Aucune recette</string>
+    <string name="recette_empty_hint">Crée une recette pour l\'ajouter à un créneau en grammes ou en parts.</string>
+    <string name="recette_actions">Actions de la recette</string>
     <string name="recette_new_title">Nouvelle recette</string>
     <string name="recette_edit_title">Modifier la recette</string>
-    <string name="recette_fiche_title">Fiche de la recette</string>
     <string name="recette_name_label">Nom</string>
     <string name="recette_add_ingredient">Ajouter l\'ingrédient</string>
     <string name="recette_remove_ingredient">Retirer</string>

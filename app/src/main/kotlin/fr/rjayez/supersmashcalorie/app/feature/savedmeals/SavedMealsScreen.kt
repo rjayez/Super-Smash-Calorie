@@ -27,9 +27,11 @@ import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.AlimentResultRow
 import fr.rjayez.supersmashcalorie.app.ui.ErrorMessage
-import fr.rjayez.supersmashcalorie.app.ui.SmashButton
+import fr.rjayez.supersmashcalorie.app.ui.ItemActionsMenu
 import fr.rjayez.supersmashcalorie.app.ui.QuantityField
+import fr.rjayez.supersmashcalorie.app.ui.SmashButton
 import fr.rjayez.supersmashcalorie.app.ui.SmashCard
+import fr.rjayez.supersmashcalorie.app.ui.SmashFullScreenDialog
 import fr.rjayez.supersmashcalorie.app.ui.SmashTextButton
 import fr.rjayez.supersmashcalorie.app.ui.formatGrammes
 import fr.rjayez.supersmashcalorie.app.ui.labelRes
@@ -68,15 +70,22 @@ fun SavedMealsScreen(
             .padding(Spacings.md),
         verticalArrangement = Arrangement.spacedBy(Spacings.sm),
     ) {
-        SmashButton(onClick = onAddClick) {
+        SmashButton(onClick = onAddClick, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.combinaison_add))
         }
         if (state.combinaisons.isEmpty()) {
-            Text(
-                text = stringResource(R.string.combinaison_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            SmashCard {
+                Text(
+                    text = stringResource(R.string.combinaison_empty),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    text = stringResource(R.string.combinaison_empty_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = Spacings.xs),
+                )
+            }
         }
         state.combinaisons.forEach { combinaison ->
             CombinaisonRow(
@@ -129,16 +138,19 @@ private fun CombinaisonRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Row {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = Spacings.xs),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             SmashTextButton(onClick = onAjouterClick) {
                 Text(stringResource(R.string.add_action))
             }
-            SmashTextButton(onClick = onEditClick) {
-                Text(stringResource(R.string.edit_action))
-            }
-            SmashTextButton(onClick = onDeleteClick) {
-                Text(stringResource(R.string.delete_action))
-            }
+            ItemActionsMenu(
+                actionsDescription = stringResource(R.string.combinaison_actions),
+                onEditClick = onEditClick,
+                onDeleteClick = onDeleteClick,
+            )
         }
     }
 }
@@ -206,82 +218,72 @@ private fun CombinaisonEditorDialog(
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onCancel,
-        title = {
-            Text(
-                stringResource(
-                    if (editor.id == null) R.string.combinaison_new_title else R.string.combinaison_edit_title,
-                ),
-            )
-        },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(
-                    value = editor.nom,
-                    onValueChange = onNomChange,
-                    label = { Text(stringResource(R.string.combinaison_name_label)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                editor.lignes.forEachIndexed { index, ligne ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = Spacings.sm),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(text = ligne.alimentNom, modifier = Modifier.weight(1f))
-                        SmashTextButton(onClick = { onRemoveLigne(index) }) {
-                            Text(stringResource(R.string.combinaison_remove_line))
-                        }
-                    }
-                    QuantityField(
-                        value = ligne.quantiteInput,
-                        onValueChange = { saisie -> onLigneQuantiteChange(index, saisie) },
-                        error = ligne.quantiteError,
-                    )
-                }
-                OutlinedTextField(
-                    value = editor.query,
-                    onValueChange = onQueryChange,
-                    label = { Text(stringResource(R.string.search_food)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacings.sm),
-                )
-                LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 160.dp)) {
-                    items(editor.results, key = { it.id }) { aliment ->
-                        AlimentResultRow(aliment = aliment, onClick = { onAlimentClick(aliment) })
-                    }
-                }
-                val selectedAliment = editor.selectedAliment
-                if (selectedAliment != null) {
-                    Text(
-                        text = selectedAliment.nom,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(top = Spacings.sm),
-                    )
-                    QuantityField(
-                        value = editor.quantityInput,
-                        onValueChange = onQuantityChange,
-                        error = editor.quantityError,
-                    )
-                    SmashTextButton(onClick = onAddLigne) {
-                        Text(stringResource(R.string.combinaison_add_line))
-                    }
-                }
-                editor.validationError?.let { erreur ->
-                    ErrorMessage(messageRes = erreur.messageRes())
-                }
+    SmashFullScreenDialog(
+        title = stringResource(
+            if (editor.id == null) R.string.combinaison_new_title else R.string.combinaison_edit_title,
+        ),
+        onDismiss = onCancel,
+        actions = {
+            SmashTextButton(onClick = onCancel) {
+                Text(stringResource(R.string.cancel_action))
             }
-        },
-        confirmButton = {
             SmashTextButton(onClick = onConfirm) {
                 Text(stringResource(R.string.confirm_action))
             }
         },
-        dismissButton = {
-            SmashTextButton(onClick = onCancel) {
-                Text(stringResource(R.string.cancel_action))
+    ) {
+        OutlinedTextField(
+            value = editor.nom,
+            onValueChange = onNomChange,
+            label = { Text(stringResource(R.string.combinaison_name_label)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        editor.lignes.forEachIndexed { index, ligne ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(text = ligne.alimentNom, modifier = Modifier.weight(1f))
+                SmashTextButton(onClick = { onRemoveLigne(index) }) {
+                    Text(stringResource(R.string.combinaison_remove_line))
+                }
             }
-        },
-    )
+            QuantityField(
+                value = ligne.quantiteInput,
+                onValueChange = { saisie -> onLigneQuantiteChange(index, saisie) },
+                error = ligne.quantiteError,
+            )
+        }
+        OutlinedTextField(
+            value = editor.query,
+            onValueChange = onQueryChange,
+            label = { Text(stringResource(R.string.search_food)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 160.dp)) {
+            items(editor.results, key = { it.id }) { aliment ->
+                AlimentResultRow(aliment = aliment, onClick = { onAlimentClick(aliment) })
+            }
+        }
+        val selectedAliment = editor.selectedAliment
+        if (selectedAliment != null) {
+            Text(
+                text = selectedAliment.nom,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            QuantityField(
+                value = editor.quantityInput,
+                onValueChange = onQuantityChange,
+                error = editor.quantityError,
+            )
+            SmashTextButton(onClick = onAddLigne) {
+                Text(stringResource(R.string.combinaison_add_line))
+            }
+        }
+        editor.validationError?.let { erreur ->
+            ErrorMessage(messageRes = erreur.messageRes())
+        }
+    }
 }

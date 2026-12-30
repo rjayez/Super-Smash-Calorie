@@ -1,27 +1,15 @@
 package fr.rjayez.supersmashcalorie.app.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
 import fr.rjayez.supersmashcalorie.domain.Apport
@@ -38,7 +26,6 @@ internal fun EntreeRow(
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
     val quantite = formatValeur(quantiteDansUnite(entree))
     val quantiteTexte = if (entree.unite == Unite.CL) {
         stringResource(R.string.entry_quantity_cl, quantite)
@@ -65,36 +52,11 @@ internal fun EntreeRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Box {
-            IconButton(
-                onClick = { menuOpen = true },
-                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_more_vert),
-                    contentDescription = stringResource(R.string.entry_actions),
-                )
-            }
-            DropdownMenu(
-                expanded = menuOpen,
-                onDismissRequest = { menuOpen = false },
-            ) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.edit_action)) },
-                    onClick = {
-                        menuOpen = false
-                        onEditClick()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.delete_action)) },
-                    onClick = {
-                        menuOpen = false
-                        onDeleteClick()
-                    },
-                )
-            }
-        }
+        ItemActionsMenu(
+            actionsDescription = stringResource(R.string.entry_actions),
+            onEditClick = onEditClick,
+            onDeleteClick = onDeleteClick,
+        )
     }
 }
 

@@ -17,6 +17,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -31,12 +32,14 @@ import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.AlimentResultRow
 import fr.rjayez.supersmashcalorie.app.ui.ErrorMessage
+import fr.rjayez.supersmashcalorie.app.ui.ItemActionsMenu
 import fr.rjayez.supersmashcalorie.app.ui.QuantityField
 import fr.rjayez.supersmashcalorie.app.ui.SmashButton
 import fr.rjayez.supersmashcalorie.app.ui.SmashCard
+import fr.rjayez.supersmashcalorie.app.ui.SmashFullScreenDialog
 import fr.rjayez.supersmashcalorie.app.ui.SmashTextButton
-import fr.rjayez.supersmashcalorie.app.ui.formatKcal
 import fr.rjayez.supersmashcalorie.app.ui.formatGrammes
+import fr.rjayez.supersmashcalorie.app.ui.formatKcal
 import fr.rjayez.supersmashcalorie.app.ui.formatValeur
 import fr.rjayez.supersmashcalorie.app.ui.labelRes
 import fr.rjayez.supersmashcalorie.app.ui.messageRes
@@ -80,15 +83,22 @@ fun RecipesScreen(
             .padding(Spacings.md),
         verticalArrangement = Arrangement.spacedBy(Spacings.sm),
     ) {
-        SmashButton(onClick = onAddClick) {
+        SmashButton(onClick = onAddClick, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.recette_add))
         }
         if (state.recettes.isEmpty()) {
-            Text(
-                text = stringResource(R.string.recette_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            SmashCard {
+                Text(
+                    text = stringResource(R.string.recette_empty),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    text = stringResource(R.string.recette_empty_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = Spacings.xs),
+                )
+            }
         }
         state.recettes.forEach { item ->
             RecetteRow(
@@ -154,16 +164,19 @@ private fun RecetteRow(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Row {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = Spacings.xs),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             SmashTextButton(onClick = onAjouterClick) {
                 Text(stringResource(R.string.add_action))
             }
-            SmashTextButton(onClick = onEditClick) {
-                Text(stringResource(R.string.edit_action))
-            }
-            SmashTextButton(onClick = onDeleteClick) {
-                Text(stringResource(R.string.delete_action))
-            }
+            ItemActionsMenu(
+                actionsDescription = stringResource(R.string.recette_actions),
+                onEditClick = onEditClick,
+                onDeleteClick = onDeleteClick,
+            )
         }
     }
 }
@@ -258,41 +271,62 @@ private fun RecetteFicheDialog(
     fiche: RecetteAfficheeUiState,
     onClose: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text(fiche.recette.nom) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text(
-                    text = stringResource(R.string.recette_fiche_title),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Text(text = formatValeursPour100g(fiche.valeursPour100g))
-                Text(
-                    text = stringResource(R.string.recette_poids_part, formatGrammes(fiche.poidsPartG)),
-                )
-                Text(text = formatValeursPart(fiche.valeursPart))
-                Text(
-                    text = stringResource(R.string.recette_ingredients_label),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(top = Spacings.sm),
-                )
-                fiche.recette.ingredients.forEach { ingredient ->
-                    Text(
-                        text = listOf(
-                            ingredient.alimentNom,
-                            stringResource(R.string.entry_quantity, formatGrammes(ingredient.quantiteG)),
-                        ).joinToString(" · "),
-                    )
-                }
-            }
-        },
-        confirmButton = {
+    SmashFullScreenDialog(
+        title = fiche.recette.nom,
+        onDismiss = onClose,
+        actions = {
             SmashTextButton(onClick = onClose) {
                 Text(stringResource(R.string.close_action))
             }
         },
-    )
+    ) {
+        SmashCard {
+            Text(
+                text = formatValeursPour100g(fiche.valeursPour100g),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = stringResource(R.string.recette_poids_part, formatGrammes(fiche.poidsPartG)),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(top = Spacings.sm),
+            )
+            Text(
+                text = formatValeursPart(fiche.valeursPart),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        Text(
+            text = stringResource(R.string.recette_ingredients_label),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(top = Spacings.xs),
+        )
+        SmashCard {
+            fiche.recette.ingredients.forEachIndexed { index, ingredient ->
+                if (index > 0) {
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                        modifier = Modifier.padding(vertical = Spacings.xs),
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = ingredient.alimentNom,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = stringResource(R.string.entry_quantity, formatGrammes(ingredient.quantiteG)),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -310,108 +344,98 @@ private fun RecetteEditorDialog(
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onCancel,
-        title = {
-            Text(
-                stringResource(
-                    if (editor.id == null) R.string.recette_new_title else R.string.recette_edit_title,
-                ),
-            )
-        },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(
-                    value = editor.nom,
-                    onValueChange = onNomChange,
-                    label = { Text(stringResource(R.string.recette_name_label)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                editor.ingredients.forEachIndexed { index, ingredient ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = Spacings.sm),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(text = ingredient.alimentNom, modifier = Modifier.weight(1f))
-                        SmashTextButton(onClick = { onRemoveIngredient(index) }) {
-                            Text(stringResource(R.string.recette_remove_ingredient))
-                        }
-                    }
-                    QuantityField(
-                        value = ingredient.quantiteInput,
-                        onValueChange = { saisie -> onIngredientQuantiteChange(index, saisie) },
-                        error = ingredient.quantiteError,
-                    )
-                }
-                OutlinedTextField(
-                    value = editor.query,
-                    onValueChange = onQueryChange,
-                    label = { Text(stringResource(R.string.search_food)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacings.sm),
-                )
-                LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 160.dp)) {
-                    items(editor.results, key = { it.id }) { aliment ->
-                        AlimentResultRow(aliment = aliment, onClick = { onAlimentClick(aliment) })
-                    }
-                }
-                val selectedAliment = editor.selectedAliment
-                if (selectedAliment != null) {
-                    Text(
-                        text = selectedAliment.nom,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(top = Spacings.sm),
-                    )
-                    QuantityField(
-                        value = editor.quantityInput,
-                        onValueChange = onQuantityChange,
-                        error = editor.quantityError,
-                    )
-                    SmashTextButton(onClick = onAddIngredient) {
-                        Text(stringResource(R.string.recette_add_ingredient))
-                    }
-                }
-                OutlinedTextField(
-                    value = editor.poidsCuitInput,
-                    onValueChange = onPoidsCuitChange,
-                    label = { Text(stringResource(R.string.recette_poids_cuit_label)) },
-                    singleLine = true,
-                    isError = editor.poidsCuitError != null,
-                    supportingText = editor.poidsCuitError?.let { erreur ->
-                        { ErrorMessage(erreur.messageRes()) }
-                    },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacings.sm),
-                )
-                OutlinedTextField(
-                    value = editor.nombrePartsInput,
-                    onValueChange = onNombrePartsChange,
-                    label = { Text(stringResource(R.string.recette_nombre_parts_label)) },
-                    singleLine = true,
-                    isError = editor.nombrePartsError != null,
-                    supportingText = editor.nombrePartsError?.let { erreur ->
-                        { ErrorMessage(erreur.messageRes()) }
-                    },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                editor.validationError?.let { erreur ->
-                    ErrorMessage(messageRes = erreur.messageRes())
-                }
+    SmashFullScreenDialog(
+        title = stringResource(
+            if (editor.id == null) R.string.recette_new_title else R.string.recette_edit_title,
+        ),
+        onDismiss = onCancel,
+        actions = {
+            SmashTextButton(onClick = onCancel) {
+                Text(stringResource(R.string.cancel_action))
             }
-        },
-        confirmButton = {
             SmashTextButton(onClick = onConfirm) {
                 Text(stringResource(R.string.confirm_action))
             }
         },
-        dismissButton = {
-            SmashTextButton(onClick = onCancel) {
-                Text(stringResource(R.string.cancel_action))
+    ) {
+        OutlinedTextField(
+            value = editor.nom,
+            onValueChange = onNomChange,
+            label = { Text(stringResource(R.string.recette_name_label)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        editor.ingredients.forEachIndexed { index, ingredient ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(text = ingredient.alimentNom, modifier = Modifier.weight(1f))
+                SmashTextButton(onClick = { onRemoveIngredient(index) }) {
+                    Text(stringResource(R.string.recette_remove_ingredient))
+                }
             }
-        },
-    )
+            QuantityField(
+                value = ingredient.quantiteInput,
+                onValueChange = { saisie -> onIngredientQuantiteChange(index, saisie) },
+                error = ingredient.quantiteError,
+            )
+        }
+        OutlinedTextField(
+            value = editor.query,
+            onValueChange = onQueryChange,
+            label = { Text(stringResource(R.string.search_food)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 160.dp)) {
+            items(editor.results, key = { it.id }) { aliment ->
+                AlimentResultRow(aliment = aliment, onClick = { onAlimentClick(aliment) })
+            }
+        }
+        val selectedAliment = editor.selectedAliment
+        if (selectedAliment != null) {
+            Text(
+                text = selectedAliment.nom,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            QuantityField(
+                value = editor.quantityInput,
+                onValueChange = onQuantityChange,
+                error = editor.quantityError,
+            )
+            SmashTextButton(onClick = onAddIngredient) {
+                Text(stringResource(R.string.recette_add_ingredient))
+            }
+        }
+        OutlinedTextField(
+            value = editor.poidsCuitInput,
+            onValueChange = onPoidsCuitChange,
+            label = { Text(stringResource(R.string.recette_poids_cuit_label)) },
+            singleLine = true,
+            isError = editor.poidsCuitError != null,
+            supportingText = editor.poidsCuitError?.let { erreur ->
+                { ErrorMessage(erreur.messageRes()) }
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = editor.nombrePartsInput,
+            onValueChange = onNombrePartsChange,
+            label = { Text(stringResource(R.string.recette_nombre_parts_label)) },
+            singleLine = true,
+            isError = editor.nombrePartsError != null,
+            supportingText = editor.nombrePartsError?.let { erreur ->
+                { ErrorMessage(erreur.messageRes()) }
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        editor.validationError?.let { erreur ->
+            ErrorMessage(messageRes = erreur.messageRes())
+        }
+    }
 }
 
 @Composable
