@@ -77,3 +77,23 @@ La limite basse de l'objectif calorique, pour éviter un objectif trop bas :
 - 1 500 kcal par jour pour un homme.
 
 Objectif calorique = maximum entre (dépense - écart) et le plancher. Le plancher s'applique aussi aux propositions d'ajustement. C'est une valeur courante de prudence, pas une valeur ANSES.
+
+## Profil
+
+Les données de l'utilisateur qui servent au calcul de l'objectif calorique : sexe, âge (années), taille (cm), poids actuel (kg), niveau d'activité et Écart courant. Un seul Profil est enregistré dans la base utilisateur.
+
+## Niveau d'activité
+
+L'un des cinq coefficients d'activité appliqués au métabolisme de repos : sédentaire (1,2), légère (1,375), modérée (1,55), active (1,725), très active (1,9).
+
+## Métabolisme de repos
+
+Énergie brûlée au repos, selon la formule de Mifflin-St Jeor : homme = 10 × poids + 6,25 × taille − 5 × âge + 5 ; femme = même formule − 161 (poids en kg, taille en cm, âge en années).
+
+## Dépense
+
+Énergie dépensée par jour : métabolisme de repos × coefficient d'activité.
+
+## Objectif calorique
+
+Calories à consommer par jour : maximum entre (dépense − Écart) et le Plancher, arrondi à l'unité.
