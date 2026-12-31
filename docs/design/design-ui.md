@@ -401,6 +401,7 @@ Les textes visibles réutilisent les chaînes françaises existantes (`strings.x
 ### 4.11 Paysage
 
 - La barre d'onglets et le « + » central restent en bas.
+- Barre d'onglets compacte : icônes seules, sans libellé visible, hauteur 48 dp plus la zone système, « + » central 48 dp. Le nom de chaque onglet reste lu par TalkBack.
 - Jour : deux colonnes. À gauche : reste, consommé / objectif, jauge et 3 barres de macros. À droite : les 4 cartes de créneau. Chaque colonne défile si besoin.
 - Repas et Recettes : cartes en grille de deux colonnes.
 - Écran d'ajout, formulaires, Profil, onboarding : une colonne centrée, largeur maximale 600 dp.

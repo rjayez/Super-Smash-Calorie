@@ -1,5 +1,6 @@
 package fr.rjayez.supersmashcalorie.app.ui
 
+import android.content.res.Configuration
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -33,10 +34,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -87,6 +91,13 @@ private val NavLabelStyle = TextStyle(
     lineHeight = 16.sp,
 )
 
+/** Hauteurs et tailles de la barre d'onglets, en portrait puis en paysage compact. */
+private val NavBarHeight = 64.dp
+private val NavBarLandscapeHeight = 48.dp
+private val NavIconSize = 22.dp
+private val NavPlusSize = 56.dp
+private val NavPlusLandscapeSize = 48.dp
+
 /** Barre d'onglets basse : quatre onglets et le « + » central rouge. */
 @Composable
 internal fun SmashNavigationBar(
@@ -94,15 +105,20 @@ internal fun SmashNavigationBar(
     onDestinationChange: (AppDestination) -> Unit,
     onAddClick: () -> Unit = {},
 ) {
+    // En paysage, la barre perd ses libellés et sa hauteur pour laisser plus de place au contenu.
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val showLabels = !landscape
     Column(modifier = Modifier.fillMaxWidth().background(SmashColors.Surface)) {
         HorizontalDivider(color = SmashColors.Bordure, thickness = 1.dp)
         Box(modifier = Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars)) {
             Row(
-                modifier = Modifier.fillMaxWidth().height(64.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(if (landscape) NavBarLandscapeHeight else NavBarHeight),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TabItem(AppDestination.DAY, destination, onDestinationChange)
-                TabItem(AppDestination.SAVED_MEALS, destination, onDestinationChange)
+                TabItem(AppDestination.DAY, destination, onDestinationChange, showLabels)
+                TabItem(AppDestination.SAVED_MEALS, destination, onDestinationChange, showLabels)
                 Box(
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                     contentAlignment = Alignment.Center,
@@ -110,11 +126,11 @@ internal fun SmashNavigationBar(
                     SmashPlusButton(
                         onClick = onAddClick,
                         contentDescription = stringResource(R.string.add_action),
-                        size = 56.dp,
+                        size = if (landscape) NavPlusLandscapeSize else NavPlusSize,
                     )
                 }
-                TabItem(AppDestination.RECIPES, destination, onDestinationChange)
-                TabItem(AppDestination.PROFILE_WEIGHT, destination, onDestinationChange)
+                TabItem(AppDestination.RECIPES, destination, onDestinationChange, showLabels)
+                TabItem(AppDestination.PROFILE_WEIGHT, destination, onDestinationChange, showLabels)
             }
         }
     }
@@ -125,10 +141,12 @@ private fun RowScope.TabItem(
     item: AppDestination,
     destination: AppDestination,
     onDestinationChange: (AppDestination) -> Unit,
+    showLabels: Boolean,
 ) {
     val selected = destination == item
     val accent = MaterialTheme.colorScheme.primary
     val onAccent = MaterialTheme.colorScheme.onPrimary
+    val label = stringResource(item.labelRes)
     Box(
         modifier = Modifier
             .weight(1f)
@@ -137,6 +155,12 @@ private fun RowScope.TabItem(
                 selected = selected,
                 onClick = { onDestinationChange(item) },
                 role = Role.Tab,
+            )
+            // Sans libellé visible, l'onglet garde son nom pour TalkBack.
+            .then(
+                if (showLabels) Modifier else Modifier.semantics {
+                    contentDescription = label
+                },
             ),
         contentAlignment = Alignment.Center,
     ) {
@@ -144,16 +168,16 @@ private fun RowScope.TabItem(
             Column(
                 modifier = Modifier
                     .background(accent, SkewedShape())
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                    .padding(horizontal = 10.dp, vertical = if (showLabels) 6.dp else 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(
                     painter = painterResource(item.iconRes),
                     contentDescription = null,
                     tint = onAccent,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(NavIconSize),
                 )
-                NavigationLabel(labelRes = item.labelRes, color = onAccent)
+                if (showLabels) NavigationLabel(labelRes = item.labelRes, color = onAccent)
             }
         } else {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -161,9 +185,9 @@ private fun RowScope.TabItem(
                     painter = painterResource(item.iconRes),
                     contentDescription = null,
                     tint = SmashColors.TexteDesactive,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(NavIconSize),
                 )
-                NavigationLabel(labelRes = item.labelRes, color = SmashColors.TexteDesactive)
+                if (showLabels) NavigationLabel(labelRes = item.labelRes, color = SmashColors.TexteDesactive)
             }
         }
     }
