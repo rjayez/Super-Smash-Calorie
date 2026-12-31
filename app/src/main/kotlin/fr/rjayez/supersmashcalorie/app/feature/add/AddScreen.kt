@@ -11,11 +11,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
@@ -38,6 +41,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.AlimentResultRow
@@ -132,66 +136,74 @@ fun AddScreen(
             demanderScan()
         }
     }
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = Spacings.md)
-            .padding(top = Spacings.sm),
-        verticalArrangement = Arrangement.spacedBy(Spacings.sm),
+    BoxWithConstraints(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter,
     ) {
-        if (onBack != null) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_arrow_back),
-                        contentDescription = stringResource(R.string.back_action),
-                        tint = SmashColors.Texte,
-                    )
+        val compactHeight = maxHeight < 240.dp
+        Column(
+            modifier = Modifier
+                .widthIn(max = 600.dp)
+                .fillMaxWidth()
+                .fillMaxHeight()
+                .padding(horizontal = Spacings.md)
+                .padding(top = Spacings.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacings.sm),
+        ) {
+            if (onBack != null && !compactHeight) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_arrow_back),
+                            contentDescription = stringResource(R.string.back_action),
+                            tint = SmashColors.Texte,
+                        )
+                    }
                 }
             }
-        }
-        SmashTextField(
-            value = state.query,
-            onValueChange = onQueryChange,
-            labelRes = R.string.search_food,
-            trailingIcon = {
-                IconButton(onClick = { demanderScan() }) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_scan),
-                        contentDescription = stringResource(R.string.scan_action),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
+            SmashTextField(
+                value = state.query,
+                onValueChange = onQueryChange,
+                labelRes = R.string.search_food,
+                trailingIcon = {
+                    IconButton(onClick = { demanderScan() }) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_scan),
+                            contentDescription = stringResource(R.string.scan_action),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                },
+            )
+            if (permissionRefusee) {
+                ErrorMessage(R.string.scan_permission_denied)
+                SmashTextButton(
+                    onClick = {
+                        permissionRefusee = false
+                        onManualCodeClick()
+                    },
+                ) {
+                    Text(stringResource(R.string.scan_manual_entry))
                 }
-            },
-        )
-        if (permissionRefusee) {
-            ErrorMessage(R.string.scan_permission_denied)
-            SmashTextButton(
-                onClick = {
-                    permissionRefusee = false
-                    onManualCodeClick()
-                },
-            ) {
-                Text(stringResource(R.string.scan_manual_entry))
+                SmashTextButton(
+                    onClick = {
+                        val intent = Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:${context.packageName}"),
+                        )
+                        context.startActivity(intent)
+                    },
+                ) {
+                    Text(stringResource(R.string.scan_settings_action))
+                }
             }
-            SmashTextButton(
-                onClick = {
-                    val intent = Intent(
-                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        Uri.parse("package:${context.packageName}"),
-                    )
-                    context.startActivity(intent)
-                },
-            ) {
-                Text(stringResource(R.string.scan_settings_action))
-            }
-        }
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
-            items(state.results, key = { it.id }) { aliment ->
-                AlimentResultRow(aliment, onClick = { onAlimentClick(aliment) })
+            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                items(state.results, key = { it.id }) { aliment ->
+                    AlimentResultRow(aliment, onClick = { onAlimentClick(aliment) })
+                }
             }
         }
     }

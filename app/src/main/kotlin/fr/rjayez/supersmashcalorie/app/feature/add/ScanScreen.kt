@@ -5,11 +5,16 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,14 +67,15 @@ internal fun ScanScreen(
                     )
                 }
             }
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 contentAlignment = Alignment.Center,
             ) {
                 preview?.invoke()
+                val largeurCadre = minOf(maxWidth * 0.78f, maxHeight * 1.6f)
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(0.78f)
+                        .width(largeurCadre)
                         .aspectRatio(1.6f)
                         .border(3.dp, MaterialTheme.colorScheme.primary, SkewedShape()),
                 )
@@ -99,37 +105,46 @@ internal fun ScanScreen(
             onCancel = onCancel,
             modifier = modifier,
         )
-        is ScanUiState.ManualEntry -> Column(
-            modifier = modifier.fillMaxSize().padding(Spacings.md),
-            verticalArrangement = Arrangement.spacedBy(Spacings.md),
+        is ScanUiState.ManualEntry -> Box(
+            modifier = modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacings.sm),
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 600.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(Spacings.md),
+                verticalArrangement = Arrangement.spacedBy(Spacings.md),
             ) {
-                IconButton(onClick = onCancel) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_arrow_back),
-                        contentDescription = stringResource(R.string.back_action),
-                        tint = SmashColors.Texte,
-                    )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacings.sm),
+                ) {
+                    IconButton(onClick = onCancel) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_arrow_back),
+                            contentDescription = stringResource(R.string.back_action),
+                            tint = SmashColors.Texte,
+                        )
+                    }
+                    SmashTitleBanner(text = stringResource(R.string.scan_manual_title))
                 }
-                SmashTitleBanner(text = stringResource(R.string.scan_manual_title))
-            }
-            SmashTextField(
-                value = scan.codeInput,
-                onValueChange = onManualCodeChange,
-                labelRes = R.string.scan_manual_label,
-                errorRes = if (scan.codeInvalide) R.string.scan_manual_error else null,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacings.sm)) {
-                SmashSecondaryButton(onClick = onCancel) {
-                    Text(stringResource(R.string.cancel_action))
-                }
-                SmashButton(onClick = onManualCodeConfirm) {
-                    Text(stringResource(R.string.confirm_action))
+                SmashTextField(
+                    value = scan.codeInput,
+                    onValueChange = onManualCodeChange,
+                    labelRes = R.string.scan_manual_label,
+                    errorRes = if (scan.codeInvalide) R.string.scan_manual_error else null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacings.sm)) {
+                    SmashSecondaryButton(onClick = onCancel) {
+                        Text(stringResource(R.string.cancel_action))
+                    }
+                    SmashButton(onClick = onManualCodeConfirm) {
+                        Text(stringResource(R.string.confirm_action))
+                    }
                 }
             }
         }

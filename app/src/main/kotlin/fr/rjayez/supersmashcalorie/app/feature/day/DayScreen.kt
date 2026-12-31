@@ -2,8 +2,10 @@ package fr.rjayez.supersmashcalorie.app.feature.day
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -56,107 +58,59 @@ fun DayScreen(
     modifier: Modifier = Modifier,
     onAddClick: (Creneau) -> Unit = {},
 ) {
-    val resteNegatif = (state.resteKcal ?: 0.0) < 0.0
-    val resteTexte = formatKcal(state.resteKcal).replace('-', '−')
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(Spacings.md),
-        verticalArrangement = Arrangement.spacedBy(Spacings.compact),
-    ) {
-        SmashCard(verticalArrangement = Arrangement.spacedBy(Spacings.compact)) {
-            if (resteNegatif) {
-                Text(
-                    text = stringResource(R.string.day_exceeded).uppercase(),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = SmashColors.Ambre,
-                )
-            } else {
-                Text(
-                    text = stringResource(R.string.day_remaining_label),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = SmashColors.TexteSecondaire,
-                )
-            }
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        if (maxWidth > maxHeight) {
             Row(
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(Spacings.xs),
+                modifier = Modifier.fillMaxSize().padding(Spacings.md),
+                horizontalArrangement = Arrangement.spacedBy(Spacings.md),
             ) {
-                Text(
-                    text = resteTexte,
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = when {
-                        resteNegatif -> SmashColors.Ambre
-                        state.resteKcal == null -> SmashColors.TexteDesactive
-                        else -> SmashColors.Texte
-                    },
-                )
-                Text(
-                    text = stringResource(R.string.day_kcal_unit),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = SmashColors.TexteSecondaire,
-                    modifier = Modifier.padding(bottom = Spacings.sm),
-                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(Spacings.compact),
+                ) {
+                    DaySummary(state = state)
+                    MentionCiqual()
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(Spacings.compact),
+                ) {
+                    state.creneaux.forEach { creneauUi ->
+                        CreneauSection(
+                            creneauUi = creneauUi,
+                            onEditClick = onEditClick,
+                            onDeleteClick = onDeleteClick,
+                            onAddClick = { onAddClick(creneauUi.creneau) },
+                        )
+                    }
+                }
             }
-            Text(
-                text = listOf(
-                    stringResource(R.string.day_consumed, formatKcal(state.consomme.kcal)),
-                    "·",
-                    state.objectifKcal?.let { objectif ->
-                        stringResource(R.string.day_goal, objectif.toString())
-                    } ?: stringResource(R.string.day_goal_missing),
-                ).joinToString(" "),
-                style = MaterialTheme.typography.bodyMedium,
-                color = SmashColors.TexteSecondaire,
-            )
-            val objectif = state.objectifKcal
-            val consommeKcal = state.consomme.kcal
-            val jauge = if (objectif != null && objectif > 0 && consommeKcal != null) {
-                (consommeKcal / objectif).toFloat()
-            } else {
-                0f
-            }
-            SmashProgressBar(
-                progress = jauge,
-                color = if (resteNegatif) SmashColors.Ambre else MaterialTheme.colorScheme.primary,
-            )
-            state.objectifsMacros?.let { objectifs ->
-                MacroBar(
-                    label = stringResource(R.string.macro_proteins),
-                    color = SmashColors.Proteines,
-                    consomme = state.consomme.proteines,
-                    objectif = objectifs.proteines,
-                )
-                MacroBar(
-                    label = stringResource(R.string.macro_carbs),
-                    color = SmashColors.Glucides,
-                    consomme = state.consomme.glucides,
-                    objectif = objectifs.glucides,
-                )
-                MacroBar(
-                    label = stringResource(R.string.macro_fat),
-                    color = SmashColors.Lipides,
-                    consomme = state.consomme.lipides,
-                    objectif = objectifs.lipides,
-                )
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(Spacings.md),
+                verticalArrangement = Arrangement.spacedBy(Spacings.compact),
+            ) {
+                DaySummary(state = state)
+                state.creneaux.forEach { creneauUi ->
+                    CreneauSection(
+                        creneauUi = creneauUi,
+                        onEditClick = onEditClick,
+                        onDeleteClick = onDeleteClick,
+                        onAddClick = { onAddClick(creneauUi.creneau) },
+                    )
+                }
+                MentionCiqual()
             }
         }
-        state.creneaux.forEach { creneauUi ->
-            CreneauSection(
-                creneauUi = creneauUi,
-                onEditClick = onEditClick,
-                onDeleteClick = onDeleteClick,
-                onAddClick = { onAddClick(creneauUi.creneau) },
-            )
-        }
-        Text(
-            text = stringResource(R.string.mention_ciqual),
-            style = MaterialTheme.typography.bodySmall,
-            color = SmashColors.TexteSecondaire,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(top = Spacings.xs),
-        )
     }
     val editQuantity = state.editQuantity
     if (editQuantity != null) {
@@ -167,6 +121,100 @@ fun DayScreen(
             onCancel = onEditCancel,
         )
     }
+}
+
+@Composable
+private fun DaySummary(state: DayUiState) {
+    val resteNegatif = (state.resteKcal ?: 0.0) < 0.0
+    val resteTexte = formatKcal(state.resteKcal).replace('-', '−')
+    SmashCard(verticalArrangement = Arrangement.spacedBy(Spacings.compact)) {
+        if (resteNegatif) {
+            Text(
+                text = stringResource(R.string.day_exceeded).uppercase(),
+                style = MaterialTheme.typography.titleSmall,
+                color = SmashColors.Ambre,
+            )
+        } else {
+            Text(
+                text = stringResource(R.string.day_remaining_label),
+                style = MaterialTheme.typography.bodyMedium,
+                color = SmashColors.TexteSecondaire,
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(Spacings.xs),
+        ) {
+            Text(
+                text = resteTexte,
+                style = MaterialTheme.typography.headlineLarge,
+                color = when {
+                    resteNegatif -> SmashColors.Ambre
+                    state.resteKcal == null -> SmashColors.TexteDesactive
+                    else -> SmashColors.Texte
+                },
+            )
+            Text(
+                text = stringResource(R.string.day_kcal_unit),
+                style = MaterialTheme.typography.bodyLarge,
+                color = SmashColors.TexteSecondaire,
+                modifier = Modifier.padding(bottom = Spacings.sm),
+            )
+        }
+        Text(
+            text = listOf(
+                stringResource(R.string.day_consumed, formatKcal(state.consomme.kcal)),
+                "·",
+                state.objectifKcal?.let { objectif ->
+                    stringResource(R.string.day_goal, objectif.toString())
+                } ?: stringResource(R.string.day_goal_missing),
+            ).joinToString(" "),
+            style = MaterialTheme.typography.bodyMedium,
+            color = SmashColors.TexteSecondaire,
+        )
+        val objectif = state.objectifKcal
+        val consommeKcal = state.consomme.kcal
+        val jauge = if (objectif != null && objectif > 0 && consommeKcal != null) {
+            (consommeKcal / objectif).toFloat()
+        } else {
+            0f
+        }
+        SmashProgressBar(
+            progress = jauge,
+            color = if (resteNegatif) SmashColors.Ambre else MaterialTheme.colorScheme.primary,
+        )
+        state.objectifsMacros?.let { objectifs ->
+            MacroBar(
+                label = stringResource(R.string.macro_proteins),
+                color = SmashColors.Proteines,
+                consomme = state.consomme.proteines,
+                objectif = objectifs.proteines,
+            )
+            MacroBar(
+                label = stringResource(R.string.macro_carbs),
+                color = SmashColors.Glucides,
+                consomme = state.consomme.glucides,
+                objectif = objectifs.glucides,
+            )
+            MacroBar(
+                label = stringResource(R.string.macro_fat),
+                color = SmashColors.Lipides,
+                consomme = state.consomme.lipides,
+                objectif = objectifs.lipides,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MentionCiqual() {
+    Text(
+        text = stringResource(R.string.mention_ciqual),
+        style = MaterialTheme.typography.bodySmall,
+        color = SmashColors.TexteSecondaire,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(top = Spacings.xs),
+    )
 }
 
 @Composable
