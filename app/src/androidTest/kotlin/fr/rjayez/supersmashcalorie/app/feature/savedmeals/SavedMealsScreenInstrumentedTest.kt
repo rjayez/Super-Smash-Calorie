@@ -183,7 +183,7 @@ class SavedMealsScreenInstrumentedTest {
             .performScrollTo()
             .performTextReplacement("Déjeuner")
         composeRule.onNodeWithText("Rechercher un aliment").performScrollTo().performTextReplacement("beurre")
-        composeRule.onNodeWithText("Valider").performClick()
+        composeRule.onNodeWithText("Enregistrer").performClick()
         composeRule.onNodeWithText("Annuler").performClick()
         composeRule.runOnIdle {
             assertEquals("Déjeuner", state.editor?.nom)

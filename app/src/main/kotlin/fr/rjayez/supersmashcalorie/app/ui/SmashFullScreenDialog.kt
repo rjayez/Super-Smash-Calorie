@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -93,10 +94,12 @@ internal fun SmashFullScreenDialog(
                         .weight(1f)
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = Spacings.md),
+                        .padding(horizontal = Spacings.md)
+                        .padding(bottom = Spacings.sm),
                     verticalArrangement = Arrangement.spacedBy(Spacings.sm),
                     content = content,
                 )
+                HorizontalDivider(color = SmashColors.Bordure)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

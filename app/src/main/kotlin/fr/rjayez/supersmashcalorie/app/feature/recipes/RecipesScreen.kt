@@ -359,7 +359,7 @@ private fun RecetteEditorDialog(
                 Text(stringResource(R.string.cancel_action))
             }
             SmashButton(onClick = onConfirm) {
-                Text(stringResource(R.string.confirm_action))
+                Text(stringResource(R.string.editor_save_action))
             }
         },
     ) {
@@ -396,11 +396,6 @@ private fun RecetteEditorDialog(
             onValueChange = onQueryChange,
             labelRes = R.string.search_food,
         )
-        LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 160.dp)) {
-            items(editor.results, key = { it.id }) { aliment ->
-                AlimentResultRow(aliment = aliment, onClick = { onAlimentClick(aliment) })
-            }
-        }
         val selectedAliment = editor.selectedAliment
         if (selectedAliment != null) {
             Text(
@@ -415,6 +410,11 @@ private fun RecetteEditorDialog(
             )
             SmashTextButton(onClick = onAddIngredient) {
                 Text(stringResource(R.string.recette_add_ingredient))
+            }
+        }
+        LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 160.dp)) {
+            items(editor.results, key = { it.id }) { aliment ->
+                AlimentResultRow(aliment = aliment, onClick = { onAlimentClick(aliment) })
             }
         }
         SmashTextField(

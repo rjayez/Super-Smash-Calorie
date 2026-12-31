@@ -66,6 +66,7 @@
     <string name="delete_action">Supprimer</string>
     <string name="entry_actions">Actions de l\'entrée</string>
     <string name="confirm_action">Valider</string>
+    <string name="editor_save_action">Enregistrer</string>
     <string name="edit_quantity_title">Modifier la quantité</string>
     <string name="entry_quantity">%1$s g</string>
     <string name="entry_quantity_cl">%1$s cl</string>

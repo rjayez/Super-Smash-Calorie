@@ -235,7 +235,7 @@ private fun CombinaisonEditorDialog(
                 Text(stringResource(R.string.cancel_action))
             }
             SmashButton(onClick = onConfirm) {
-                Text(stringResource(R.string.confirm_action))
+                Text(stringResource(R.string.editor_save_action))
             }
         },
     ) {
@@ -272,11 +272,6 @@ private fun CombinaisonEditorDialog(
             onValueChange = onQueryChange,
             labelRes = R.string.search_food,
         )
-        LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 160.dp)) {
-            items(editor.results, key = { it.id }) { aliment ->
-                AlimentResultRow(aliment = aliment, onClick = { onAlimentClick(aliment) })
-            }
-        }
         val selectedAliment = editor.selectedAliment
         if (selectedAliment != null) {
             Text(
@@ -291,6 +286,11 @@ private fun CombinaisonEditorDialog(
             )
             SmashTextButton(onClick = onAddLigne) {
                 Text(stringResource(R.string.combinaison_add_line))
+            }
+        }
+        LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 160.dp)) {
+            items(editor.results, key = { it.id }) { aliment ->
+                AlimentResultRow(aliment = aliment, onClick = { onAlimentClick(aliment) })
             }
         }
         editor.validationError?.takeIf { it != ErreurCombinaison.NOM_VIDE }?.let { erreur ->

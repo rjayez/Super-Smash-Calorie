@@ -27,6 +27,7 @@ import fr.rjayez.supersmashcalorie.app.ui.SmashButton
 import fr.rjayez.supersmashcalorie.app.ui.SmashCard
 import fr.rjayez.supersmashcalorie.app.ui.SmashSecondaryButton
 import fr.rjayez.supersmashcalorie.app.ui.SmashTextField
+import fr.rjayez.supersmashcalorie.app.ui.SmashTitleBanner
 import fr.rjayez.supersmashcalorie.app.ui.SmashTextButton
 import fr.rjayez.supersmashcalorie.app.ui.theme.SkewedShape
 import fr.rjayez.supersmashcalorie.app.ui.theme.SmashColors
@@ -114,11 +115,7 @@ internal fun ScanScreen(
                         tint = SmashColors.Texte,
                     )
                 }
-                Text(
-                    text = stringResource(R.string.scan_manual_title).uppercase(),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = SmashColors.Texte,
-                )
+                SmashTitleBanner(text = stringResource(R.string.scan_manual_title))
             }
             SmashTextField(
                 value = scan.codeInput,

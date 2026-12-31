@@ -240,7 +240,7 @@ class RecipesScreenInstrumentedTest {
         composeRule.onNodeWithText("Nombre de parts").performScrollTo().remplacerTexteSansClavier("6")
         composeRule.onNodeWithText("Retirer").performScrollTo().performClick()
         composeRule.onNodeWithText("Ajouter l'ingrédient").performScrollTo().performClick()
-        composeRule.onNodeWithText("Valider").performClick()
+        composeRule.onNodeWithText("Enregistrer").performClick()
         composeRule.onNodeWithText("Annuler").performClick()
         composeRule.runOnIdle {
             assertEquals("Tarte", state.editor?.nom)
