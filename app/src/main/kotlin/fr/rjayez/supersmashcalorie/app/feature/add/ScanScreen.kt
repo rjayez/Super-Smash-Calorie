@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
+import fr.rjayez.supersmashcalorie.app.ui.FormLayout
 import fr.rjayez.supersmashcalorie.app.ui.SmashButton
 import fr.rjayez.supersmashcalorie.app.ui.SmashCard
 import fr.rjayez.supersmashcalorie.app.ui.SmashSecondaryButton
@@ -111,7 +112,7 @@ internal fun ScanScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .widthIn(max = 600.dp)
+                    .widthIn(max = FormLayout.maxWidth)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(Spacings.md),

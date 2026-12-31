@@ -3,15 +3,17 @@ package fr.rjayez.supersmashcalorie.app.ui
 import android.os.Build
 import android.view.WindowManager
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
@@ -71,20 +73,32 @@ internal fun SmashFullScreenDialog(
             }
             onDispose {}
         }
+        val compact = isCompactLandscapeForm()
+        val topInset = topSystemInset()
+        val dialogInsets = if (compact) {
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+        } else {
+            WindowInsets.safeDrawing
+        }
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = SmashColors.Fond,
             contentColor = SmashColors.Texte,
         ) {
-            BoxWithConstraints(
-                modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+            Box(
+                modifier = Modifier.fillMaxSize().windowInsetsPadding(dialogInsets),
                 contentAlignment = Alignment.TopCenter,
             ) {
-            val compactHeight = maxHeight < 240.dp
             Column(
-                modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth().fillMaxHeight(),
+                modifier = Modifier
+                    .widthIn(max = FormLayout.maxWidth)
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .padding(
+                        top = if (compact) topInset + FormLayout.compactTopSpacing else 0.dp,
+                    ),
             ) {
-                if (!compactHeight) {
+                if (!compact) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacings.sm, vertical = Spacings.sm),
                         verticalAlignment = Alignment.CenterVertically,
@@ -107,13 +121,12 @@ internal fun SmashFullScreenDialog(
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = Spacings.md)
                         .padding(
-                            top = if (compactHeight) 32.dp else 0.dp,
-                            bottom = if (compactHeight) Spacings.xs else Spacings.sm,
+                            bottom = if (compact) FormLayout.compactBottomSpacing else Spacings.sm,
                         ),
                     verticalArrangement = Arrangement.spacedBy(Spacings.sm),
                 ) {
                     content()
-                    if (compactHeight) {
+                    if (compact) {
                         HorizontalDivider(color = SmashColors.Bordure)
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(vertical = Spacings.xs),
@@ -123,7 +136,7 @@ internal fun SmashFullScreenDialog(
                         )
                     }
                 }
-                if (!compactHeight) {
+                if (!compact) {
                     HorizontalDivider(color = SmashColors.Bordure)
                     Row(
                         modifier = Modifier

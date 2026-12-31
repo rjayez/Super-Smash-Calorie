@@ -11,7 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -41,12 +40,12 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.AlimentResultRow
 import fr.rjayez.supersmashcalorie.app.ui.CreneauChips
 import fr.rjayez.supersmashcalorie.app.ui.ErrorMessage
+import fr.rjayez.supersmashcalorie.app.ui.FormLayout
 import fr.rjayez.supersmashcalorie.app.ui.QuantityField
 import fr.rjayez.supersmashcalorie.app.ui.SmashBottomSheet
 import fr.rjayez.supersmashcalorie.app.ui.SmashButton
@@ -58,6 +57,7 @@ import fr.rjayez.supersmashcalorie.app.ui.SmashTextButton
 import fr.rjayez.supersmashcalorie.app.ui.formatGrammes
 import fr.rjayez.supersmashcalorie.app.ui.formatKcal
 import fr.rjayez.supersmashcalorie.app.ui.formatValeur
+import fr.rjayez.supersmashcalorie.app.ui.isCompactLandscapeForm
 import fr.rjayez.supersmashcalorie.app.ui.messageRes
 import fr.rjayez.supersmashcalorie.app.ui.theme.SkewedShape
 import fr.rjayez.supersmashcalorie.app.ui.theme.SmashColors
@@ -136,21 +136,21 @@ fun AddScreen(
             demanderScan()
         }
     }
-    BoxWithConstraints(
+    val compact = isCompactLandscapeForm()
+    Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
     ) {
-        val compactHeight = maxHeight < 240.dp
         Column(
             modifier = Modifier
-                .widthIn(max = 600.dp)
+                .widthIn(max = FormLayout.maxWidth)
                 .fillMaxWidth()
                 .fillMaxHeight()
                 .padding(horizontal = Spacings.md)
                 .padding(top = Spacings.sm),
             verticalArrangement = Arrangement.spacedBy(Spacings.sm),
         ) {
-            if (onBack != null && !compactHeight) {
+            if (onBack != null && !compact) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
