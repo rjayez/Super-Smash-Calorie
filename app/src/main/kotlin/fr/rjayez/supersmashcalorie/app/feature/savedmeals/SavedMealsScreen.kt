@@ -1,13 +1,19 @@
 package fr.rjayez.supersmashcalorie.app.feature.savedmeals
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -79,36 +85,51 @@ fun SavedMealsScreen(
         return
     }
     Column(modifier = modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(Spacings.md),
-            verticalArrangement = Arrangement.spacedBy(Spacings.compact),
+        BoxWithConstraints(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
-            if (state.combinaisons.isEmpty()) {
-                SmashCard {
-                    Text(
-                        text = stringResource(R.string.combinaison_empty),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = SmashColors.Texte,
-                    )
-                    Text(
-                        text = stringResource(R.string.combinaison_empty_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = SmashColors.TexteSecondaire,
-                        modifier = Modifier.padding(top = Spacings.xs),
-                    )
+            if (maxWidth > maxHeight) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(Spacings.md),
+                    horizontalArrangement = Arrangement.spacedBy(Spacings.compact),
+                    verticalArrangement = Arrangement.spacedBy(Spacings.compact),
+                ) {
+                    if (state.combinaisons.isEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            CombinaisonEmptyCard()
+                        }
+                    }
+                    gridItems(state.combinaisons, key = { it.id }) { combinaison ->
+                        CombinaisonRow(
+                            combinaison = combinaison,
+                            onAjouterClick = { onAjouterClick(combinaison) },
+                            onEditClick = { onEditClick(combinaison) },
+                            onDeleteClick = { onDeleteClick(combinaison) },
+                        )
+                    }
                 }
-            }
-            state.combinaisons.forEach { combinaison ->
-                CombinaisonRow(
-                    combinaison = combinaison,
-                    onAjouterClick = { onAjouterClick(combinaison) },
-                    onEditClick = { onEditClick(combinaison) },
-                    onDeleteClick = { onDeleteClick(combinaison) },
-                )
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(Spacings.md),
+                    verticalArrangement = Arrangement.spacedBy(Spacings.compact),
+                ) {
+                    if (state.combinaisons.isEmpty()) {
+                        CombinaisonEmptyCard()
+                    }
+                    state.combinaisons.forEach { combinaison ->
+                        CombinaisonRow(
+                            combinaison = combinaison,
+                            onAjouterClick = { onAjouterClick(combinaison) },
+                            onEditClick = { onEditClick(combinaison) },
+                            onDeleteClick = { onDeleteClick(combinaison) },
+                        )
+                    }
+                }
             }
         }
         SmashButton(
@@ -127,6 +148,23 @@ fun SavedMealsScreen(
             onCreneauChange = onAjoutCreneauChange,
             onConfirm = onAjoutConfirm,
             onCancel = onAjoutCancel,
+        )
+    }
+}
+
+@Composable
+private fun CombinaisonEmptyCard() {
+    SmashCard {
+        Text(
+            text = stringResource(R.string.combinaison_empty),
+            style = MaterialTheme.typography.bodyLarge,
+            color = SmashColors.Texte,
+        )
+        Text(
+            text = stringResource(R.string.combinaison_empty_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = SmashColors.TexteSecondaire,
+            modifier = Modifier.padding(top = Spacings.xs),
         )
     }
 }

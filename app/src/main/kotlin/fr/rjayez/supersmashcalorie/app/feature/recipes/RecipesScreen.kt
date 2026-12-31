@@ -2,13 +2,19 @@ package fr.rjayez.supersmashcalorie.app.feature.recipes
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -100,37 +106,53 @@ fun RecipesScreen(
         return
     }
     Column(modifier = modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(Spacings.md),
-            verticalArrangement = Arrangement.spacedBy(Spacings.compact),
+        BoxWithConstraints(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
-            if (state.recettes.isEmpty()) {
-                SmashCard {
-                    Text(
-                        text = stringResource(R.string.recette_empty),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = SmashColors.Texte,
-                    )
-                    Text(
-                        text = stringResource(R.string.recette_empty_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = SmashColors.TexteSecondaire,
-                        modifier = Modifier.padding(top = Spacings.xs),
-                    )
+            if (maxWidth > maxHeight) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(Spacings.md),
+                    horizontalArrangement = Arrangement.spacedBy(Spacings.compact),
+                    verticalArrangement = Arrangement.spacedBy(Spacings.compact),
+                ) {
+                    if (state.recettes.isEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            RecetteEmptyCard()
+                        }
+                    }
+                    gridItems(state.recettes, key = { it.recette.id }) { item ->
+                        RecetteRow(
+                            item = item,
+                            onClick = { onRecetteClick(item) },
+                            onAjouterClick = { onAjouterClick(item) },
+                            onEditClick = { onEditClick(item) },
+                            onDeleteClick = { onDeleteClick(item) },
+                        )
+                    }
                 }
-            }
-            state.recettes.forEach { item ->
-                RecetteRow(
-                    item = item,
-                    onClick = { onRecetteClick(item) },
-                    onAjouterClick = { onAjouterClick(item) },
-                    onEditClick = { onEditClick(item) },
-                    onDeleteClick = { onDeleteClick(item) },
-                )
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(Spacings.md),
+                    verticalArrangement = Arrangement.spacedBy(Spacings.compact),
+                ) {
+                    if (state.recettes.isEmpty()) {
+                        RecetteEmptyCard()
+                    }
+                    state.recettes.forEach { item ->
+                        RecetteRow(
+                            item = item,
+                            onClick = { onRecetteClick(item) },
+                            onAjouterClick = { onAjouterClick(item) },
+                            onEditClick = { onEditClick(item) },
+                            onDeleteClick = { onDeleteClick(item) },
+                        )
+                    }
+                }
             }
         }
         SmashButton(
@@ -151,6 +173,23 @@ fun RecipesScreen(
             onQuantiteChange = onAjoutQuantiteChange,
             onConfirm = onAjoutConfirm,
             onCancel = onAjoutCancel,
+        )
+    }
+}
+
+@Composable
+private fun RecetteEmptyCard() {
+    SmashCard {
+        Text(
+            text = stringResource(R.string.recette_empty),
+            style = MaterialTheme.typography.bodyLarge,
+            color = SmashColors.Texte,
+        )
+        Text(
+            text = stringResource(R.string.recette_empty_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = SmashColors.TexteSecondaire,
+            modifier = Modifier.padding(top = Spacings.xs),
         )
     }
 }
