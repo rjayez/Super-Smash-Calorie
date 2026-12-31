@@ -209,8 +209,7 @@ class DayScreenInstrumentedTest {
             )
         }
 
-        composeRule.onNodeWithText("Objectif : 2120 kcal").assertIsDisplayed()
-        composeRule.onNodeWithText("Consommé : 0 kcal").assertIsDisplayed()
+        composeRule.onNodeWithText("Consommé : 0 kcal · Objectif : 2120 kcal").assertIsDisplayed()
         composeRule.onNodeWithText("Reste").assertIsDisplayed()
         composeRule.onNodeWithText("2120").assertIsDisplayed()
         composeRule.onNodeWithText("kcal").assertIsDisplayed()
@@ -246,7 +245,7 @@ class DayScreenInstrumentedTest {
             )
         }
 
-        composeRule.onNodeWithText("Objectif : à définir dans Profil").assertIsDisplayed()
+        composeRule.onNodeWithText("Consommé : 0 kcal · Objectif : à définir dans Profil").assertIsDisplayed()
         composeRule.onNodeWithText("Reste").assertIsDisplayed()
         composeRule.onNodeWithText("?").assertIsDisplayed()
     }

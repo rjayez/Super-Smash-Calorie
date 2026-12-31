@@ -53,7 +53,7 @@ internal fun SmashTitleBanner(
         modifier = modifier
             .heightIn(min = 44.dp)
             .background(MaterialTheme.colorScheme.primary, SkewedShape())
-            .padding(start = 22.dp, end = 18.dp, top = 4.dp, bottom = 4.dp),
+            .padding(start = 18.dp, end = 14.dp, top = 4.dp, bottom = 4.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(
@@ -103,7 +103,7 @@ internal fun SmashScreenFrame(
                         .windowInsetsPadding(WindowInsets.statusBars)
                         .padding(horizontal = Spacings.sm, vertical = Spacings.sm),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacings.sm),
+                    horizontalArrangement = Arrangement.spacedBy(Spacings.xs),
                 ) {
                     if (onBack != null) {
                         IconButton(onClick = onBack) {

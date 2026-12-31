@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
+import fr.rjayez.supersmashcalorie.app.ui.theme.SmashColors
 
 /** Message d'erreur commun en ambre, avec petite icône d'alerte, annoncé par les lecteurs d'écran. */
 @Composable
@@ -29,12 +30,12 @@ internal fun ErrorMessage(@StringRes messageRes: Int, modifier: Modifier = Modif
         Icon(
             painter = painterResource(R.drawable.ic_alert),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.error,
+            tint = SmashColors.Ambre,
             modifier = Modifier.size(16.dp),
         )
         Text(
             text = stringResource(messageRes),
-            color = MaterialTheme.colorScheme.error,
+            color = SmashColors.Ambre,
             style = MaterialTheme.typography.bodyMedium,
         )
     }

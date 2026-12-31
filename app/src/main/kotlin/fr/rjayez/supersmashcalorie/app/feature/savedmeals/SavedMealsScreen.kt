@@ -78,37 +78,45 @@ fun SavedMealsScreen(
         )
         return
     }
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(Spacings.md),
-        verticalArrangement = Arrangement.spacedBy(Spacings.compact),
-    ) {
-        if (state.combinaisons.isEmpty()) {
-            SmashCard {
-                Text(
-                    text = stringResource(R.string.combinaison_empty),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = SmashColors.Texte,
-                )
-                Text(
-                    text = stringResource(R.string.combinaison_empty_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = SmashColors.TexteSecondaire,
-                    modifier = Modifier.padding(top = Spacings.xs),
+    Column(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(Spacings.md),
+            verticalArrangement = Arrangement.spacedBy(Spacings.compact),
+        ) {
+            if (state.combinaisons.isEmpty()) {
+                SmashCard {
+                    Text(
+                        text = stringResource(R.string.combinaison_empty),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = SmashColors.Texte,
+                    )
+                    Text(
+                        text = stringResource(R.string.combinaison_empty_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SmashColors.TexteSecondaire,
+                        modifier = Modifier.padding(top = Spacings.xs),
+                    )
+                }
+            }
+            state.combinaisons.forEach { combinaison ->
+                CombinaisonRow(
+                    combinaison = combinaison,
+                    onAjouterClick = { onAjouterClick(combinaison) },
+                    onEditClick = { onEditClick(combinaison) },
+                    onDeleteClick = { onDeleteClick(combinaison) },
                 )
             }
         }
-        state.combinaisons.forEach { combinaison ->
-            CombinaisonRow(
-                combinaison = combinaison,
-                onAjouterClick = { onAjouterClick(combinaison) },
-                onEditClick = { onEditClick(combinaison) },
-                onDeleteClick = { onDeleteClick(combinaison) },
-            )
-        }
-        SmashButton(onClick = onAddClick, modifier = Modifier.fillMaxWidth()) {
+        SmashButton(
+            onClick = onAddClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacings.md, vertical = Spacings.compact),
+        ) {
             Text(stringResource(R.string.combinaison_add))
         }
     }

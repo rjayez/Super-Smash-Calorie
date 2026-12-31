@@ -99,28 +99,17 @@ fun DayScreen(
                     modifier = Modifier.padding(bottom = Spacings.sm),
                 )
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacings.xs),
-            ) {
-                Text(
-                    text = stringResource(R.string.day_consumed, formatKcal(state.consomme.kcal)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = SmashColors.TexteSecondaire,
-                )
-                Text(
-                    text = "·",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = SmashColors.TexteSecondaire,
-                )
-                Text(
-                    text = state.objectifKcal?.let { objectif ->
+            Text(
+                text = listOf(
+                    stringResource(R.string.day_consumed, formatKcal(state.consomme.kcal)),
+                    "·",
+                    state.objectifKcal?.let { objectif ->
                         stringResource(R.string.day_goal, objectif.toString())
                     } ?: stringResource(R.string.day_goal_missing),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = SmashColors.TexteSecondaire,
-                )
-            }
+                ).joinToString(" "),
+                style = MaterialTheme.typography.bodyMedium,
+                color = SmashColors.TexteSecondaire,
+            )
             val objectif = state.objectifKcal
             val consommeKcal = state.consomme.kcal
             val jauge = if (objectif != null && objectif > 0 && consommeKcal != null) {

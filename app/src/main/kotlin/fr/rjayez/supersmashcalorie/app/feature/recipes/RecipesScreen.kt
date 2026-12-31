@@ -99,38 +99,46 @@ fun RecipesScreen(
         RecetteFicheDialog(fiche = fiche, onClose = onFicheClose)
         return
     }
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(Spacings.md),
-        verticalArrangement = Arrangement.spacedBy(Spacings.compact),
-    ) {
-        if (state.recettes.isEmpty()) {
-            SmashCard {
-                Text(
-                    text = stringResource(R.string.recette_empty),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = SmashColors.Texte,
-                )
-                Text(
-                    text = stringResource(R.string.recette_empty_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = SmashColors.TexteSecondaire,
-                    modifier = Modifier.padding(top = Spacings.xs),
+    Column(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(Spacings.md),
+            verticalArrangement = Arrangement.spacedBy(Spacings.compact),
+        ) {
+            if (state.recettes.isEmpty()) {
+                SmashCard {
+                    Text(
+                        text = stringResource(R.string.recette_empty),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = SmashColors.Texte,
+                    )
+                    Text(
+                        text = stringResource(R.string.recette_empty_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SmashColors.TexteSecondaire,
+                        modifier = Modifier.padding(top = Spacings.xs),
+                    )
+                }
+            }
+            state.recettes.forEach { item ->
+                RecetteRow(
+                    item = item,
+                    onClick = { onRecetteClick(item) },
+                    onAjouterClick = { onAjouterClick(item) },
+                    onEditClick = { onEditClick(item) },
+                    onDeleteClick = { onDeleteClick(item) },
                 )
             }
         }
-        state.recettes.forEach { item ->
-            RecetteRow(
-                item = item,
-                onClick = { onRecetteClick(item) },
-                onAjouterClick = { onAjouterClick(item) },
-                onEditClick = { onEditClick(item) },
-                onDeleteClick = { onDeleteClick(item) },
-            )
-        }
-        SmashButton(onClick = onAddClick, modifier = Modifier.fillMaxWidth()) {
+        SmashButton(
+            onClick = onAddClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacings.md, vertical = Spacings.compact),
+        ) {
             Text(stringResource(R.string.recette_add))
         }
     }
