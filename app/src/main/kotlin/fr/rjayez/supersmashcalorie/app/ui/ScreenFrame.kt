@@ -22,7 +22,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -78,15 +80,25 @@ internal fun SmashScreenFrame(
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     feedback: ActionFeedback? = null,
+    feedbackMessage: String? = null,
+    feedbackActionRes: Int? = null,
+    feedbackKey: Any? = null,
+    onFeedbackAction: () -> Unit = {},
     onFeedbackShown: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    val feedbackMessage = feedback?.let { stringResource(it.messageRes()) }
-    LaunchedEffect(feedback, feedbackMessage) {
-        if (feedbackMessage != null) {
-            snackbarHostState.showSnackbar(feedbackMessage)
+    val message = feedbackMessage ?: feedback?.let { stringResource(it.messageRes()) }
+    val actionLabel = feedbackActionRes?.let { stringResource(it) }
+    LaunchedEffect(message, actionLabel, feedbackKey) {
+        if (message != null) {
+            val result = snackbarHostState.showSnackbar(
+                message = message,
+                actionLabel = actionLabel,
+                duration = SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) onFeedbackAction()
             onFeedbackShown()
         }
     }

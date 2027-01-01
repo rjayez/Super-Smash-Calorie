@@ -119,13 +119,54 @@ class ScreenFrameInstrumentedTest {
             SmashTheme {
                 SmashScreenFrame(
                     titleRes = R.string.screen_day,
-                    feedback = ActionFeedback.ENTREE_AJOUTEE,
+                    feedback = ActionFeedback.ENTREE_MODIFIEE,
                 ) { innerPadding ->
                     Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {}
                 }
             }
         }
-        composeRule.onNodeWithText("Entrée ajoutée.").assertIsDisplayed()
+        composeRule.onNodeWithText("Entrée modifiée.").assertIsDisplayed()
+    }
+
+    @Test
+    fun le_cadre_affiche_un_bandeau_avec_action_et_déclenche_l_action() {
+        var actionDeclenchee = false
+        composeRule.setContent {
+            SmashTheme {
+                SmashScreenFrame(
+                    titleRes = null,
+                    feedbackMessage = "Ajouté au Déjeuner",
+                    feedbackActionRes = R.string.feedback_view_day,
+                    onFeedbackAction = { actionDeclenchee = true },
+                ) { innerPadding ->
+                    Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {}
+                }
+            }
+        }
+        composeRule.onNodeWithText("Ajouté au Déjeuner").assertIsDisplayed()
+        composeRule.onNodeWithText("Voir le Jour").assertIsDisplayed().performClick()
+        composeRule.runOnIdle { assertTrue(actionDeclenchee) }
+    }
+
+    @Test
+    fun un_nouveau_retour_relance_le_bandeau_avec_le_même_message() {
+        var feedbackKey by mutableStateOf(1)
+        composeRule.setContent {
+            SmashTheme {
+                SmashScreenFrame(
+                    titleRes = null,
+                    feedbackMessage = "Ajouté au Déjeuner",
+                    feedbackActionRes = R.string.feedback_view_day,
+                    feedbackKey = feedbackKey,
+                ) { innerPadding ->
+                    Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {}
+                }
+            }
+        }
+        composeRule.onNodeWithText("Voir le Jour").performClick()
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { feedbackKey = 2 }
+        composeRule.onNodeWithText("Voir le Jour").assertIsDisplayed()
     }
 
     @Test

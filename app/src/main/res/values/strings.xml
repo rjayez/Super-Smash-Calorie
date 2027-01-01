@@ -169,7 +169,11 @@
     <string name="proposition_accepter">Accepter</string>
     <string name="proposition_refuser">Refuser</string>
     <string name="proposition_plus_tard">Plus tard</string>
-    <string name="feedback_entry_added">Entrée ajoutée.</string>
+    <string name="feedback_added_to_petit_dejeuner">Ajouté au Petit-déjeuner</string>
+    <string name="feedback_added_to_dejeuner">Ajouté au Déjeuner</string>
+    <string name="feedback_added_to_diner">Ajouté au Dîner</string>
+    <string name="feedback_added_to_collation">Ajouté à la Collation</string>
+    <string name="feedback_view_day">Voir le Jour</string>
     <string name="feedback_entry_modified">Entrée modifiée.</string>
     <string name="feedback_entry_deleted">Entrée supprimée.</string>
     <string name="feedback_combinaison_saved">Combinaison enregistrée.</string>

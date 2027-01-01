@@ -306,7 +306,13 @@ fun SmashApp(
         SmashTheme(accent = SectionAccent.CYAN) {
             SmashScreenFrame(
                 titleRes = null,
-                feedback = addState.feedback,
+                feedbackMessage = addState.feedback?.let { stringResource(it.messageRes()) },
+                feedbackActionRes = if (addState.feedback != null) R.string.feedback_view_day else null,
+                feedbackKey = addState.feedback,
+                onFeedbackAction = {
+                    destination = AppDestination.DAY
+                    closeAdd()
+                },
                 onFeedbackShown = addViewModel::onFeedbackShown,
             ) { innerPadding ->
                 Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
