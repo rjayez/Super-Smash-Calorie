@@ -424,8 +424,8 @@ private fun AnnotatedString.Builder.appendMacro(nom: String, grammes: Double?, c
 
 /** Bouton secondaire « Supprimer » neutre, avec icône corbeille, jamais rouge. */
 @Composable
-private fun BoutonSupprimerNeutre(onClick: () -> Unit) {
-    SmashSecondaryButton(onClick = onClick) {
+private fun BoutonSupprimerNeutre(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    SmashSecondaryButton(onClick = onClick, modifier = modifier) {
         Icon(
             painter = painterResource(R.drawable.ic_delete),
             contentDescription = null,
@@ -466,9 +466,12 @@ private fun DeleteEntreeDialog(
             )
         },
         confirmButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacings.sm)) {
-                BoutonSupprimerNeutre(onClick = onConfirm)
-                SmashButton(onClick = onCancel) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacings.sm),
+            ) {
+                BoutonSupprimerNeutre(onClick = onConfirm, modifier = Modifier.weight(1f))
+                SmashButton(onClick = onCancel, modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.cancel_action))
                 }
             }
