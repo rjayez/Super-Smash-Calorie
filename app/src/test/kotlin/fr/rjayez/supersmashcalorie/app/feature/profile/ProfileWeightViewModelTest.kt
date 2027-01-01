@@ -1,5 +1,6 @@
 package fr.rjayez.supersmashcalorie.app.feature.profile
 
+import fr.rjayez.supersmashcalorie.app.data.preferences.InMemoryAdjustmentProposalStore
 import fr.rjayez.supersmashcalorie.app.ui.ActionFeedback
 import fr.rjayez.supersmashcalorie.domain.DepotPoids
 import fr.rjayez.supersmashcalorie.domain.DepotProfil
@@ -8,7 +9,9 @@ import fr.rjayez.supersmashcalorie.domain.ErreurProfil
 import fr.rjayez.supersmashcalorie.domain.NiveauActivite
 import fr.rjayez.supersmashcalorie.domain.Pesee
 import fr.rjayez.supersmashcalorie.domain.Profil
+import fr.rjayez.supersmashcalorie.domain.SensAjustement
 import fr.rjayez.supersmashcalorie.domain.Sexe
+import fr.rjayez.supersmashcalorie.domain.objectifCalorique
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -19,6 +22,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -484,6 +488,306 @@ class ProfileWeightViewModelTest {
         advanceUntilIdle()
 
         assertNull(viewModel.state.value.feedback)
+    }
+
+    private val aujourdhui = LocalDate.of(2026, 12, 30)
+
+    private fun pesees(poids: List<Double>): List<Pesee> = poids.mapIndexed { index, kg ->
+        Pesee(
+            id = (index + 1).toLong(),
+            date = aujourdhui.minusDays((poids.size - 1 - index) * 7L),
+            poidsKg = kg,
+        )
+    }
+
+    @Test
+    fun `une perte trop lente affiche une proposition en attente sans modifier le Profil`() = runTest(
+        dispatcher,
+    ) {
+        val depotProfil = FakeDepotProfil(homme)
+        val viewModel = ProfileWeightViewModel(
+            depotProfil,
+            FakeDepotPoids(pesees(listOf(80.0, 80.0, 80.0))),
+            dispatcher,
+        ) { aujourdhui }
+
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertNotNull(state.proposition)
+        assertEquals(SensAjustement.BAISSER_OBJECTIF, state.proposition!!.sens)
+        assertEquals(350.0, state.proposition!!.nouvelEcart, 0.0)
+        assertEquals(2020, state.proposition!!.nouvelObjectif)
+        assertTrue(state.propositionPopupVisible)
+        assertEquals(2120, state.objectifKcal)
+        assertTrue(depotProfil.enregistres.isEmpty())
+        assertEquals(250.0, depotProfil.courant!!.ecart, 0.0)
+    }
+
+    @Test
+    fun `accepter la proposition enregistre le nouvel Écart et recalcule l'objectif`() = runTest(dispatcher) {
+        val depotProfil = FakeDepotProfil(homme)
+        val viewModel = ProfileWeightViewModel(
+            depotProfil,
+            FakeDepotPoids(pesees(listOf(80.0, 80.0, 80.0))),
+            dispatcher,
+        ) { aujourdhui }
+        advanceUntilIdle()
+
+        viewModel.onAccepterProposition()
+        advanceUntilIdle()
+
+        val enregistre = depotProfil.enregistres.single()
+        assertEquals(350.0, enregistre.ecart, 0.0)
+        assertEquals(2020, objectifCalorique(enregistre))
+        assertNull(viewModel.state.value.proposition)
+        assertFalse(viewModel.state.value.propositionPopupVisible)
+        assertEquals("350", viewModel.state.value.ecartInput)
+        assertEquals(2020, viewModel.state.value.objectifKcal)
+    }
+
+    @Test
+    fun `accepter une proposition de hausse enregistre l'Écart diminué et l'objectif plus haut`() = runTest(
+        dispatcher,
+    ) {
+        val depotProfil = FakeDepotProfil(homme)
+        val viewModel = ProfileWeightViewModel(
+            depotProfil,
+            FakeDepotPoids(pesees(listOf(80.0, 79.25, 78.5))),
+            dispatcher,
+        ) { aujourdhui }
+        advanceUntilIdle()
+        assertEquals(SensAjustement.AUGMENTER_OBJECTIF, viewModel.state.value.proposition!!.sens)
+
+        viewModel.onAccepterProposition()
+        advanceUntilIdle()
+
+        assertEquals(150.0, depotProfil.enregistres.single().ecart, 0.0)
+        assertEquals("150", viewModel.state.value.ecartInput)
+        assertEquals(2220, viewModel.state.value.objectifKcal)
+    }
+
+    @Test
+    fun `refuser la proposition ne change ni l'Écart ni l'objectif`() = runTest(dispatcher) {
+        val depotProfil = FakeDepotProfil(homme)
+        val viewModel = ProfileWeightViewModel(
+            depotProfil,
+            FakeDepotPoids(pesees(listOf(80.0, 80.0, 80.0))),
+            dispatcher,
+        ) { aujourdhui }
+        advanceUntilIdle()
+        assertEquals(2120, viewModel.state.value.objectifKcal)
+
+        viewModel.onRefuserProposition()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.proposition)
+        assertFalse(viewModel.state.value.propositionPopupVisible)
+        assertEquals("250", viewModel.state.value.ecartInput)
+        assertEquals(2120, viewModel.state.value.objectifKcal)
+        assertTrue(depotProfil.enregistres.isEmpty())
+        assertEquals(250.0, depotProfil.courant!!.ecart, 0.0)
+    }
+
+    @Test
+    fun `plus tard masque la popup et laisse la proposition en attente`() = runTest(dispatcher) {
+        val viewModel = ProfileWeightViewModel(
+            FakeDepotProfil(homme),
+            FakeDepotPoids(pesees(listOf(80.0, 80.0, 80.0))),
+            dispatcher,
+        ) { aujourdhui }
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.propositionPopupVisible)
+
+        viewModel.onPlusTardProposition()
+
+        assertFalse(viewModel.state.value.propositionPopupVisible)
+        assertNotNull(viewModel.state.value.proposition)
+        assertEquals(2120, viewModel.state.value.objectifKcal)
+    }
+
+    @Test
+    fun `sans proposition les actions d'ajustement ne changent rien`() = runTest(dispatcher) {
+        val depotProfil = FakeDepotProfil(homme)
+        val viewModel = ProfileWeightViewModel(depotProfil, FakeDepotPoids(), dispatcher) { aujourdhui }
+        advanceUntilIdle()
+        assertNull(viewModel.state.value.proposition)
+
+        viewModel.onAccepterProposition()
+        viewModel.onRefuserProposition()
+        viewModel.onPlusTardProposition()
+        advanceUntilIdle()
+
+        assertEquals(2120, viewModel.state.value.objectifKcal)
+        assertEquals("250", viewModel.state.value.ecartInput)
+        assertTrue(depotProfil.enregistres.isEmpty())
+    }
+
+    @Test
+    fun `avec un objectif au Plancher aucune proposition n'est affichée`() = runTest(dispatcher) {
+        val femmeAuPlancher = Profil(
+            sexe = Sexe.FEMME,
+            age = 40,
+            tailleCm = 160.0,
+            poidsKg = 50.0,
+            activite = NiveauActivite.SEDENTAIRE,
+        )
+        val viewModel = ProfileWeightViewModel(
+            FakeDepotProfil(femmeAuPlancher),
+            FakeDepotPoids(pesees(listOf(50.0, 50.0, 50.0))),
+            dispatcher,
+        ) { aujourdhui }
+
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.proposition)
+        assertFalse(viewModel.state.value.propositionPopupVisible)
+        assertEquals(1200, viewModel.state.value.objectifKcal)
+    }
+
+    @Test
+    fun `ajouter une Pesée calcule la proposition sans rouvrir la popup`() = runTest(dispatcher) {
+        val depotPoids = FakeDepotPoids(
+            listOf(
+                Pesee(id = 1, date = aujourdhui.minusDays(14), poidsKg = 80.0),
+                Pesee(id = 2, date = aujourdhui.minusDays(7), poidsKg = 80.0),
+            ),
+        )
+        val viewModel = ProfileWeightViewModel(FakeDepotProfil(homme), depotPoids, dispatcher) {
+            aujourdhui
+        }
+        advanceUntilIdle()
+        assertNull(viewModel.state.value.proposition)
+
+        viewModel.onDatePeseeChange("2026-12-30")
+        viewModel.onPoidsPeseeChange("80")
+        viewModel.onAjouterPesee()
+        advanceUntilIdle()
+
+        assertNotNull(viewModel.state.value.proposition)
+        assertEquals(SensAjustement.BAISSER_OBJECTIF, viewModel.state.value.proposition!!.sens)
+        assertFalse(viewModel.state.value.propositionPopupVisible)
+    }
+
+    @Test
+    fun `après un refus une nouvelle Pesée permet une nouvelle proposition`() = runTest(dispatcher) {
+        val depotPoids = FakeDepotPoids(pesees(listOf(80.0, 80.0, 80.0)))
+        val viewModel = ProfileWeightViewModel(FakeDepotProfil(homme), depotPoids, dispatcher) {
+            aujourdhui
+        }
+        advanceUntilIdle()
+        viewModel.onRefuserProposition()
+        assertNull(viewModel.state.value.proposition)
+
+        viewModel.onSave()
+        advanceUntilIdle()
+        assertNull(viewModel.state.value.proposition)
+
+        viewModel.onDatePeseeChange("2026-12-30")
+        viewModel.onPoidsPeseeChange("80")
+        viewModel.onAjouterPesee()
+        advanceUntilIdle()
+
+        assertNotNull(viewModel.state.value.proposition)
+        assertFalse(viewModel.state.value.propositionPopupVisible)
+    }
+
+    @Test
+    fun `accepter la proposition ne fait rien si le Profil a disparu`() = runTest(dispatcher) {
+        var lecture = 0
+        val depotProfil = object : DepotProfil {
+            val enregistres = mutableListOf<Profil>()
+
+            override fun profil(): Profil? {
+                lecture += 1
+                return if (lecture == 1) homme else null
+            }
+
+            override fun enregistrerProfil(profil: Profil) {
+                enregistres += profil
+            }
+        }
+        val viewModel = ProfileWeightViewModel(
+            depotProfil,
+            FakeDepotPoids(pesees(listOf(80.0, 80.0, 80.0))),
+            dispatcher,
+        ) { aujourdhui }
+        advanceUntilIdle()
+        assertNotNull(viewModel.state.value.proposition)
+
+        viewModel.onAccepterProposition()
+        advanceUntilIdle()
+
+        assertTrue(depotProfil.enregistres.isEmpty())
+        assertNotNull(viewModel.state.value.proposition)
+        assertEquals("250", viewModel.state.value.ecartInput)
+        assertEquals(2120, viewModel.state.value.objectifKcal)
+    }
+
+    @Test
+    fun `une décision est conservée au lancement suivant jusqu'à la prochaine Pesée`() = runTest(
+        dispatcher,
+    ) {
+        val store = InMemoryAdjustmentProposalStore()
+        val pesees = pesees(listOf(80.0, 80.0, 80.0))
+        val premier = ProfileWeightViewModel(
+            FakeDepotProfil(homme),
+            FakeDepotPoids(pesees),
+            dispatcher,
+            store,
+        ) { aujourdhui }
+        advanceUntilIdle()
+        assertNotNull(premier.state.value.proposition)
+
+        premier.onRefuserProposition()
+        advanceUntilIdle()
+
+        val second = ProfileWeightViewModel(
+            FakeDepotProfil(homme),
+            FakeDepotPoids(pesees),
+            dispatcher,
+            store,
+        ) { aujourdhui }
+        advanceUntilIdle()
+        assertNull(second.state.value.proposition)
+        assertFalse(second.state.value.propositionPopupVisible)
+        assertEquals(2120, second.state.value.objectifKcal)
+
+        second.onPoidsPeseeChange("80")
+        second.onAjouterPesee()
+        advanceUntilIdle()
+
+        assertNotNull(second.state.value.proposition)
+        assertEquals(SensAjustement.BAISSER_OBJECTIF, second.state.value.proposition!!.sens)
+    }
+
+    @Test
+    fun `après une acceptation aucune nouvelle proposition n'est faite avant la prochaine Pesée`() = runTest(
+        dispatcher,
+    ) {
+        val store = InMemoryAdjustmentProposalStore()
+        val pesees = pesees(listOf(80.0, 80.0, 80.0))
+        val premier = ProfileWeightViewModel(
+            FakeDepotProfil(homme),
+            FakeDepotPoids(pesees),
+            dispatcher,
+            store,
+        ) { aujourdhui }
+        advanceUntilIdle()
+
+        premier.onAccepterProposition()
+        advanceUntilIdle()
+
+        val second = ProfileWeightViewModel(
+            FakeDepotProfil(homme.copy(ecart = 350.0)),
+            FakeDepotPoids(pesees),
+            dispatcher,
+            store,
+        ) { aujourdhui }
+        advanceUntilIdle()
+
+        assertNull(second.state.value.proposition)
+        assertEquals(2020, second.state.value.objectifKcal)
     }
 
     private class FakeDepotPoids(initial: List<Pesee> = emptyList()) : DepotPoids {

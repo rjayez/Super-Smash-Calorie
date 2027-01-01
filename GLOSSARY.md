@@ -76,6 +76,16 @@ Le nombre de kcal retiré chaque jour à la dépense pour obtenir l'objectif cal
 - Quand une proposition d'ajustement est acceptée, l'écart change de 100 kcal.
 - L'écart ne change jamais sans l'accord de l'utilisateur.
 
+## Proposition d'ajustement
+
+Une proposition de modifier l'Écart de 100 kcal, calculée à partir de la **tendance** des 21 derniers jours :
+
+- perte trop lente (tendance supérieure ou égale à 0 kg par semaine) : Écart augmenté de 100 kcal, soit un objectif 100 kcal plus bas ;
+- perte trop rapide (tendance inférieure à −0,5 kg par semaine, soit une perte de plus de 0,5 kg par semaine) : Écart diminué de 100 kcal, soit un objectif 100 kcal plus haut ;
+- entre les deux, aucune proposition.
+
+Le Plancher s'applique toujours : avec un objectif déjà au Plancher, aucune baisse n'est proposée, et aucune proposition n'est faite si l'objectif ne change pas. Sans tendance, il n'y a pas de proposition. L'utilisateur accepte ou refuse ; après une réponse, aucune nouvelle proposition n'est faite avant la prochaine Pesée ajoutée. L'Écart ne change jamais sans l'accord de l'utilisateur.
+
 ## Plancher
 
 La limite basse de l'objectif calorique, pour éviter un objectif trop bas :
