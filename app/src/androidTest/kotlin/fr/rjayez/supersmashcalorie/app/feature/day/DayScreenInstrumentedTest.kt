@@ -198,6 +198,93 @@ class DayScreenInstrumentedTest {
     }
 
     @Test
+    fun la_fiche_de_modification_propose_la_portion_par_défaut_et_la_recopie_dans_la_quantité() {
+        var saisie: String? = null
+        composeRule.setContent {
+            DayScreen(
+                state = state(
+                    entreesPetitDejeuner = listOf(banane),
+                    editEntree = EditEntreeUiState(
+                        entree = banane,
+                        quantityInput = "200",
+                        creneau = Creneau.PETIT_DEJEUNER,
+                        apercu = apport(banane),
+                        portion = PortionRaccourciUiState("1 fruit", 120.0, personnelle = false),
+                    ),
+                ),
+                onEditClick = {},
+                onEditQuantityChange = { saisie = it },
+                onEditConfirm = {},
+                onEditCancel = {},
+                onDeleteClick = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Portion proposée : 1 fruit (120 g)").assertIsDisplayed().performClick()
+        composeRule.runOnIdle { assertEquals("120", saisie) }
+    }
+
+    @Test
+    fun la_fiche_de_modification_propose_la_portion_personnelle_en_centilitres() {
+        val soda = banane.copy(
+            id = 2,
+            alimentNom = "Soda",
+            quantiteG = 330.0,
+            kcalPour100g = 42.0,
+            unite = Unite.CL,
+        )
+        var saisie: String? = null
+        composeRule.setContent {
+            DayScreen(
+                state = state(
+                    entreesPetitDejeuner = listOf(soda),
+                    editEntree = EditEntreeUiState(
+                        entree = soda,
+                        quantityInput = "33",
+                        creneau = soda.creneau,
+                        apercu = apport(soda),
+                        portion = PortionRaccourciUiState("ma canette", 330.0, personnelle = true),
+                    ),
+                ),
+                onEditClick = {},
+                onEditQuantityChange = { saisie = it },
+                onEditConfirm = {},
+                onEditCancel = {},
+                onDeleteClick = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Portion personnelle : ma canette (33 cl)")
+            .assertIsDisplayed()
+            .performClick()
+        composeRule.runOnIdle { assertEquals("33", saisie) }
+    }
+
+    @Test
+    fun la_fiche_de_modification_sans_portion_n_affiche_pas_de_raccourci() {
+        composeRule.setContent {
+            DayScreen(
+                state = state(
+                    entreesPetitDejeuner = listOf(banane),
+                    editEntree = EditEntreeUiState(
+                        entree = banane,
+                        quantityInput = "200",
+                        creneau = Creneau.PETIT_DEJEUNER,
+                        apercu = apport(banane),
+                    ),
+                ),
+                onEditClick = {},
+                onEditQuantityChange = {},
+                onEditConfirm = {},
+                onEditCancel = {},
+                onDeleteClick = {},
+            )
+        }
+
+        composeRule.onAllNodesWithText("Portion", substring = true).assertCountEquals(0)
+    }
+
+    @Test
     fun la_confirmation_de_suppression_annule_ou_confirme() {
         var confirme = false
         var annule = false

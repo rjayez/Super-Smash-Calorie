@@ -7,8 +7,6 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,12 +30,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.core.content.ContextCompat
@@ -46,6 +42,7 @@ import fr.rjayez.supersmashcalorie.app.ui.AlimentResultRow
 import fr.rjayez.supersmashcalorie.app.ui.CreneauChips
 import fr.rjayez.supersmashcalorie.app.ui.ErrorMessage
 import fr.rjayez.supersmashcalorie.app.ui.FormLayout
+import fr.rjayez.supersmashcalorie.app.ui.PortionShortcut
 import fr.rjayez.supersmashcalorie.app.ui.QuantityField
 import fr.rjayez.supersmashcalorie.app.ui.SmashBottomSheet
 import fr.rjayez.supersmashcalorie.app.ui.SmashButton
@@ -59,7 +56,6 @@ import fr.rjayez.supersmashcalorie.app.ui.formatKcal
 import fr.rjayez.supersmashcalorie.app.ui.formatValeur
 import fr.rjayez.supersmashcalorie.app.ui.isCompactLandscapeForm
 import fr.rjayez.supersmashcalorie.app.ui.messageRes
-import fr.rjayez.supersmashcalorie.app.ui.theme.SkewedShape
 import fr.rjayez.supersmashcalorie.app.ui.theme.SmashColors
 import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
 import fr.rjayez.supersmashcalorie.domain.Aliment
@@ -296,60 +292,25 @@ private fun AddEntreeSheet(
                 }
             }
         }
-        val textePortion = state.portionPersonnelle?.let { portion ->
-            if (state.selectedUnite == Unite.CL) {
-                stringResource(
-                    R.string.personal_portion_cl,
-                    portion.nom,
-                    formatValeur(portion.grammes / GRAMMES_PAR_CENTILITRE),
-                )
-            } else {
-                stringResource(
-                    R.string.personal_portion,
-                    portion.nom,
-                    formatGrammes(portion.grammes),
-                )
-            }
-        } ?: state.portionParDefaut?.let { portion ->
-            if (state.selectedUnite == Unite.CL) {
-                stringResource(
-                    R.string.default_portion_cl,
-                    portion.nom,
-                    formatValeur(portion.grammes / GRAMMES_PAR_CENTILITRE),
-                )
-            } else {
-                stringResource(
-                    R.string.default_portion,
-                    portion.nom,
-                    formatGrammes(portion.grammes),
-                )
-            }
-        }
         val portionAffichee = state.portionPersonnelle?.let { portion ->
-            PortionParDefaut(nom = portion.nom, grammes = portion.grammes)
-        } ?: state.portionParDefaut
-        val quantitePortion = portionAffichee?.let { portion ->
-            val dansUnite = if (state.selectedUnite == Unite.CL) {
+            PortionParDefaut(nom = portion.nom, grammes = portion.grammes) to true
+        } ?: state.portionParDefaut?.let { portion ->
+            portion to false
+        }
+        if (portionAffichee != null) {
+            val (portion, personnelle) = portionAffichee
+            val quantitePortion = if (state.selectedUnite == Unite.CL) {
                 portion.grammes / GRAMMES_PAR_CENTILITRE
             } else {
                 portion.grammes
             }
-            formatValeur(dansUnite)
-        }
-        if (textePortion != null && quantitePortion != null) {
-            Box(
-                modifier = Modifier
-                    .clip(SkewedShape())
-                    .background(SmashColors.SurfaceHaute)
-                    .clickable(role = Role.Button) { onQuantityChange(quantitePortion) }
-                    .padding(horizontal = Spacings.compact, vertical = Spacings.sm),
-            ) {
-                Text(
-                    text = textePortion,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = SmashColors.TexteSecondaire,
-                )
-            }
+            PortionShortcut(
+                nom = portion.nom,
+                grammes = portion.grammes,
+                unite = state.selectedUnite,
+                personnelle = personnelle,
+                onClick = { onQuantityChange(formatValeur(quantitePortion)) },
+            )
         }
         QuantityField(
             value = state.quantityInput,

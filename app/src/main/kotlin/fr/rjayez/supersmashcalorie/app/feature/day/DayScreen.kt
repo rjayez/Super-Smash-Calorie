@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.CreneauChips
 import fr.rjayez.supersmashcalorie.app.ui.EntreeRow
+import fr.rjayez.supersmashcalorie.app.ui.PortionShortcut
 import fr.rjayez.supersmashcalorie.app.ui.QuantityField
 import fr.rjayez.supersmashcalorie.app.ui.SmashBottomSheet
 import fr.rjayez.supersmashcalorie.app.ui.SmashButton
@@ -47,6 +48,7 @@ import fr.rjayez.supersmashcalorie.app.ui.SmashSecondaryButton
 import fr.rjayez.supersmashcalorie.app.ui.formatGrammes
 import fr.rjayez.supersmashcalorie.app.ui.formatKcal
 import fr.rjayez.supersmashcalorie.app.ui.formatPourcentage
+import fr.rjayez.supersmashcalorie.app.ui.formatValeur
 import fr.rjayez.supersmashcalorie.app.ui.labelRes
 import fr.rjayez.supersmashcalorie.app.ui.macrosSummary
 import fr.rjayez.supersmashcalorie.app.ui.theme.SmashColors
@@ -54,6 +56,8 @@ import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
 import fr.rjayez.supersmashcalorie.domain.Apport
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.Entree
+import fr.rjayez.supersmashcalorie.domain.GRAMMES_PAR_CENTILITRE
+import fr.rjayez.supersmashcalorie.domain.Unite
 
 @Composable
 fun DayScreen(
@@ -348,7 +352,6 @@ private fun EditEntreeSheet(
     onCancel: () -> Unit,
     onDeleteClick: (() -> Unit)?,
 ) {
-    // shortcut: pas de raccourcis de portion dans cette fiche ; le ticket #30 porte sur le tableau de bord du Jour.
     SmashBottomSheet(
         onDismiss = onCancel,
         title = editEntree.entree.alimentNom,
@@ -361,6 +364,20 @@ private fun EditEntreeSheet(
             }
         },
     ) {
+        editEntree.portion?.let { portion ->
+            val quantitePortion = if (editEntree.entree.unite == Unite.CL) {
+                portion.grammes / GRAMMES_PAR_CENTILITRE
+            } else {
+                portion.grammes
+            }
+            PortionShortcut(
+                nom = portion.nom,
+                grammes = portion.grammes,
+                unite = editEntree.entree.unite,
+                personnelle = portion.personnelle,
+                onClick = { onQuantityChange(formatValeur(quantitePortion)) },
+            )
+        }
         QuantityField(
             value = editEntree.quantityInput,
             onValueChange = onQuantityChange,
