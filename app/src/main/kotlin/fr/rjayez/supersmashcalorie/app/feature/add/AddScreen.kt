@@ -223,14 +223,14 @@ fun AddScreen(
                         }
                     }
                 } else {
-                    if (state.searchInProgress) {
-                        item { EmptyListMessage(R.string.add_searching) }
-                    } else if (state.results.isEmpty()) {
-                        item { EmptyListMessage(R.string.add_no_results) }
-                    } else {
+                    if (state.results.isNotEmpty()) {
                         items(state.results, key = { it.id }) { aliment ->
                             AlimentResultRow(aliment, onClick = { onAlimentClick(aliment) })
                         }
+                    } else if (state.searchInProgress) {
+                        item { EmptyListMessage(R.string.add_searching) }
+                    } else {
+                        item { EmptyListMessage(R.string.add_no_results) }
                     }
                 }
             }

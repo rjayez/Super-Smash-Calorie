@@ -170,6 +170,34 @@ class AddScreenInstrumentedTest {
     }
 
     @Test
+    fun une_recherche_en_cours_garde_les_résultats_précédents() {
+        val yaourt = aliment(
+            id = "ciqual:1",
+            source = Source.CIQUAL,
+            nom = "Yaourt nature",
+            marque = null,
+            kcal = 50.0,
+        )
+
+        composeRule.setContent {
+            AddScreen(
+                state = AddUiState(query = "yaour", results = listOf(yaourt), searchInProgress = true),
+                onQueryChange = {},
+                onAlimentClick = {},
+                onCreneauChange = {},
+                onUniteChange = {},
+                onQuantityChange = {},
+                onConfirmAdd = {},
+                onCancelAdd = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Yaourt nature").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Recherche en cours…").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Aucun aliment trouvé").assertCountEquals(0)
+    }
+
+    @Test
     fun une_liste_vide_n_affiche_aucun_résultat() {
         composeRule.setContent {
             AddScreen(
