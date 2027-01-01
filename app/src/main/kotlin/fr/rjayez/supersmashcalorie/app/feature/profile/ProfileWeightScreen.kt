@@ -56,6 +56,8 @@ fun ProfileWeightScreen(
     onDatePeseeChange: (String) -> Unit,
     onPoidsPeseeChange: (String) -> Unit,
     onAjouterPesee: () -> Unit,
+    onAccepterProposition: () -> Unit = {},
+    onRefuserProposition: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -71,6 +73,13 @@ fun ProfileWeightScreen(
             .padding(Spacings.md),
         verticalArrangement = Arrangement.spacedBy(Spacings.compact),
     ) {
+        state.proposition?.let { enAttente ->
+            PropositionAjustementCard(
+                proposition = enAttente,
+                onAccepter = onAccepterProposition,
+                onRefuser = onRefuserProposition,
+            )
+        }
         SmashCard(verticalArrangement = Arrangement.spacedBy(Spacings.compact)) {
             Text(
                 text = stringResource(R.string.profil_goal_title).uppercase(),

@@ -2,6 +2,8 @@ package fr.rjayez.supersmashcalorie.app.feature.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import fr.rjayez.supersmashcalorie.app.data.preferences.AdjustmentProposalStore
+import fr.rjayez.supersmashcalorie.app.data.preferences.InMemoryAdjustmentProposalStore
 import fr.rjayez.supersmashcalorie.app.ui.ActionFeedback
 import fr.rjayez.supersmashcalorie.app.ui.formatSaisie
 import fr.rjayez.supersmashcalorie.domain.DepotPoids
@@ -11,10 +13,13 @@ import fr.rjayez.supersmashcalorie.domain.ErreurPesee
 import fr.rjayez.supersmashcalorie.domain.ErreurProfil
 import fr.rjayez.supersmashcalorie.domain.NiveauActivite
 import fr.rjayez.supersmashcalorie.domain.Pesee
+import fr.rjayez.supersmashcalorie.domain.PropositionAjustement
 import fr.rjayez.supersmashcalorie.domain.ResultatPesee
 import fr.rjayez.supersmashcalorie.domain.ResultatProfil
 import fr.rjayez.supersmashcalorie.domain.Sexe
+import fr.rjayez.supersmashcalorie.domain.accepterProposition
 import fr.rjayez.supersmashcalorie.domain.objectifCalorique
+import fr.rjayez.supersmashcalorie.domain.propositionAjustement
 import fr.rjayez.supersmashcalorie.domain.tendancePoids
 import fr.rjayez.supersmashcalorie.domain.validerSaisiePesee
 import fr.rjayez.supersmashcalorie.domain.validerSaisieProfil
@@ -42,6 +47,8 @@ data class ProfileUiState(
     val objectifKcal: Int? = null,
     val pesees: List<Pesee> = emptyList(),
     val tendance: Double? = null,
+    val proposition: PropositionAjustement? = null,
+    val propositionPopupVisible: Boolean = false,
     val datePeseeInput: String = "",
     val poidsPeseeInput: String = "",
     val datePeseeError: ErreurPesee? = null,
@@ -53,6 +60,7 @@ class ProfileWeightViewModel(
     private val profilRepository: DepotProfil,
     private val poidsRepository: DepotPoids,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val adjustmentStore: AdjustmentProposalStore = InMemoryAdjustmentProposalStore(),
     private val clock: () -> LocalDate = { LocalDate.now() },
 ) : ViewModel() {
     private val _state = MutableStateFlow(ProfileUiState(datePeseeInput = clock().toString()))
@@ -109,10 +117,16 @@ class ProfileWeightViewModel(
                     poidsRepository.enregistrerPesee(resultat.pesee)
                     ensureActive()
                     val pesees = poidsRepository.pesees()
+                    val profil = profilRepository.profil()
                     ensureActive()
+                    adjustmentStore.clearDecision()
+                    ensureActive()
+                    val date = clock()
                     _state.value = _state.value.copy(
                         pesees = pesees,
-                        tendance = tendancePoids(pesees, clock()),
+                        tendance = tendancePoids(pesees, date),
+                        proposition = profil?.let { propositionAjustement(it, pesees, date) },
+                        propositionPopupVisible = false,
                         poidsPeseeInput = "",
                         feedback = ActionFeedback.PESEE_AJOUTEE,
                     )
@@ -124,6 +138,39 @@ class ProfileWeightViewModel(
     /** Efface le retour affiché une fois qu'il a été montré à l'utilisateur. */
     fun onFeedbackShown() {
         _state.value = _state.value.copy(feedback = null)
+    }
+
+    /** Accepte la proposition : enregistre le Profil avec le nouvel Écart et recalcule l'objectif. */
+    fun onAccepterProposition() {
+        val proposition = _state.value.proposition ?: return
+        viewModelScope.launch(dispatcher) {
+            val profil = profilRepository.profil() ?: return@launch
+            val accepte = accepterProposition(profil, proposition)
+            profilRepository.enregistrerProfil(accepte)
+            adjustmentStore.markDecided()
+            ensureActive()
+            _state.value = _state.value.copy(
+                proposition = null,
+                propositionPopupVisible = false,
+                ecartInput = formatSaisie(accepte.ecart),
+                objectifKcal = objectifCalorique(accepte),
+            )
+        }
+    }
+
+    /** Refuse la proposition : rien ne change dans le Profil ni dans l'objectif. */
+    fun onRefuserProposition() {
+        if (_state.value.proposition == null) return
+        _state.value = _state.value.copy(proposition = null, propositionPopupVisible = false)
+        viewModelScope.launch(dispatcher) {
+            adjustmentStore.markDecided()
+        }
+    }
+
+    /** Reporte la popup : la proposition reste en attente pour la carte et la pastille du Profil. */
+    fun onPlusTardProposition() {
+        if (_state.value.proposition == null) return
+        _state.value = _state.value.copy(propositionPopupVisible = false)
     }
 
     fun onSave() {
@@ -173,6 +220,9 @@ class ProfileWeightViewModel(
             val pesees = poidsRepository.pesees()
             ensureActive()
             val date = clock()
+            val decide = adjustmentStore.isDecided()
+            ensureActive()
+            val proposition = if (decide) null else profil?.let { propositionAjustement(it, pesees, date) }
             val courant = _state.value
             _state.value = if (profil != null) {
                 courant.copy(
@@ -190,12 +240,16 @@ class ProfileWeightViewModel(
                     objectifKcal = objectifCalorique(profil),
                     pesees = pesees,
                     tendance = tendancePoids(pesees, date),
+                    proposition = proposition,
+                    propositionPopupVisible = proposition != null,
                 )
             } else {
                 courant.copy(
                     objectifKcal = null,
                     pesees = pesees,
                     tendance = tendancePoids(pesees, date),
+                    proposition = null,
+                    propositionPopupVisible = false,
                 )
             }
         }

@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.HorizontalDivider
@@ -34,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -54,6 +57,7 @@ import fr.rjayez.supersmashcalorie.app.feature.day.DayScreen
 import fr.rjayez.supersmashcalorie.app.feature.day.DayViewModel
 import fr.rjayez.supersmashcalorie.app.feature.profile.ProfileWeightScreen
 import fr.rjayez.supersmashcalorie.app.feature.profile.ProfileWeightViewModel
+import fr.rjayez.supersmashcalorie.app.feature.profile.PropositionAjustementPopup
 import fr.rjayez.supersmashcalorie.app.feature.recipes.RecipesScreen
 import fr.rjayez.supersmashcalorie.app.feature.recipes.RecipesViewModel
 import fr.rjayez.supersmashcalorie.app.feature.savedmeals.SavedMealsScreen
@@ -104,6 +108,7 @@ internal fun SmashNavigationBar(
     destination: AppDestination,
     onDestinationChange: (AppDestination) -> Unit,
     onAddClick: () -> Unit = {},
+    showProfileBadge: Boolean = false,
 ) {
     // En paysage, la barre perd ses libellés et sa hauteur pour laisser plus de place au contenu.
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -130,7 +135,13 @@ internal fun SmashNavigationBar(
                     )
                 }
                 TabItem(AppDestination.RECIPES, destination, onDestinationChange, showLabels)
-                TabItem(AppDestination.PROFILE_WEIGHT, destination, onDestinationChange, showLabels)
+                TabItem(
+                    item = AppDestination.PROFILE_WEIGHT,
+                    destination = destination,
+                    onDestinationChange = onDestinationChange,
+                    showLabels = showLabels,
+                    showBadge = showProfileBadge,
+                )
             }
         }
     }
@@ -142,6 +153,7 @@ private fun RowScope.TabItem(
     destination: AppDestination,
     onDestinationChange: (AppDestination) -> Unit,
     showLabels: Boolean,
+    showBadge: Boolean = false,
 ) {
     val selected = destination == item
     val accent = MaterialTheme.colorScheme.primary
@@ -171,21 +183,19 @@ private fun RowScope.TabItem(
                     .padding(horizontal = 10.dp, vertical = if (showLabels) 6.dp else 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(
-                    painter = painterResource(item.iconRes),
-                    contentDescription = null,
+                TabIcon(
+                    iconRes = item.iconRes,
                     tint = onAccent,
-                    modifier = Modifier.size(NavIconSize),
+                    showBadge = showBadge,
                 )
                 if (showLabels) NavigationLabel(labelRes = item.labelRes, color = onAccent)
             }
         } else {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(
-                    painter = painterResource(item.iconRes),
-                    contentDescription = null,
+                TabIcon(
+                    iconRes = item.iconRes,
                     tint = SmashColors.TexteDesactive,
-                    modifier = Modifier.size(NavIconSize),
+                    showBadge = showBadge,
                 )
                 if (showLabels) NavigationLabel(labelRes = item.labelRes, color = SmashColors.TexteDesactive)
             }
@@ -193,9 +203,35 @@ private fun RowScope.TabItem(
     }
 }
 
+/** Icône d'onglet avec la pastille violette de proposition en attente. */
+@Composable
+private fun TabIcon(
+    @DrawableRes iconRes: Int,
+    tint: Color,
+    showBadge: Boolean,
+) {
+    Box {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(NavIconSize),
+        )
+        if (showBadge) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 2.dp, y = (-2).dp)
+                    .size(8.dp)
+                    .background(SmashColors.AccentViolet, CircleShape),
+            )
+        }
+    }
+}
+
 /** Libellé d'onglet qui réduit sa taille pour rester complet avec une grande police. */
 @Composable
-private fun NavigationLabel(@StringRes labelRes: Int, color: androidx.compose.ui.graphics.Color) {
+private fun NavigationLabel(@StringRes labelRes: Int, color: Color) {
     val text = stringResource(labelRes).uppercase()
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -337,6 +373,8 @@ fun SmashApp(
                             destination = nouvelle
                         },
                         onAddClick = { openAdd(null) },
+                        showProfileBadge = profileWeightState.proposition != null &&
+                            !profileWeightState.propositionPopupVisible,
                     )
                 },
             ) { innerPadding ->
@@ -417,9 +455,22 @@ fun SmashApp(
                                 onDatePeseeChange = profileWeightViewModel::onDatePeseeChange,
                                 onPoidsPeseeChange = profileWeightViewModel::onPoidsPeseeChange,
                                 onAjouterPesee = profileWeightViewModel::onAjouterPesee,
+                                onAccepterProposition = profileWeightViewModel::onAccepterProposition,
+                                onRefuserProposition = profileWeightViewModel::onRefuserProposition,
                             )
                         }
                     }
+                }
+            }
+            val proposition = profileWeightState.proposition
+            if (profileWeightState.propositionPopupVisible && proposition != null) {
+                SmashTheme(accent = SectionAccent.VIOLET) {
+                    PropositionAjustementPopup(
+                        proposition = proposition,
+                        onAccepter = profileWeightViewModel::onAccepterProposition,
+                        onRefuser = profileWeightViewModel::onRefuserProposition,
+                        onPlusTard = profileWeightViewModel::onPlusTardProposition,
+                    )
                 }
             }
         }

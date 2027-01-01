@@ -16,6 +16,8 @@ import fr.rjayez.supersmashcalorie.app.data.journal.MIGRATION_6_7
 import fr.rjayez.supersmashcalorie.app.data.journal.RoomJournalRepository
 import fr.rjayez.supersmashcalorie.app.data.journal.RoomPoidsRepository
 import fr.rjayez.supersmashcalorie.app.data.journal.RoomProfilRepository
+import fr.rjayez.supersmashcalorie.app.data.preferences.AdjustmentProposalStore
+import fr.rjayez.supersmashcalorie.app.data.preferences.DataStoreAdjustmentProposalStore
 import fr.rjayez.supersmashcalorie.app.data.scan.CameraCodeBarresScanner
 import fr.rjayez.supersmashcalorie.app.feature.add.AddViewModel
 import fr.rjayez.supersmashcalorie.app.feature.day.DayViewModel
@@ -43,7 +45,8 @@ val recipesModule = module { viewModel { RecipesViewModel(get(), get()) } }
 val profileWeightModule = module {
     single<DepotProfil> { RoomProfilRepository(get<JournalDatabase>().profilDao()) }
     single<DepotPoids> { RoomPoidsRepository(get<JournalDatabase>().peseeDao()) }
-    viewModel { ProfileWeightViewModel(get(), get()) }
+    single<AdjustmentProposalStore> { DataStoreAdjustmentProposalStore(androidContext()) }
+    viewModel { ProfileWeightViewModel(get(), get(), adjustmentStore = get()) }
 }
 
 val alimentsModule = module {

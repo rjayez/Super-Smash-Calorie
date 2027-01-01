@@ -1,5 +1,7 @@
 package fr.rjayez.supersmashcalorie.app.di
 
+import fr.rjayez.supersmashcalorie.app.data.preferences.AdjustmentProposalStore
+import fr.rjayez.supersmashcalorie.app.data.preferences.InMemoryAdjustmentProposalStore
 import fr.rjayez.supersmashcalorie.app.feature.add.AddViewModel
 import fr.rjayez.supersmashcalorie.app.feature.day.DayViewModel
 import fr.rjayez.supersmashcalorie.app.feature.profile.ProfileWeightViewModel
@@ -36,6 +38,7 @@ class AppModulesTest {
                     single<ScannerCodeBarres> { ScannerCodeBarres { null } }
                     single<DepotProfil> { FakeDepotProfil() }
                     single<DepotPoids> { FakeDepotPoids() }
+                    single<AdjustmentProposalStore> { InMemoryAdjustmentProposalStore() }
                 },
             )
         }.koin

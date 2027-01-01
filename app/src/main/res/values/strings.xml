@@ -157,6 +157,15 @@
     <string name="pesee_error_date">Saisis une date au format AAAA-MM-JJ.</string>
     <string name="pesee_error_poids">Saisis un poids supérieur à 0.</string>
     <string name="pesee_courbe_description">Courbe de poids</string>
+    <string name="proposition_titre">Ajustement de l\'objectif</string>
+    <string name="proposition_perte_lente">Ta perte est plus lente que prévu</string>
+    <string name="proposition_perte_rapide">Ta perte est plus rapide que prévu</string>
+    <string name="proposition_ecart_moins">100 kcal de moins par jour</string>
+    <string name="proposition_ecart_plus">100 kcal de plus par jour</string>
+    <string name="proposition_objectif">%1$d kcal → %2$d kcal</string>
+    <string name="proposition_accepter">Accepter</string>
+    <string name="proposition_refuser">Refuser</string>
+    <string name="proposition_plus_tard">Plus tard</string>
     <string name="feedback_entry_added">Entrée ajoutée.</string>
     <string name="feedback_entry_modified">Entrée modifiée.</string>
     <string name="feedback_entry_deleted">Entrée supprimée.</string>
