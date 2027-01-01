@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.domain.Aliment
@@ -21,6 +22,7 @@ import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.DepotAliments
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
 import fr.rjayez.supersmashcalorie.domain.Entree
+import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
 import fr.rjayez.supersmashcalorie.domain.LigneCombinaison
 import fr.rjayez.supersmashcalorie.domain.PortionParDefaut
 import fr.rjayez.supersmashcalorie.domain.PortionPersonnelle
@@ -257,11 +259,12 @@ class AddScreenInstrumentedTest {
         }
 
         composeRule.onNodeWithText("Unité").assertIsDisplayed()
-        composeRule.onNode(hasText("Collation") and hasClickAction())
-            .assertHeightIsAtLeast(48.dp)
         composeRule.onNodeWithText("cl").assertIsDisplayed()
         composeRule.onNodeWithText("g").assertIsDisplayed()
         composeRule.onNodeWithText("Quantité (cl)").assertIsDisplayed()
+        composeRule.onNode(hasText("Collation") and hasClickAction())
+            .performScrollTo()
+            .assertHeightIsAtLeast(48.dp)
         composeRule.onNodeWithText("Ajouter").performClick()
         composeRule.runOnIdle { assertEquals(true, confirme) }
     }
@@ -301,8 +304,8 @@ class AddScreenInstrumentedTest {
         composeRule.onNodeWithText("Quantité (cl)").assertIsDisplayed()
         composeRule.onNodeWithText("g").performClick()
         composeRule.onNodeWithText("cl").performClick()
-        composeRule.onNodeWithText("Collation").performClick()
-        composeRule.onNodeWithText("Quantité (cl)").performTextInput("33")
+        composeRule.onNodeWithText("Collation").performScrollTo().performClick()
+        composeRule.onNodeWithText("Quantité (cl)").performScrollTo().performTextInput("33")
         composeRule.onNodeWithText("Ajouter").performClick()
         composeRule.waitForIdle()
 
@@ -374,11 +377,15 @@ class AddScreenInstrumentedTest {
             )
         }
 
-        composeRule.onNodeWithText("Portion personnelle : mon bol de pâtes (280 g)").assertIsDisplayed()
+        composeRule.onNodeWithText("Portion personnelle : mon bol de pâtes (280 g)")
+            .performScrollTo()
+            .assertIsDisplayed()
         composeRule.onAllNodesWithText("Portion proposée", substring = true).assertCountEquals(0)
-        composeRule.onNodeWithText("Nom de la portion").assertIsDisplayed()
-        composeRule.onNodeWithText("Portion personnelle enregistrée.").assertIsDisplayed()
-        composeRule.onNodeWithText("Enregistrer la portion").performClick()
+        composeRule.onNodeWithText("Nom de la portion").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Portion personnelle enregistrée.")
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Enregistrer la portion").performScrollTo().performClick()
         composeRule.runOnIdle { assertEquals(true, enregistre) }
     }
 
@@ -411,7 +418,9 @@ class AddScreenInstrumentedTest {
         }
 
         composeRule.onNodeWithText("Quantité (cl)").assertIsDisplayed()
-        composeRule.onNodeWithText("Portion personnelle : ma canette (33 cl)").assertIsDisplayed()
+        composeRule.onNodeWithText("Portion personnelle : ma canette (33 cl)")
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     @Test
@@ -443,7 +452,9 @@ class AddScreenInstrumentedTest {
         }
 
         composeRule.onNodeWithText("Quantité (cl)").assertIsDisplayed()
-        composeRule.onNodeWithText("Portion proposée : 1 verre (20 cl)").assertIsDisplayed()
+        composeRule.onNodeWithText("Portion proposée : 1 verre (20 cl)")
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     @Test
@@ -473,8 +484,43 @@ class AddScreenInstrumentedTest {
             )
         }
 
-        composeRule.onNodeWithText("Portion proposée : 1 bol (250 g)").assertIsDisplayed()
+        composeRule.onNodeWithText("Portion proposée : 1 bol (250 g)")
+            .performScrollTo()
+            .assertIsDisplayed()
         composeRule.onNodeWithText("250").assertIsDisplayed()
+    }
+
+    @Test
+    fun une_erreur_de_quantité_s_affiche_sous_le_champ() {
+        val yaourt = aliment(
+            id = "ciqual:1",
+            source = Source.CIQUAL,
+            nom = "Yaourt nature",
+            marque = null,
+            kcal = 50.0,
+        )
+
+        composeRule.setContent {
+            AddScreen(
+                state = AddUiState(
+                    selectedAliment = yaourt,
+                    quantityInput = "abc",
+                    quantityError = ErreurQuantite.NON_NUMERIQUE,
+                ),
+                onQueryChange = {},
+                onAlimentClick = {},
+                onCreneauChange = {},
+                onUniteChange = {},
+                onQuantityChange = {},
+                onConfirmAdd = {},
+                onCancelAdd = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Quantité (g)").assertIsDisplayed()
+        composeRule.onNodeWithText("La quantité doit être un nombre.")
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     private class FakeAlimentRepository(

@@ -298,16 +298,6 @@ private fun AddEntreeSheet(
             style = MaterialTheme.typography.bodyMedium,
             color = SmashColors.TexteSecondaire,
         )
-        Text(
-            text = stringResource(R.string.slot_label),
-            style = MaterialTheme.typography.bodyMedium,
-            color = SmashColors.TexteSecondaire,
-        )
-        CreneauChips(
-            selected = state.selectedCreneau,
-            onSelect = onCreneauChange,
-            modifier = Modifier.fillMaxWidth(),
-        )
         if (aliment.liquide) {
             Text(
                 text = stringResource(R.string.unit_label),
@@ -371,5 +361,15 @@ private fun AddEntreeSheet(
         SmashTextButton(onClick = onSavePortionPersonnelle) {
             Text(stringResource(R.string.personal_portion_save))
         }
+        Text(
+            text = stringResource(R.string.slot_label),
+            style = MaterialTheme.typography.bodyMedium,
+            color = SmashColors.TexteSecondaire,
+        )
+        CreneauChips(
+            selected = state.selectedCreneau,
+            onSelect = onCreneauChange,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
