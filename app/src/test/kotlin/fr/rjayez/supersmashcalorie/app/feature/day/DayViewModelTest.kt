@@ -857,6 +857,8 @@ class DayViewModelTest {
             return entrees.filter { it.jour == jour }
         }
 
+        override fun toutesLesEntrees(): List<Entree> = entrees.toList()
+
         override fun enregistrerEntree(entree: Entree): Long {
             entrees += entree
             return entrees.size.toLong()

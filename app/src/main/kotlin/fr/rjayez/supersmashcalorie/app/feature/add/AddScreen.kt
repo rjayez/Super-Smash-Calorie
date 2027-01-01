@@ -7,6 +7,7 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -197,8 +198,33 @@ fun AddScreen(
                 }
             }
             LazyColumn(modifier = Modifier.fillMaxSize()) {
-                items(state.results, key = { it.id }) { aliment ->
-                    AlimentResultRow(aliment, onClick = { onAlimentClick(aliment) })
+                if (state.query.isBlank()) {
+                    if (state.recents.isEmpty() && state.frequents.isEmpty()) {
+                        item {
+                            Text(
+                                text = stringResource(R.string.add_empty_hint),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = SmashColors.TexteSecondaire,
+                            )
+                        }
+                    } else {
+                        if (state.recents.isNotEmpty()) {
+                            item { SectionTitle(R.string.add_recents_title) }
+                            items(state.recents, key = { "recent:${it.id}" }) { aliment ->
+                                AlimentResultRow(aliment, onClick = { onAlimentClick(aliment) })
+                            }
+                        }
+                        if (state.frequents.isNotEmpty()) {
+                            item { SectionTitle(R.string.add_frequents_title) }
+                            items(state.frequents, key = { "frequent:${it.id}" }) { aliment ->
+                                AlimentResultRow(aliment, onClick = { onAlimentClick(aliment) })
+                            }
+                        }
+                    }
+                } else {
+                    items(state.results, key = { it.id }) { aliment ->
+                        AlimentResultRow(aliment, onClick = { onAlimentClick(aliment) })
+                    }
                 }
             }
         }
@@ -217,6 +243,16 @@ fun AddScreen(
             onSavePortionPersonnelle = onSavePortionPersonnelle,
         )
     }
+}
+
+@Composable
+private fun SectionTitle(@StringRes titleRes: Int) {
+    Text(
+        text = stringResource(titleRes),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = Spacings.sm),
+    )
 }
 
 @Composable

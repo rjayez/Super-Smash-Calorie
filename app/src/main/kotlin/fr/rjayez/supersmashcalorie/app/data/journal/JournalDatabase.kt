@@ -18,6 +18,9 @@ interface EntreeDao {
     @Query("SELECT * FROM entree WHERE jour = :jour ORDER BY id")
     fun entreesDuJour(jour: String): List<EntreeEntity>
 
+    @Query("SELECT * FROM entree ORDER BY jour DESC, id DESC")
+    fun toutesLesEntrees(): List<EntreeEntity>
+
     @Insert
     fun inserer(entite: EntreeEntity): Long
 

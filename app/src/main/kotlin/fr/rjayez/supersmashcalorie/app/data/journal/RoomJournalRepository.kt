@@ -19,6 +19,9 @@ class RoomJournalRepository(
     override fun entreesDuJour(jour: LocalDate): List<Entree> =
         entreeDao.entreesDuJour(jour.toString()).map { it.toEntree() }
 
+    override fun toutesLesEntrees(): List<Entree> =
+        entreeDao.toutesLesEntrees().map { it.toEntree() }
+
     override fun enregistrerEntree(entree: Entree): Long =
         entreeDao.inserer(entree.toEntity())
 

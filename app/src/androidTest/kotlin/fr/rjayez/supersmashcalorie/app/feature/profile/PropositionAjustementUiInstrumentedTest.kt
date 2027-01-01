@@ -228,6 +228,8 @@ class PropositionAjustementUiInstrumentedTest {
     private class FakeJournalRepository : DepotJournal {
         override fun entreesDuJour(jour: LocalDate): List<Entree> = emptyList()
 
+        override fun toutesLesEntrees(): List<Entree> = emptyList()
+
         override fun enregistrerEntree(entree: Entree): Long = 0L
 
         override fun enregistrerEntrees(entrees: List<Entree>) = Unit

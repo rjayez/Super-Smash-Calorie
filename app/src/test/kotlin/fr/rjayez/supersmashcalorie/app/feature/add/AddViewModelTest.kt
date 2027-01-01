@@ -1123,6 +1123,175 @@ class AddViewModelTest {
         assertEquals(Creneau.COLLATION, viewModel.state.value.selectedCreneau)
     }
 
+    @Test
+    fun `champ vide charge les récents et les fréquents depuis le journal`() = runTest(dispatcher) {
+        val aliments = (1..7).map { numero ->
+            yaourt.copy(id = "aliment:$numero", nom = "Aliment $numero", nomNormalise = "aliment $numero")
+        }
+        val journal = FakeJournalRepository()
+        (1..5).forEach { numero ->
+            journal.enregistrerEntree(entree(aliments[numero - 1], dateAujourdHui.minusDays(numero.toLong())))
+        }
+        repeat(4) { index ->
+            journal.enregistrerEntree(entree(aliments[5], dateAujourdHui.minusDays(10L + index)))
+        }
+        journal.enregistrerEntree(entree(aliments[6], dateAujourdHui.minusDays(40)))
+        val viewModel = AddViewModel(
+            FakeAlimentRepository(
+                resultsByQuery = emptyMap(),
+                alimentsParId = aliments.associateBy { it.id },
+            ),
+            journal,
+            dispatcher,
+            clock = { dateAujourdHui.atTime(12, 0) },
+        )
+
+        viewModel.onOpen()
+        advanceUntilIdle()
+
+        assertEquals(aliments.take(5), viewModel.state.value.recents)
+        assertEquals(listOf(aliments[5]), viewModel.state.value.frequents)
+    }
+
+    @Test
+    fun `une entrée sans aliment ne consomme pas les quotas de récents et de fréquents`() =
+        runTest(dispatcher) {
+            val aliments = (1..5).map { numero ->
+                yaourt.copy(id = "aliment:$numero", nom = "Aliment $numero", nomNormalise = "aliment $numero")
+            }
+            val journal = FakeJournalRepository()
+            repeat(3) { index ->
+                journal.enregistrerEntree(
+                    entree(banane, dateAujourdHui.minusDays(2L + index))
+                        .copy(alimentId = "recette:1", alimentNom = "Gâteau"),
+                )
+            }
+            aliments.forEach { aliment ->
+                journal.enregistrerEntree(entree(aliment, dateAujourdHui.minusDays(5)))
+            }
+            val viewModel = AddViewModel(
+                FakeAlimentRepository(
+                    resultsByQuery = emptyMap(),
+                    alimentsParId = aliments.associateBy { it.id },
+                ),
+                journal,
+                dispatcher,
+                clock = { dateAujourdHui.atTime(12, 0) },
+            )
+
+            viewModel.onOpen()
+            advanceUntilIdle()
+
+            assertEquals(aliments.reversed(), viewModel.state.value.recents)
+            assertEquals(emptyList<Aliment>(), viewModel.state.value.frequents)
+        }
+
+    @Test
+    fun `un aliment ajouté passe en tête des récents et sort des fréquents`() = runTest(dispatcher) {
+        val aliments = (1..6).map { numero ->
+            banane.copy(id = "aliment:$numero", nom = "Aliment $numero", nomNormalise = "aliment $numero")
+        }
+        val journal = FakeJournalRepository()
+        (1..5).forEach { numero ->
+            journal.enregistrerEntree(entree(aliments[numero - 1], dateAujourdHui.minusDays(numero.toLong())))
+        }
+        repeat(3) { index ->
+            journal.enregistrerEntree(entree(aliments[5], dateAujourdHui.minusDays(10L + index)))
+        }
+        val ajoute = aliments[5]
+        val viewModel = AddViewModel(
+            FakeAlimentRepository(
+                resultsByQuery = emptyMap(),
+                alimentsParId = aliments.associateBy { it.id },
+            ),
+            journal,
+            dispatcher,
+            clock = { dateAujourdHui.atTime(12, 0) },
+        )
+        viewModel.onOpen()
+        advanceUntilIdle()
+        assertEquals(listOf(ajoute), viewModel.state.value.frequents)
+
+        viewModel.onQueryChange("aliment 6")
+        advanceUntilIdle()
+        viewModel.onAlimentClick(ajoute)
+        advanceUntilIdle()
+        viewModel.onQuantityChange("100")
+        viewModel.onConfirmAdd()
+        advanceUntilIdle()
+
+        assertEquals(listOf(ajoute, aliments[0], aliments[1], aliments[2], aliments[3]), viewModel.state.value.recents)
+        assertEquals(listOf(aliments[4]), viewModel.state.value.frequents)
+        assertEquals("", viewModel.state.value.query)
+        assertTrue(viewModel.state.value.results.isEmpty())
+    }
+
+    @Test
+    fun `les récents et les fréquents sont relus après relance de l'application`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val repository = FakeAlimentRepository(
+            resultsByQuery = emptyMap(),
+            alimentsParId = mapOf(banane.id to banane),
+        )
+        val horloge = { dateAujourdHui.atTime(12, 0) }
+        val premier = AddViewModel(repository, journal, dispatcher, clock = horloge)
+        premier.onOpen()
+        advanceUntilIdle()
+        premier.onAlimentClick(banane)
+        advanceUntilIdle()
+        premier.onQuantityChange("100")
+        premier.onConfirmAdd()
+        advanceUntilIdle()
+
+        val second = AddViewModel(repository, journal, dispatcher, clock = horloge)
+        second.onOpen()
+        advanceUntilIdle()
+
+        assertEquals(listOf(banane), second.state.value.recents)
+        assertEquals(emptyList<Aliment>(), second.state.value.frequents)
+    }
+
+    @Test
+    fun `saisir puis effacer le texte garde les listes pour les réafficher`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        journal.enregistrerEntree(entree(yaourt, dateAujourdHui))
+        val repository = FakeAlimentRepository(
+            resultsByQuery = mapOf("yaourt" to listOf(yaourt)),
+            alimentsParId = mapOf(yaourt.id to yaourt),
+        )
+        val viewModel = AddViewModel(
+            repository,
+            journal,
+            dispatcher,
+            clock = { dateAujourdHui.atTime(12, 0) },
+        )
+        viewModel.onOpen()
+        advanceUntilIdle()
+
+        viewModel.onQueryChange("yaourt")
+        advanceUntilIdle()
+        assertEquals(listOf(yaourt), viewModel.state.value.results)
+        assertEquals(listOf(yaourt), viewModel.state.value.recents)
+
+        viewModel.onQueryChange("")
+        assertTrue(viewModel.state.value.results.isEmpty())
+        assertEquals(listOf(yaourt), viewModel.state.value.recents)
+    }
+
+    private val dateAujourdHui: LocalDate = LocalDate.of(2026, 12, 31)
+
+    private fun entree(aliment: Aliment, jour: LocalDate): Entree = Entree(
+        jour = jour,
+        creneau = Creneau.DEJEUNER,
+        alimentId = aliment.id,
+        alimentNom = aliment.nom,
+        quantiteG = 100.0,
+        kcalPour100g = aliment.kcal,
+        proteinesPour100g = aliment.proteines,
+        glucidesPour100g = aliment.glucides,
+        lipidesPour100g = aliment.lipides,
+    )
+
     private class FakeScanner(private val results: ArrayDeque<String?>) : ScannerCodeBarres {
         constructor(vararg results: String?) : this(ArrayDeque(results.toList()))
 
@@ -1137,13 +1306,14 @@ class AddViewModelTest {
     private class FakeAlimentRepository(
         private val resultsByQuery: Map<String, List<Aliment>>,
         private val alimentsParCode: Map<String, Aliment> = emptyMap(),
+        private val alimentsParId: Map<String, Aliment> = emptyMap(),
     ) : DepotAliments {
         val queries = mutableListOf<String>()
         val codes = mutableListOf<String>()
         val portions = mutableMapOf<String, PortionPersonnelle>()
         val portionsEnregistrees = mutableListOf<PortionPersonnelle>()
 
-        override fun trouverParId(id: String): Aliment? = null
+        override fun trouverParId(id: String): Aliment? = alimentsParId[id]
 
         override fun trouverParCodeBarres(code: String): Aliment? {
             codes += code
@@ -1169,6 +1339,8 @@ class AddViewModelTest {
 
         override fun entreesDuJour(jour: LocalDate): List<Entree> =
             enregistrees.filter { it.jour == jour }
+
+        override fun toutesLesEntrees(): List<Entree> = enregistrees.toList()
 
         override fun enregistrerEntree(entree: Entree): Long {
             val id = nextId++

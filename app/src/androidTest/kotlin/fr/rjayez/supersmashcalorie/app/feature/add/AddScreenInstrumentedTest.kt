@@ -128,6 +128,106 @@ class AddScreenInstrumentedTest {
     }
 
     @Test
+    fun champ_vide_avec_historique_affiche_les_sections_récents_et_fréquents() {
+        val yaourt = aliment(
+            id = "ciqual:1",
+            source = Source.CIQUAL,
+            nom = "Yaourt nature",
+            marque = null,
+            kcal = 50.0,
+        )
+        val tartiner = aliment(
+            id = "off:1",
+            source = Source.OPEN_FOOD_FACTS,
+            nom = "Pâte à tartiner",
+            marque = "Ferrero",
+            kcal = 539.0,
+        )
+        var ouvert: Aliment? = null
+
+        composeRule.setContent {
+            AddScreen(
+                state = AddUiState(recents = listOf(yaourt), frequents = listOf(tartiner)),
+                onQueryChange = {},
+                onAlimentClick = { ouvert = it },
+                onCreneauChange = {},
+                onUniteChange = {},
+                onQuantityChange = {},
+                onConfirmAdd = {},
+                onCancelAdd = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Récents").assertIsDisplayed()
+        composeRule.onNodeWithText("Fréquents").assertIsDisplayed()
+        composeRule.onNodeWithText("Yaourt nature").assertIsDisplayed()
+        composeRule.onNodeWithText("Pâte à tartiner").assertIsDisplayed()
+        composeRule.onNodeWithText("Yaourt nature").performClick()
+        composeRule.runOnIdle { assertEquals(yaourt, ouvert) }
+    }
+
+    @Test
+    fun champ_vide_sans_historique_affiche_l_aide() {
+        composeRule.setContent {
+            AddScreen(
+                state = AddUiState(),
+                onQueryChange = {},
+                onAlimentClick = {},
+                onCreneauChange = {},
+                onUniteChange = {},
+                onQuantityChange = {},
+                onConfirmAdd = {},
+                onCancelAdd = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Cherche un aliment ou scanne un code-barres").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Récents").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Fréquents").assertCountEquals(0)
+    }
+
+    @Test
+    fun saisir_du_texte_remplace_les_sections_par_les_résultats() {
+        val yaourt = aliment(
+            id = "ciqual:1",
+            source = Source.CIQUAL,
+            nom = "Yaourt nature",
+            marque = null,
+            kcal = 50.0,
+        )
+        val banane = aliment(
+            id = "ciqual:2",
+            source = Source.CIQUAL,
+            nom = "Banane",
+            marque = null,
+            kcal = 89.0,
+        )
+
+        composeRule.setContent {
+            AddScreen(
+                state = AddUiState(
+                    query = "yaourt",
+                    results = listOf(yaourt),
+                    recents = listOf(banane),
+                    frequents = listOf(banane),
+                ),
+                onQueryChange = {},
+                onAlimentClick = {},
+                onCreneauChange = {},
+                onUniteChange = {},
+                onQuantityChange = {},
+                onConfirmAdd = {},
+                onCancelAdd = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Yaourt nature").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Récents").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Fréquents").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Banane").assertCountEquals(0)
+    }
+
+    @Test
     fun la_fiche_d_un_aliment_liquide_propose_les_centilitres_par_défaut() {
         val eau = aliment(
             id = "ciqual:1",
@@ -399,6 +499,8 @@ class AddScreenInstrumentedTest {
 
         override fun entreesDuJour(jour: LocalDate): List<Entree> =
             enregistrees.filter { it.jour == jour }
+
+        override fun toutesLesEntrees(): List<Entree> = enregistrees.toList()
 
         override fun enregistrerEntree(entree: Entree): Long {
             val id = nextId++

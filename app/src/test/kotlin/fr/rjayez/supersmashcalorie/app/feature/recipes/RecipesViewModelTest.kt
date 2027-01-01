@@ -799,6 +799,8 @@ class RecipesViewModelTest {
 
         override fun entreesDuJour(jour: LocalDate): List<Entree> = entrees.filter { it.jour == jour }
 
+        override fun toutesLesEntrees(): List<Entree> = entrees.toList()
+
         override fun enregistrerEntree(entree: Entree): Long {
             val id = nextEntreeId++
             entrees += entree.copy(id = id)
