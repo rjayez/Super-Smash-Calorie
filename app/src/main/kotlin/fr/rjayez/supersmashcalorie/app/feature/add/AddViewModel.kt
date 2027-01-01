@@ -52,6 +52,7 @@ sealed interface ScanUiState {
 data class AddUiState(
     val query: String = "",
     val results: List<Aliment> = emptyList(),
+    val searchInProgress: Boolean = false,
     val recents: List<Aliment> = emptyList(),
     val frequents: List<Aliment> = emptyList(),
     val selectedAliment: Aliment? = null,
@@ -103,16 +104,18 @@ class AddViewModel(
     }
 
     fun onQueryChange(query: String) {
-        _state.value = _state.value.copy(query = query)
         searchJob?.cancel()
-        if (query.isBlank()) {
-            _state.value = _state.value.copy(results = emptyList())
-            return
-        }
+        val recherche = query.isNotBlank()
+        _state.value = _state.value.copy(
+            query = query,
+            results = emptyList(),
+            searchInProgress = recherche,
+        )
+        if (!recherche) return
         searchJob = viewModelScope.launch(dispatcher) {
             val results = alimentRepository.rechercher(query)
             ensureActive()
-            _state.value = _state.value.copy(results = results)
+            _state.value = _state.value.copy(results = results, searchInProgress = false)
         }
     }
 
@@ -284,6 +287,7 @@ class AddViewModel(
                 _state.value = current.sansSelection().copy(
                     query = "",
                     results = emptyList(),
+                    searchInProgress = false,
                     feedback = AddFeedback(creneau, ++feedbackId),
                 )
                 // La sauvegarde n'est jamais annulée par un rafraîchissement de l'historique.

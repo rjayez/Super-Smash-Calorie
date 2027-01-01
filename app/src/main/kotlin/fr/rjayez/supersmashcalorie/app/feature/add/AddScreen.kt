@@ -223,7 +223,9 @@ fun AddScreen(
                         }
                     }
                 } else {
-                    if (state.results.isEmpty()) {
+                    if (state.searchInProgress) {
+                        item { EmptyListMessage(R.string.add_searching) }
+                    } else if (state.results.isEmpty()) {
                         item { EmptyListMessage(R.string.add_no_results) }
                     } else {
                         items(state.results, key = { it.id }) { aliment ->

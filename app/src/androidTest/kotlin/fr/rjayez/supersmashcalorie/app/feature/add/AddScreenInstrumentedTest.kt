@@ -151,6 +151,25 @@ class AddScreenInstrumentedTest {
     }
 
     @Test
+    fun une_recherche_en_cours_n_affiche_pas_aucun_aliment_trouvé() {
+        composeRule.setContent {
+            AddScreen(
+                state = AddUiState(query = "introuvable", searchInProgress = true),
+                onQueryChange = {},
+                onAlimentClick = {},
+                onCreneauChange = {},
+                onUniteChange = {},
+                onQuantityChange = {},
+                onConfirmAdd = {},
+                onCancelAdd = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Recherche en cours…").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Aucun aliment trouvé").assertCountEquals(0)
+    }
+
+    @Test
     fun une_liste_vide_n_affiche_aucun_résultat() {
         composeRule.setContent {
             AddScreen(
