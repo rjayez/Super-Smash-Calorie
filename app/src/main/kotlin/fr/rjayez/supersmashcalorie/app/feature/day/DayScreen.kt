@@ -9,9 +9,13 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,13 +26,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
+import fr.rjayez.supersmashcalorie.app.ui.CreneauChips
 import fr.rjayez.supersmashcalorie.app.ui.EntreeRow
 import fr.rjayez.supersmashcalorie.app.ui.QuantityField
 import fr.rjayez.supersmashcalorie.app.ui.SmashBottomSheet
@@ -44,6 +51,7 @@ import fr.rjayez.supersmashcalorie.app.ui.labelRes
 import fr.rjayez.supersmashcalorie.app.ui.macrosSummary
 import fr.rjayez.supersmashcalorie.app.ui.theme.SmashColors
 import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
+import fr.rjayez.supersmashcalorie.domain.Apport
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.Entree
 
@@ -57,6 +65,9 @@ fun DayScreen(
     onDeleteClick: (Entree) -> Unit,
     modifier: Modifier = Modifier,
     onAddClick: (Creneau) -> Unit = {},
+    onEditCreneauChange: (Creneau) -> Unit = {},
+    onDeleteConfirm: () -> Unit = {},
+    onDeleteCancel: () -> Unit = {},
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         if (maxWidth > maxHeight) {
@@ -85,7 +96,6 @@ fun DayScreen(
                         CreneauSection(
                             creneauUi = creneauUi,
                             onEditClick = onEditClick,
-                            onDeleteClick = onDeleteClick,
                             onAddClick = { onAddClick(creneauUi.creneau) },
                         )
                     }
@@ -104,7 +114,6 @@ fun DayScreen(
                     CreneauSection(
                         creneauUi = creneauUi,
                         onEditClick = onEditClick,
-                        onDeleteClick = onDeleteClick,
                         onAddClick = { onAddClick(creneauUi.creneau) },
                     )
                 }
@@ -112,13 +121,27 @@ fun DayScreen(
             }
         }
     }
-    val editQuantity = state.editQuantity
-    if (editQuantity != null) {
-        EditQuantityDialog(
-            editQuantity = editQuantity,
+    val editEntree = state.editEntree
+    if (editEntree != null) {
+        EditEntreeSheet(
+            editEntree = editEntree,
             onQuantityChange = onEditQuantityChange,
+            onCreneauChange = onEditCreneauChange,
             onConfirm = onEditConfirm,
             onCancel = onEditCancel,
+            onDeleteClick = if (state.suppressionEntree == null) {
+                { onDeleteClick(editEntree.entree) }
+            } else {
+                null
+            },
+        )
+    }
+    val suppression = state.suppressionEntree
+    if (editEntree != null && suppression != null) {
+        DeleteEntreeDialog(
+            nom = suppression.alimentNom,
+            onConfirm = onDeleteConfirm,
+            onCancel = onDeleteCancel,
         )
     }
 }
@@ -253,7 +276,6 @@ private fun MacroBar(
 private fun CreneauSection(
     creneauUi: CreneauUiState,
     onEditClick: (Entree) -> Unit,
-    onDeleteClick: (Entree) -> Unit,
     onAddClick: () -> Unit,
 ) {
     var deplie by remember(creneauUi.creneau) { mutableStateOf(true) }
@@ -279,7 +301,10 @@ private fun CreneauSection(
             )
             SmashPlusButton(
                 onClick = onAddClick,
-                contentDescription = stringResource(R.string.add_action),
+                contentDescription = stringResource(
+                    R.string.add_to_creneau,
+                    stringResource(creneauUi.creneau.labelRes()),
+                ),
                 size = 32.dp,
             )
         }
@@ -291,57 +316,145 @@ private fun CreneauSection(
                     color = SmashColors.TexteSecondaire,
                     modifier = Modifier.padding(top = Spacings.xs),
                 )
-            }
-            creneauUi.entrees.forEachIndexed { index, entreeUi ->
-                if (index > 0) {
-                    HorizontalDivider(color = SmashColors.Bordure)
+            } else {
+                creneauUi.entrees.forEachIndexed { index, entreeUi ->
+                    if (index > 0) {
+                        HorizontalDivider(color = SmashColors.Bordure)
+                    }
+                    EntreeRow(
+                        entree = entreeUi.entree,
+                        apport = entreeUi.apport,
+                        onClick = { onEditClick(entreeUi.entree) },
+                    )
                 }
-                EntreeRow(
-                    entree = entreeUi.entree,
-                    apport = entreeUi.apport,
-                    onEditClick = { onEditClick(entreeUi.entree) },
-                    onDeleteClick = { onDeleteClick(entreeUi.entree) },
+                Text(
+                    text = macrosSummary(creneauUi.total),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = SmashColors.TexteSecondaire,
+                    modifier = Modifier.padding(top = Spacings.xs),
                 )
             }
-            Text(
-                text = macrosSummary(creneauUi.total),
-                style = MaterialTheme.typography.bodyMedium,
-                color = SmashColors.TexteSecondaire,
-                modifier = Modifier.padding(top = Spacings.xs),
-            )
         }
     }
 }
 
+/** Fiche de modification d'une Entrée : quantité dans son unité, aperçu et créneau. */
 @Composable
-private fun EditQuantityDialog(
-    editQuantity: EditQuantityUiState,
+private fun EditEntreeSheet(
+    editEntree: EditEntreeUiState,
     onQuantityChange: (String) -> Unit,
+    onCreneauChange: (Creneau) -> Unit,
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
+    onDeleteClick: (() -> Unit)?,
 ) {
+    // shortcut: pas de raccourcis de portion dans cette fiche ; le ticket #30 porte sur le tableau de bord du Jour.
     SmashBottomSheet(
         onDismiss = onCancel,
-        title = stringResource(R.string.edit_quantity_title),
+        title = editEntree.entree.alimentNom,
         actions = {
-            SmashSecondaryButton(onClick = onCancel) {
-                Text(stringResource(R.string.cancel_action))
+            if (onDeleteClick != null) {
+                BoutonSupprimerNeutre(onClick = onDeleteClick)
             }
             SmashButton(onClick = onConfirm) {
-                Text(stringResource(R.string.confirm_action))
+                Text(stringResource(R.string.editor_save_action))
             }
         },
     ) {
-        Text(
-            text = editQuantity.entree.alimentNom,
-            style = MaterialTheme.typography.bodyLarge,
-            color = SmashColors.Texte,
-        )
         QuantityField(
-            value = editQuantity.quantityInput,
+            value = editEntree.quantityInput,
             onValueChange = onQuantityChange,
-            error = editQuantity.quantityError,
-            unite = editQuantity.entree.unite,
+            error = editEntree.quantityError,
+            unite = editEntree.entree.unite,
+        )
+        Text(
+            text = stringResource(R.string.entry_preview, formatKcal(editEntree.apercu?.kcal)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = SmashColors.TexteSecondaire,
+        )
+        ApercuMacros(apport = editEntree.apercu)
+        Text(
+            text = stringResource(R.string.slot_label),
+            style = MaterialTheme.typography.bodyMedium,
+            color = SmashColors.TexteSecondaire,
+        )
+        CreneauChips(
+            selected = editEntree.creneau,
+            onSelect = onCreneauChange,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
+}
+
+/** Aperçu des trois macros avec leur nom coloré et leur valeur, « ? » si inconnue. */
+@Composable
+private fun ApercuMacros(apport: Apport?) {
+    val valeurs = apport ?: Apport(null, null, null, null)
+    val texte = buildAnnotatedString {
+        appendMacro(stringResource(R.string.macro_proteins), valeurs.proteines, SmashColors.Proteines)
+        append(" · ")
+        appendMacro(stringResource(R.string.macro_carbs), valeurs.glucides, SmashColors.Glucides)
+        append(" · ")
+        appendMacro(stringResource(R.string.macro_fat), valeurs.lipides, SmashColors.Lipides)
+    }
+    Text(text = texte, style = MaterialTheme.typography.bodyMedium)
+}
+
+private fun AnnotatedString.Builder.appendMacro(nom: String, grammes: Double?, couleur: Color) {
+    withStyle(SpanStyle(color = couleur)) { append(nom) }
+    withStyle(SpanStyle(color = SmashColors.TexteSecondaire)) { append(" ${formatGrammes(grammes)} g") }
+}
+
+/** Bouton secondaire « Supprimer » neutre, avec icône corbeille, jamais rouge. */
+@Composable
+private fun BoutonSupprimerNeutre(onClick: () -> Unit) {
+    SmashSecondaryButton(onClick = onClick) {
+        Icon(
+            painter = painterResource(R.drawable.ic_delete),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            text = stringResource(R.string.delete_action),
+            modifier = Modifier.padding(start = Spacings.xs),
+        )
+    }
+}
+
+/** Boîte de confirmation de suppression d'une Entrée : Annuler principal, Supprimer neutre. */
+@Composable
+private fun DeleteEntreeDialog(
+    nom: String,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        containerColor = SmashColors.Surface,
+        titleContentColor = SmashColors.Texte,
+        textContentColor = SmashColors.Texte,
+        shape = RoundedCornerShape(16.dp),
+        title = {
+            Text(
+                text = stringResource(R.string.delete_entree_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = SmashColors.Texte,
+            )
+        },
+        text = {
+            Text(
+                text = nom,
+                style = MaterialTheme.typography.bodyLarge,
+                color = SmashColors.Texte,
+            )
+        },
+        confirmButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacings.sm)) {
+                BoutonSupprimerNeutre(onClick = onConfirm)
+                SmashButton(onClick = onCancel) {
+                    Text(stringResource(R.string.cancel_action))
+                }
+            }
+        },
+    )
 }

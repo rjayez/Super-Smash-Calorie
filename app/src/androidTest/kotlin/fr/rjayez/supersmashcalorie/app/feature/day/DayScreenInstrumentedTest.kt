@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import fr.rjayez.supersmashcalorie.domain.Apport
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.Entree
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
@@ -57,22 +58,23 @@ class DayScreenInstrumentedTest {
         composeRule.onNodeWithText("DÉJEUNER").assertIsDisplayed()
         composeRule.onNodeWithText("DÎNER").assertIsDisplayed()
         composeRule.onNodeWithText("COLLATION").assertIsDisplayed()
-        composeRule.onNodeWithText("200 kcal").assertIsDisplayed()
+        composeRule.onAllNodesWithText("200 kcal").assertCountEquals(2)
         composeRule.onAllNodesWithText("0 kcal").assertCountEquals(3)
         composeRule.onNodeWithText("Banane").assertIsDisplayed()
-        composeRule.onNodeWithText("200 g · 200 kcal").assertIsDisplayed()
-        composeRule.onAllNodesWithText("Protéines 20 g · Glucides ? g · Lipides 10 g").assertCountEquals(2)
-        composeRule.onAllNodesWithText("Protéines 0 g · Glucides 0 g · Lipides 0 g").assertCountEquals(3)
+        composeRule.onAllNodesWithText("200 g · Protéines 20 g · Glucides ? g · Lipides 10 g")
+            .assertCountEquals(1)
+        composeRule.onNodeWithText("Protéines 20 g · Glucides ? g · Lipides 10 g").assertIsDisplayed()
         composeRule.onAllNodesWithText("Aucune entrée").assertCountEquals(3)
+        composeRule.onAllNodesWithText("Protéines 0 g · Glucides 0 g · Lipides 0 g")
+            .assertCountEquals(0)
         composeRule.onNodeWithText("Anses. 2025. Ciqual French food composition table")
             .performScrollTo()
             .assertIsDisplayed()
     }
 
     @Test
-    fun cliquer_sur_modifier_et_supprimer_transmet_l_entrée() {
+    fun toucher_une_entrée_transmet_l_entrée_pour_ouvrir_sa_fiche() {
         var entreeModifiee: Entree? = null
-        var entreeSupprimee: Entree? = null
         composeRule.setContent {
             DayScreen(
                 state = state(entreesPetitDejeuner = listOf(banane)),
@@ -80,57 +82,107 @@ class DayScreenInstrumentedTest {
                 onEditQuantityChange = {},
                 onEditConfirm = {},
                 onEditCancel = {},
-                onDeleteClick = { entreeSupprimee = it },
-            )
-        }
-
-        composeRule.onNodeWithContentDescription("Actions de l'entrée").performClick()
-        composeRule.onNodeWithText("Modifier").performClick()
-        composeRule.onNodeWithContentDescription("Actions de l'entrée").performClick()
-        composeRule.onNodeWithText("Supprimer").performClick()
-        composeRule.runOnIdle {
-            assertEquals(banane, entreeModifiee)
-            assertEquals(banane, entreeSupprimee)
-        }
-    }
-
-    @Test
-    fun le_dialogue_de_modification_saisit_valide_et_annule_la_quantité() {
-        var saisie: String? = null
-        var confirme = false
-        var annule = false
-        composeRule.setContent {
-            DayScreen(
-                state = state(
-                    entreesPetitDejeuner = listOf(banane),
-                    editQuantity = EditQuantityUiState(banane, "250"),
-                ),
-                onEditClick = {},
-                onEditQuantityChange = { saisie = it },
-                onEditConfirm = { confirme = true },
-                onEditCancel = { annule = true },
                 onDeleteClick = {},
             )
         }
 
-        composeRule.onNodeWithText("MODIFIER LA QUANTITÉ").assertIsDisplayed()
-        composeRule.onNode(hasSetTextAction()).performTextReplacement("2505")
-        composeRule.onNodeWithText("Valider").performClick()
-        composeRule.onNodeWithText("Annuler").performClick()
-        composeRule.runOnIdle {
-            assertEquals("2505", saisie)
-            assertEquals(true, confirme)
-            assertEquals(true, annule)
-        }
+        composeRule.onNodeWithText("Banane").performClick()
+
+        composeRule.runOnIdle { assertEquals(banane, entreeModifiee) }
     }
 
     @Test
-    fun le_dialogue_affiche_l_erreur_de_quantité() {
+    fun le_bouton_plus_d_un_créneau_ouvre_l_ajout_sur_ce_créneau() {
+        var creneauChoisi: Creneau? = null
+        composeRule.setContent {
+            DayScreen(
+                state = state(entreesPetitDejeuner = listOf(banane)),
+                onEditClick = {},
+                onEditQuantityChange = {},
+                onEditConfirm = {},
+                onEditCancel = {},
+                onDeleteClick = {},
+                onAddClick = { creneauChoisi = it },
+            )
+        }
+
+        composeRule.onNodeWithContentDescription("Ajouter au créneau Déjeuner").performClick()
+
+        composeRule.runOnIdle { assertEquals(Creneau.DEJEUNER, creneauChoisi) }
+    }
+
+    @Test
+    fun toucher_l_en_tête_d_un_créneau_le_replie_et_le_déplie() {
+        composeRule.setContent {
+            DayScreen(
+                state = state(entreesPetitDejeuner = listOf(banane)),
+                onEditClick = {},
+                onEditQuantityChange = {},
+                onEditConfirm = {},
+                onEditCancel = {},
+                onDeleteClick = {},
+            )
+        }
+
+        composeRule.onNodeWithText("DÉJEUNER").performClick()
+        composeRule.onAllNodesWithText("Aucune entrée").assertCountEquals(2)
+
+        composeRule.onNodeWithText("DÉJEUNER").performClick()
+        composeRule.onAllNodesWithText("Aucune entrée").assertCountEquals(3)
+    }
+
+    @Test
+    fun la_fiche_de_modification_saisit_change_le_créneau_et_valide() {
+        var saisie: String? = null
+        var creneauChoisi: Creneau? = null
+        var confirme = false
+        var supprime = false
         composeRule.setContent {
             DayScreen(
                 state = state(
                     entreesPetitDejeuner = listOf(banane),
-                    editQuantity = EditQuantityUiState(banane, "0", ErreurQuantite.NON_POSITIVE),
+                    editEntree = EditEntreeUiState(
+                        entree = banane,
+                        quantityInput = "200",
+                        creneau = Creneau.PETIT_DEJEUNER,
+                        apercu = apport(banane),
+                    ),
+                ),
+                onEditClick = {},
+                onEditQuantityChange = { saisie = it },
+                onEditConfirm = { confirme = true },
+                onEditCancel = {},
+                onDeleteClick = { supprime = true },
+                onEditCreneauChange = { creneauChoisi = it },
+            )
+        }
+
+        composeRule.onNodeWithText("BANANE").assertIsDisplayed()
+        composeRule.onNodeWithText("Aperçu : 200 kcal").assertIsDisplayed()
+        composeRule.onNodeWithText("Créneau").assertIsDisplayed()
+        composeRule.onNode(hasSetTextAction()).performTextReplacement("2505")
+        composeRule.onNodeWithText("Dîner").performClick()
+        composeRule.onNodeWithText("Supprimer").performClick()
+        composeRule.onNodeWithText("Enregistrer").performClick()
+        composeRule.runOnIdle {
+            assertEquals("2505", saisie)
+            assertEquals(Creneau.DINER, creneauChoisi)
+            assertEquals(true, supprime)
+            assertEquals(true, confirme)
+        }
+    }
+
+    @Test
+    fun la_fiche_de_modification_affiche_l_erreur_de_quantité() {
+        composeRule.setContent {
+            DayScreen(
+                state = state(
+                    entreesPetitDejeuner = listOf(banane),
+                    editEntree = EditEntreeUiState(
+                        entree = banane,
+                        quantityInput = "0",
+                        quantityError = ErreurQuantite.NON_POSITIVE,
+                    ),
                 ),
                 onEditClick = {},
                 onEditQuantityChange = {},
@@ -140,8 +192,44 @@ class DayScreenInstrumentedTest {
             )
         }
 
-        composeRule.onNodeWithText("MODIFIER LA QUANTITÉ").assertIsDisplayed()
+        composeRule.onNodeWithText("BANANE").assertIsDisplayed()
         composeRule.onNodeWithText("La quantité doit être supérieure à 0.").assertIsDisplayed()
+        composeRule.onNodeWithText("Aperçu : ? kcal").assertIsDisplayed()
+    }
+
+    @Test
+    fun la_confirmation_de_suppression_annule_ou_confirme() {
+        var confirme = false
+        var annule = false
+        composeRule.setContent {
+            DayScreen(
+                state = state(
+                    entreesPetitDejeuner = listOf(banane),
+                    editEntree = EditEntreeUiState(
+                        entree = banane,
+                        quantityInput = "200",
+                        creneau = Creneau.PETIT_DEJEUNER,
+                        apercu = apport(banane),
+                    ),
+                    suppressionEntree = banane,
+                ),
+                onEditClick = {},
+                onEditQuantityChange = {},
+                onEditConfirm = {},
+                onEditCancel = {},
+                onDeleteClick = {},
+                onDeleteConfirm = { confirme = true },
+                onDeleteCancel = { annule = true },
+            )
+        }
+
+        composeRule.onNodeWithText("Supprimer cette entrée ?").assertIsDisplayed()
+        composeRule.onNodeWithText("Supprimer").performClick()
+        composeRule.onNodeWithText("Annuler").performClick()
+        composeRule.runOnIdle {
+            assertEquals(true, confirme)
+            assertEquals(true, annule)
+        }
     }
 
     @Test
@@ -160,7 +248,12 @@ class DayScreenInstrumentedTest {
             DayScreen(
                 state = state(
                     entreesPetitDejeuner = listOf(soda),
-                    editQuantity = EditQuantityUiState(soda, "33"),
+                    editEntree = EditEntreeUiState(
+                        entree = soda,
+                        quantityInput = "33",
+                        creneau = soda.creneau,
+                        apercu = apport(soda),
+                    ),
                 ),
                 onEditClick = {},
                 onEditQuantityChange = {},
@@ -170,20 +263,25 @@ class DayScreenInstrumentedTest {
             )
         }
 
-        composeRule.onAllNodesWithText("Soda").assertCountEquals(2)
-        composeRule.onNodeWithText("33 cl · 138,6 kcal").assertIsDisplayed()
-        composeRule.onNodeWithText("MODIFIER LA QUANTITÉ").assertIsDisplayed()
+        composeRule.onNodeWithText("Soda").assertIsDisplayed()
+        composeRule.onNodeWithText("SODA").assertIsDisplayed()
+        composeRule.onAllNodesWithText("138,6 kcal").assertCountEquals(2)
+        composeRule.onNodeWithText("33 cl · Protéines 0 g · Glucides 35 g · Lipides 0 g").assertIsDisplayed()
         composeRule.onNodeWithText("Quantité (cl)").assertIsDisplayed()
     }
 
     @Test
-    fun le_dialogue_affiche_l_erreur_de_quantité_vide_en_centilitres() {
+    fun la_fiche_de_modification_affiche_l_erreur_de_quantité_vide_en_centilitres() {
         val soda = banane.copy(unite = Unite.CL, quantiteG = 330.0)
         composeRule.setContent {
             DayScreen(
                 state = state(
                     entreesPetitDejeuner = listOf(soda),
-                    editQuantity = EditQuantityUiState(soda, "", ErreurQuantite.VIDE),
+                    editEntree = EditEntreeUiState(
+                        entree = soda,
+                        quantityInput = "",
+                        quantityError = ErreurQuantite.VIDE,
+                    ),
                 ),
                 onEditClick = {},
                 onEditQuantityChange = {},
@@ -272,9 +370,36 @@ class DayScreenInstrumentedTest {
         composeRule.onNodeWithText("Glucides : ? / 235 g · ? %").assertIsDisplayed()
     }
 
+    @Test
+    fun la_fiche_de_modification_sans_suppression_masque_le_bouton_supprimer_quand_la_confirmation_est_ouverte() {
+        composeRule.setContent {
+            DayScreen(
+                state = state(
+                    entreesPetitDejeuner = listOf(banane),
+                    editEntree = EditEntreeUiState(
+                        entree = banane,
+                        quantityInput = "200",
+                        creneau = Creneau.PETIT_DEJEUNER,
+                        apercu = Apport(200.0, 20.0, null, 10.0),
+                    ),
+                    suppressionEntree = banane,
+                ),
+                onEditClick = {},
+                onEditQuantityChange = {},
+                onEditConfirm = {},
+                onEditCancel = {},
+                onDeleteClick = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Enregistrer").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Supprimer").assertCountEquals(1)
+    }
+
     private fun state(
         entreesPetitDejeuner: List<Entree>,
-        editQuantity: EditQuantityUiState? = null,
+        editEntree: EditEntreeUiState? = null,
+        suppressionEntree: Entree? = null,
         objectifKcal: Int? = null,
         objectifsMacros: ObjectifsMacros? = null,
         resteKcal: Double? = null,
@@ -294,7 +419,8 @@ class DayScreenInstrumentedTest {
             objectifKcal = objectifKcal,
             objectifsMacros = objectifsMacros,
             resteKcal = resteKcal,
-            editQuantity = editQuantity,
+            editEntree = editEntree,
+            suppressionEntree = suppressionEntree,
         )
     }
 }

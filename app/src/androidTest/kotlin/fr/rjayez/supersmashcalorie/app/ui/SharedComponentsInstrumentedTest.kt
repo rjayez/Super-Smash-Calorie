@@ -13,7 +13,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -86,7 +85,7 @@ class SharedComponentsInstrumentedTest {
     }
 
     @Test
-    fun la_ligne_d_entrée_affiche_les_valeurs_et_déclenche_les_actions() {
+    fun la_ligne_d_entrée_affiche_les_valeurs_et_ouvre_la_fiche() {
         val entree = Entree(
             id = 1,
             jour = LocalDate.of(2026, 12, 29),
@@ -99,29 +98,21 @@ class SharedComponentsInstrumentedTest {
             glucidesPour100g = null,
             lipidesPour100g = 5.0,
         )
-        var modifiee = false
-        var supprimee = false
+        var ouverte = false
         composeRule.setContent {
             SmashTheme {
                 EntreeRow(
                     entree = entree,
                     apport = Apport(200.0, 20.0, null, 10.0),
-                    onEditClick = { modifiee = true },
-                    onDeleteClick = { supprimee = true },
+                    onClick = { ouverte = true },
                 )
             }
         }
         composeRule.onNodeWithText("Banane").assertIsDisplayed()
-        composeRule.onNodeWithText("200 g · 200 kcal").assertIsDisplayed()
-        composeRule.onNodeWithText("Protéines 20 g · Glucides ? g · Lipides 10 g").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Actions de l'entrée").performClick()
-        composeRule.onNodeWithText("Modifier").performClick()
-        composeRule.onNodeWithContentDescription("Actions de l'entrée").performClick()
-        composeRule.onNodeWithText("Supprimer").performClick()
-        composeRule.runOnIdle {
-            assertEquals(true, modifiee)
-            assertEquals(true, supprimee)
-        }
+        composeRule.onNodeWithText("200 kcal").assertIsDisplayed()
+        composeRule.onNodeWithText("200 g · Protéines 20 g · Glucides ? g · Lipides 10 g").assertIsDisplayed()
+        composeRule.onNodeWithText("Banane").performClick()
+        composeRule.runOnIdle { assertEquals(true, ouverte) }
     }
 
     @Test
@@ -144,12 +135,12 @@ class SharedComponentsInstrumentedTest {
                 EntreeRow(
                     entree = soda,
                     apport = Apport(138.6, 0.0, 34.98, 0.0),
-                    onEditClick = {},
-                    onDeleteClick = {},
+                    onClick = {},
                 )
             }
         }
-        composeRule.onNodeWithText("33 cl · 138,6 kcal").assertIsDisplayed()
+        composeRule.onNodeWithText("138,6 kcal").assertIsDisplayed()
+        composeRule.onNodeWithText("33 cl · Protéines 0 g · Glucides 35 g · Lipides 0 g").assertIsDisplayed()
     }
 
     @Test
@@ -186,20 +177,14 @@ class SharedComponentsInstrumentedTest {
                     EntreeRow(
                         entree = entree,
                         apport = Apport(200.0, 20.0, null, 10.0),
-                        onEditClick = {},
-                        onDeleteClick = {},
+                        onClick = {},
                     )
                 }
             }
         }
         composeRule.onNode(hasText("Yaourt nature") and hasClickAction())
             .assertHeightIsAtLeast(48.dp)
-        composeRule.onNodeWithContentDescription("Actions de l'entrée")
-            .assertHeightIsAtLeast(48.dp)
-            .performClick()
-        composeRule.onNode(hasText("Modifier") and hasClickAction())
-            .assertHeightIsAtLeast(48.dp)
-        composeRule.onNode(hasText("Supprimer") and hasClickAction())
+        composeRule.onNode(hasText("Banane") and hasClickAction())
             .assertHeightIsAtLeast(48.dp)
     }
 

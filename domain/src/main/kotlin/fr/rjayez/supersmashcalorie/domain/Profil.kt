@@ -107,6 +107,13 @@ fun plancher(sexe: Sexe): Int = when (sexe) {
 fun objectifCalorique(profil: Profil): Int =
     Math.round(max(depense(profil) - profil.ecart, plancher(profil.sexe).toDouble())).toInt()
 
+/**
+ * Reste calorique de la journée : objectif calorique moins calories consommées.
+ * Il peut être négatif en cas de dépassement. Il est inconnu quand le consommé est inconnu.
+ */
+fun resteCalorique(objectifKcal: Int, consommeKcal: Double?): Double? =
+    consommeKcal?.let { objectifKcal - it }
+
 /** Objectifs quotidiens de macros, en grammes, arrondis à l'unité. */
 data class ObjectifsMacros(
     val proteines: Int,

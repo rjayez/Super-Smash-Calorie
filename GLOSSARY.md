@@ -105,6 +105,10 @@ L'un des cinq coefficients d'activité appliqués au métabolisme de repos : sé
 
 Calories à consommer par jour : maximum entre (dépense − Écart) et le Plancher, arrondi à l'unité.
 
+## Reste
+
+Calories encore disponibles dans la journée : objectif calorique moins calories consommées. Il peut être négatif quand le consommé dépasse l'objectif. Il est inconnu quand le consommé est inconnu. Un reste négatif s'affiche en ambre avec le mot « Dépassement ».
+
 ## Objectifs de macros
 
 Quantité quotidienne visée de protéines, lipides et glucides, en grammes, arrondie à l'unité :
