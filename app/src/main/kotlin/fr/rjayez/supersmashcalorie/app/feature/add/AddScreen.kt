@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -40,6 +41,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.core.content.ContextCompat
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.AlimentResultRow
+import fr.rjayez.supersmashcalorie.app.ui.ApercuApport
 import fr.rjayez.supersmashcalorie.app.ui.CreneauChips
 import fr.rjayez.supersmashcalorie.app.ui.ErrorMessage
 import fr.rjayez.supersmashcalorie.app.ui.FormLayout
@@ -55,7 +57,6 @@ import fr.rjayez.supersmashcalorie.app.ui.SmashTextButton
 import fr.rjayez.supersmashcalorie.app.ui.formatGrammes
 import fr.rjayez.supersmashcalorie.app.ui.formatKcal
 import fr.rjayez.supersmashcalorie.app.ui.formatValeur
-import fr.rjayez.supersmashcalorie.app.ui.isCompactLandscapeForm
 import fr.rjayez.supersmashcalorie.app.ui.messageRes
 import fr.rjayez.supersmashcalorie.app.ui.theme.SmashColors
 import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
@@ -104,6 +105,12 @@ fun AddScreen(
         )
         return
     }
+    val rechercheFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        if (state.selectedAliment == null) {
+            rechercheFocus.requestFocus()
+        }
+    }
     val context = LocalContext.current
     var permissionRefusee by remember { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -133,7 +140,6 @@ fun AddScreen(
             demanderScan()
         }
     }
-    val compact = isCompactLandscapeForm()
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
@@ -147,7 +153,7 @@ fun AddScreen(
                 .padding(top = Spacings.sm),
             verticalArrangement = Arrangement.spacedBy(Spacings.sm),
         ) {
-            if (onBack != null && !compact) {
+            if (onBack != null) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -165,6 +171,7 @@ fun AddScreen(
                 value = state.query,
                 onValueChange = onQueryChange,
                 labelRes = R.string.search_food,
+                focusRequester = rechercheFocus,
                 trailingIcon = {
                     IconButton(onClick = { demanderScan() }) {
                         Icon(
@@ -200,13 +207,7 @@ fun AddScreen(
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 if (state.query.isBlank()) {
                     if (state.recents.isEmpty() && state.frequents.isEmpty()) {
-                        item {
-                            Text(
-                                text = stringResource(R.string.add_empty_hint),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = SmashColors.TexteSecondaire,
-                            )
-                        }
+                        item { EmptyListMessage(R.string.add_empty_hint) }
                     } else {
                         if (state.recents.isNotEmpty()) {
                             item { SectionTitle(R.string.add_recents_title) }
@@ -222,8 +223,12 @@ fun AddScreen(
                         }
                     }
                 } else {
-                    items(state.results, key = { it.id }) { aliment ->
-                        AlimentResultRow(aliment, onClick = { onAlimentClick(aliment) })
+                    if (state.results.isEmpty()) {
+                        item { EmptyListMessage(R.string.add_no_results) }
+                    } else {
+                        items(state.results, key = { it.id }) { aliment ->
+                            AlimentResultRow(aliment, onClick = { onAlimentClick(aliment) })
+                        }
                     }
                 }
             }
@@ -243,6 +248,15 @@ fun AddScreen(
             onSavePortionPersonnelle = onSavePortionPersonnelle,
         )
     }
+}
+
+@Composable
+private fun EmptyListMessage(@StringRes messageRes: Int) {
+    Text(
+        text = stringResource(messageRes),
+        style = MaterialTheme.typography.bodyLarge,
+        color = SmashColors.TexteSecondaire,
+    )
 }
 
 @Composable
@@ -344,6 +358,7 @@ private fun AddEntreeSheet(
             error = state.quantityError,
             unite = state.selectedUnite,
         )
+        ApercuApport(apport = state.apercu)
         SmashTextField(
             value = state.portionNomInput,
             onValueChange = onPortionNomChange,

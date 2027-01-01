@@ -86,7 +86,7 @@ class SmashAppInstrumentedTest {
 
         composeRule.onNodeWithContentDescription("Ajouter").performClick()
         composeRule.onNodeWithText("Rechercher un aliment").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Retour").performClick()
+        composeRule.onNodeWithContentDescription("Retour").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("Reste").assertIsDisplayed()
 
         composeRule.onNode(onglet("Repas")).performClick()
@@ -212,7 +212,7 @@ class SmashAppInstrumentedTest {
             .performScrollTo()
             .performClick()
         composeRule.onNode(hasSetTextAction()).performTextInput("yaourt")
-        composeRule.onNodeWithText("Yaourt nature").performClick()
+        composeRule.onNodeWithText("Yaourt nature").performScrollTo().performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Quantité (g)")
             .performScrollTo()
