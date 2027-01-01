@@ -170,6 +170,8 @@ class AddViewModelTest {
         advanceUntilIdle()
 
         viewModel.onQueryChange("banane")
+        assertTrue(viewModel.state.value.searchInProgress)
+        assertEquals(listOf(yaourt), viewModel.state.value.results)
         advanceUntilIdle()
 
         assertEquals(listOf(banane), viewModel.state.value.results)

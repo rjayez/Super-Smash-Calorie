@@ -105,13 +105,11 @@ class AddViewModel(
 
     fun onQueryChange(query: String) {
         searchJob?.cancel()
-        val recherche = query.isNotBlank()
-        _state.value = _state.value.copy(
-            query = query,
-            results = emptyList(),
-            searchInProgress = recherche,
-        )
-        if (!recherche) return
+        if (query.isBlank()) {
+            _state.value = _state.value.copy(query = query, results = emptyList(), searchInProgress = false)
+            return
+        }
+        _state.value = _state.value.copy(query = query, searchInProgress = true)
         searchJob = viewModelScope.launch(dispatcher) {
             val results = alimentRepository.rechercher(query)
             ensureActive()
