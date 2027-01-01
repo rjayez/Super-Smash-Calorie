@@ -1,7 +1,9 @@
 package fr.rjayez.supersmashcalorie.app.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -87,11 +89,11 @@ class SmashAppInstrumentedTest {
         composeRule.onNodeWithContentDescription("Retour").performClick()
         composeRule.onNodeWithText("Reste").assertIsDisplayed()
 
-        composeRule.onNodeWithText("REPAS").performClick()
+        composeRule.onNode(onglet("Repas")).performClick()
         composeRule.onNodeWithText("Aucune combinaison").assertIsDisplayed()
-        composeRule.onNodeWithText("RECETTES").performClick()
+        composeRule.onNode(onglet("Recettes")).performClick()
         composeRule.onNodeWithText("Aucune recette").assertIsDisplayed()
-        composeRule.onNodeWithText("JOUR").performClick()
+        composeRule.onNode(onglet("Jour")).performClick()
         composeRule.onNodeWithText("Reste").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("Scanner un code-barres").performClick()
@@ -99,6 +101,10 @@ class SmashAppInstrumentedTest {
             "IMPOSSIBLE DE LIRE UN CODE-BARRES. RÉESSAIE OU SAISIS LE CODE.",
         ).assertIsDisplayed()
     }
+
+    // En portrait l'onglet porte son libellé visible, en paysage il n'a que sa description TalkBack.
+    private fun onglet(label: String) =
+        hasText(label, ignoreCase = true) or hasContentDescription(label)
 
     private class FakeAlimentRepository(
         private val aliments: List<Aliment> = emptyList(),
@@ -222,7 +228,7 @@ class SmashAppInstrumentedTest {
             assertEquals(150.0, entree.quantiteG, 0.0)
         }
 
-        composeRule.onNodeWithContentDescription("Retour").performClick()
+        composeRule.onNodeWithText("Voir le Jour").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Yaourt nature").performScrollTo().assertIsDisplayed()
     }
