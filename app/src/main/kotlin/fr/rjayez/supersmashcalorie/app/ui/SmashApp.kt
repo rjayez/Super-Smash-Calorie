@@ -351,6 +351,9 @@ fun SmashApp(
                                 onEditCancel = dayViewModel::onEditCancel,
                                 onDeleteClick = dayViewModel::onDeleteClick,
                                 onAddClick = { creneau -> openAdd(creneau) },
+                                onEditCreneauChange = dayViewModel::onEditCreneauChange,
+                                onDeleteConfirm = dayViewModel::onDeleteConfirm,
+                                onDeleteCancel = dayViewModel::onDeleteCancel,
                             )
                         }
                         AppDestination.SAVED_MEALS -> {

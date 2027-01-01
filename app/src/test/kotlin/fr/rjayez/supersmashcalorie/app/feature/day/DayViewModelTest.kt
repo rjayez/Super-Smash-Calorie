@@ -25,6 +25,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -77,6 +78,43 @@ class DayViewModelTest {
     }
 
     @Test
+    fun `le total du jour est la somme des totaux de tous les créneaux`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        journal.entrees += entree(id = 1, creneau = Creneau.PETIT_DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0)
+        journal.entrees += entree(id = 2, creneau = Creneau.DEJEUNER, nom = "Yaourt", quantiteG = 125.0, kcal = 50.1)
+        journal.entrees += entree(id = 3, creneau = Creneau.DINER, nom = "Pomme", quantiteG = 150.0, kcal = null)
+        journal.entrees += entree(id = 4, creneau = Creneau.COLLATION, nom = "Amandes", quantiteG = 30.0, kcal = 600.0)
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
+
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        val sommeCreneaux = state.creneaux.mapNotNull { it.total.kcal }.sum()
+        assertEquals(sommeCreneaux, state.consomme.kcal!!, 1e-9)
+        assertEquals(89.0 + 50.1 * 1.25 + 30.0 * 6.0, state.consomme.kcal!!, 1e-9)
+    }
+
+    @Test
+    fun `les entrées de la veille n'apparaissent pas`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        journal.entrees += entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Hier", quantiteG = 100.0, kcal = 89.0, jour = jour.minusDays(1))
+        journal.entrees += entree(id = 2, creneau = Creneau.DINER, nom = "Aujourd'hui", quantiteG = 100.0, kcal = 10.0)
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
+
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        val dejeuner = state.creneaux.first { it.creneau == Creneau.DEJEUNER }
+        assertTrue(dejeuner.entrees.isEmpty())
+        assertEquals(0.0, dejeuner.total.kcal!!, 0.0)
+        assertEquals(
+            listOf("Aujourd'hui"),
+            state.creneaux.flatMap { it.entrees }.map { it.entree.alimentNom },
+        )
+        assertEquals(10.0, state.consomme.kcal!!, 1e-9)
+    }
+
+    @Test
     fun `modifier la quantité met à jour l'entrée et son total`() = runTest(dispatcher) {
         val journal = FakeJournalRepository()
         val banane = entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0)
@@ -85,16 +123,100 @@ class DayViewModelTest {
         advanceUntilIdle()
 
         viewModel.onEditClick(banane)
-        assertEquals("100", viewModel.state.value.editQuantity!!.quantityInput)
+        assertEquals("100", viewModel.state.value.editEntree!!.quantityInput)
         viewModel.onEditQuantityChange("150")
         viewModel.onEditConfirm()
-        assertNull(viewModel.state.value.editQuantity)
+        assertNull(viewModel.state.value.editEntree)
         advanceUntilIdle()
 
         assertEquals(150.0, journal.modifiees.single().quantiteG, 0.0)
         val dejeuner = viewModel.state.value.creneaux.first { it.creneau == Creneau.DEJEUNER }
         assertEquals(133.5, dejeuner.total.kcal!!, 1e-9)
         assertEquals(133.5, dejeuner.entrees.single().apport.kcal!!, 1e-9)
+    }
+
+    @Test
+    fun `ouvrir la fiche expose le créneau de l'entrée et son aperçu`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val banane = entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0)
+        journal.entrees += banane
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
+        advanceUntilIdle()
+
+        viewModel.onEditClick(banane)
+
+        val edit = viewModel.state.value.editEntree!!
+        assertEquals(Creneau.DEJEUNER, edit.creneau)
+        assertEquals(89.0, edit.apercu!!.kcal!!, 1e-9)
+        assertEquals(1.0, edit.apercu!!.proteines!!, 1e-9)
+        assertNull(viewModel.state.value.suppressionEntree)
+    }
+
+    @Test
+    fun `changer le créneau déplace l'entrée vers le nouveau créneau`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val banane = entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0)
+        journal.entrees += banane
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
+        advanceUntilIdle()
+
+        viewModel.onEditClick(banane)
+        viewModel.onEditCreneauChange(Creneau.DINER)
+        assertEquals(Creneau.DINER, viewModel.state.value.editEntree!!.creneau)
+        viewModel.onEditConfirm()
+        advanceUntilIdle()
+
+        assertEquals(Creneau.DINER, journal.modifiees.single().creneau)
+        val state = viewModel.state.value
+        assertTrue(state.creneaux.first { it.creneau == Creneau.DEJEUNER }.entrees.isEmpty())
+        val diner = state.creneaux.first { it.creneau == Creneau.DINER }
+        assertEquals(listOf("Banane"), diner.entrees.map { it.entree.alimentNom })
+        assertEquals(89.0, diner.total.kcal!!, 1e-9)
+        assertEquals(ActionFeedback.ENTREE_MODIFIEE, state.feedback)
+    }
+
+    @Test
+    fun `changer le créneau sans fiche ouverte ne fait rien`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
+        advanceUntilIdle()
+
+        viewModel.onEditCreneauChange(Creneau.DINER)
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.editEntree)
+        assertTrue(journal.modifiees.isEmpty())
+    }
+
+    @Test
+    fun `changer la quantité recalcule l'aperçu et une saisie invalide le rend inconnu`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val banane = entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0)
+        journal.entrees += banane
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
+        advanceUntilIdle()
+        viewModel.onEditClick(banane)
+
+        viewModel.onEditQuantityChange("150")
+        assertEquals(133.5, viewModel.state.value.editEntree!!.apercu!!.kcal!!, 1e-9)
+
+        viewModel.onEditQuantityChange("0")
+        assertNull(viewModel.state.value.editEntree!!.apercu)
+    }
+
+    @Test
+    fun `l'aperçu garde une valeur inconnue sans la remplacer par zéro`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val inconnu = entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Inconnu", quantiteG = 100.0, kcal = null)
+        journal.entrees += inconnu
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
+        advanceUntilIdle()
+
+        viewModel.onEditClick(inconnu)
+
+        val apercu = viewModel.state.value.editEntree!!.apercu!!
+        assertNull(apercu.kcal)
+        assertEquals(1.0, apercu.proteines!!, 1e-9)
     }
 
     @Test
@@ -107,7 +229,7 @@ class DayViewModelTest {
 
         viewModel.onEditClick(banane)
 
-        assertEquals("12,5", viewModel.state.value.editQuantity!!.quantityInput)
+        assertEquals("12,5", viewModel.state.value.editEntree!!.quantityInput)
     }
 
     @Test
@@ -123,7 +245,7 @@ class DayViewModelTest {
         viewModel.onEditConfirm()
         advanceUntilIdle()
 
-        assertEquals(ErreurQuantite.NON_POSITIVE, viewModel.state.value.editQuantity!!.quantityError)
+        assertEquals(ErreurQuantite.NON_POSITIVE, viewModel.state.value.editEntree!!.quantityError)
         assertTrue(journal.modifiees.isEmpty())
         assertEquals(100.0, journal.entrees.single().quantiteG, 0.0)
     }
@@ -138,16 +260,16 @@ class DayViewModelTest {
         viewModel.onEditClick(banane)
         viewModel.onEditQuantityChange("abc")
         viewModel.onEditConfirm()
-        assertEquals(ErreurQuantite.NON_NUMERIQUE, viewModel.state.value.editQuantity!!.quantityError)
+        assertEquals(ErreurQuantite.NON_NUMERIQUE, viewModel.state.value.editEntree!!.quantityError)
 
         viewModel.onEditQuantityChange("200")
 
-        assertEquals("200", viewModel.state.value.editQuantity!!.quantityInput)
-        assertNull(viewModel.state.value.editQuantity!!.quantityError)
+        assertEquals("200", viewModel.state.value.editEntree!!.quantityInput)
+        assertNull(viewModel.state.value.editEntree!!.quantityError)
     }
 
     @Test
-    fun `annuler la modification ferme le dialogue sans enregistrer`() = runTest(dispatcher) {
+    fun `annuler la modification ferme la fiche sans enregistrer`() = runTest(dispatcher) {
         val journal = FakeJournalRepository()
         val banane = entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0)
         journal.entrees += banane
@@ -158,26 +280,31 @@ class DayViewModelTest {
         viewModel.onEditCancel()
         advanceUntilIdle()
 
-        assertNull(viewModel.state.value.editQuantity)
+        assertNull(viewModel.state.value.editEntree)
         assertTrue(journal.modifiees.isEmpty())
     }
 
     @Test
-    fun `les actions de modification sans dialogue ouvert ne font rien`() = runTest(dispatcher) {
+    fun `les actions de modification sans fiche ouverte ne font rien`() = runTest(dispatcher) {
         val journal = FakeJournalRepository()
         val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
         advanceUntilIdle()
 
         viewModel.onEditQuantityChange("150")
         viewModel.onEditConfirm()
+        viewModel.onDeleteClick(entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0))
+        viewModel.onDeleteConfirm()
+        viewModel.onDeleteCancel()
         advanceUntilIdle()
 
-        assertNull(viewModel.state.value.editQuantity)
+        assertNull(viewModel.state.value.editEntree)
+        assertNull(viewModel.state.value.suppressionEntree)
         assertTrue(journal.modifiees.isEmpty())
+        assertTrue(journal.supprimees.isEmpty())
     }
 
     @Test
-    fun `supprimer une entrée la retire et met à jour le total`() = runTest(dispatcher) {
+    fun `supprimer une entrée demande confirmation puis la retire et met à jour le total`() = runTest(dispatcher) {
         val journal = FakeJournalRepository()
         val banane = entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0)
         val yaourt = entree(id = 2, creneau = Creneau.DEJEUNER, nom = "Yaourt", quantiteG = 100.0, kcal = 50.1)
@@ -185,14 +312,56 @@ class DayViewModelTest {
         journal.entrees += yaourt
         val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
         advanceUntilIdle()
+        viewModel.onEditClick(banane)
 
         viewModel.onDeleteClick(banane)
         advanceUntilIdle()
+        assertEquals(banane, viewModel.state.value.suppressionEntree)
+        assertNotNull(viewModel.state.value.editEntree)
+        assertTrue(journal.supprimees.isEmpty())
+
+        viewModel.onDeleteConfirm()
+        advanceUntilIdle()
 
         assertEquals(listOf(1L), journal.supprimees)
+        assertNull(viewModel.state.value.editEntree)
+        assertNull(viewModel.state.value.suppressionEntree)
         val dejeuner = viewModel.state.value.creneaux.first { it.creneau == Creneau.DEJEUNER }
         assertEquals(listOf("Yaourt"), dejeuner.entrees.map { it.entree.alimentNom })
         assertEquals(50.1, dejeuner.total.kcal!!, 1e-9)
+    }
+
+    @Test
+    fun `annuler la confirmation garde la fiche ouverte et ne supprime rien`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val banane = entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0)
+        journal.entrees += banane
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
+        advanceUntilIdle()
+        viewModel.onEditClick(banane)
+        viewModel.onDeleteClick(banane)
+
+        viewModel.onDeleteCancel()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.suppressionEntree)
+        assertNotNull(viewModel.state.value.editEntree)
+        assertTrue(journal.supprimees.isEmpty())
+    }
+
+    @Test
+    fun `confirmer une suppression sans demande ne fait rien`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val banane = entree(id = 1, creneau = Creneau.DEJEUNER, nom = "Banane", quantiteG = 100.0, kcal = 89.0)
+        journal.entrees += banane
+        val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
+        advanceUntilIdle()
+
+        viewModel.onDeleteConfirm()
+        advanceUntilIdle()
+
+        assertTrue(journal.supprimees.isEmpty())
+        assertNull(viewModel.state.value.feedback)
     }
 
     @Test
@@ -265,7 +434,7 @@ class DayViewModelTest {
         advanceUntilIdle()
 
         viewModel.onEditClick(soda)
-        assertEquals("33", viewModel.state.value.editQuantity!!.quantityInput)
+        assertEquals("33", viewModel.state.value.editEntree!!.quantityInput)
         viewModel.onEditQuantityChange("50")
         viewModel.onEditConfirm()
         advanceUntilIdle()
@@ -296,8 +465,8 @@ class DayViewModelTest {
         viewModel.onEditConfirm()
         advanceUntilIdle()
 
-        assertEquals(ErreurQuantite.VIDE, viewModel.state.value.editQuantity!!.quantityError)
-        assertEquals(Unite.CL, viewModel.state.value.editQuantity!!.entree.unite)
+        assertEquals(ErreurQuantite.VIDE, viewModel.state.value.editEntree!!.quantityError)
+        assertEquals(Unite.CL, viewModel.state.value.editEntree!!.entree.unite)
         assertTrue(journal.modifiees.isEmpty())
     }
 
@@ -311,6 +480,8 @@ class DayViewModelTest {
         val state = viewModel.state.value
         assertEquals(0.0, state.consomme.kcal!!, 0.0)
         assertEquals(2120, state.objectifKcal)
+        assertEquals(2120.0, state.resteKcal!!, 0.0)
+        assertTrue(state.creneaux.all { it.entrees.isEmpty() })
     }
 
     @Test
@@ -454,7 +625,9 @@ class DayViewModelTest {
         val dejeuner = viewModel.state.value.creneaux.first { it.creneau == Creneau.DEJEUNER }
         assertEquals(367.5, dejeuner.total.kcal!!, 1e-9)
 
-        viewModel.onDeleteClick(part)
+        viewModel.onEditClick(journal.entrees.single())
+        viewModel.onDeleteClick(journal.entrees.single())
+        viewModel.onDeleteConfirm()
         advanceUntilIdle()
 
         assertEquals(listOf(1L), journal.supprimees)
@@ -506,7 +679,9 @@ class DayViewModelTest {
         val viewModel = DayViewModel(journal, FakeProfilRepository(), dispatcher, midi)
         advanceUntilIdle()
 
+        viewModel.onEditClick(banane)
         viewModel.onDeleteClick(banane)
+        viewModel.onDeleteConfirm()
         advanceUntilIdle()
 
         assertEquals(ActionFeedback.ENTREE_SUPPRIMEE, viewModel.state.value.feedback)

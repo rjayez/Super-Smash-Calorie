@@ -19,6 +19,7 @@ import fr.rjayez.supersmashcalorie.domain.journeeDe
 import fr.rjayez.supersmashcalorie.domain.objectifCalorique
 import fr.rjayez.supersmashcalorie.domain.objectifsMacros
 import fr.rjayez.supersmashcalorie.domain.quantiteDansUnite
+import fr.rjayez.supersmashcalorie.domain.resteCalorique
 import fr.rjayez.supersmashcalorie.domain.totalApport
 import fr.rjayez.supersmashcalorie.domain.validerQuantite
 import java.time.LocalDate
@@ -43,10 +44,13 @@ data class CreneauUiState(
     val total: Apport,
 )
 
-data class EditQuantityUiState(
+/** Fiche de modification d'une Entrée : quantité dans son unité, créneau et aperçu recalculé. */
+data class EditEntreeUiState(
     val entree: Entree,
     val quantityInput: String,
+    val creneau: Creneau = entree.creneau,
     val quantityError: ErreurQuantite? = null,
+    val apercu: Apport? = null,
 )
 
 data class DayUiState(
@@ -56,7 +60,8 @@ data class DayUiState(
     val objectifKcal: Int? = null,
     val objectifsMacros: ObjectifsMacros? = null,
     val resteKcal: Double? = null,
-    val editQuantity: EditQuantityUiState? = null,
+    val editEntree: EditEntreeUiState? = null,
+    val suppressionEntree: Entree? = null,
     val feedback: ActionFeedback? = null,
 )
 
@@ -84,36 +89,55 @@ class DayViewModel(
         }
     }
 
+    /** Ouvre la fiche de modification d'une Entrée avec son créneau et son aperçu. */
     fun onEditClick(entree: Entree) {
         _state.value = _state.value.copy(
-            editQuantity = EditQuantityUiState(
+            editEntree = EditEntreeUiState(
                 entree = entree,
                 quantityInput = formatSaisie(quantiteDansUnite(entree)),
+                creneau = entree.creneau,
+                apercu = apport(entree),
             ),
+            suppressionEntree = null,
         )
     }
 
     fun onEditQuantityChange(saisie: String) {
-        val editQuantity = _state.value.editQuantity ?: return
+        val edit = _state.value.editEntree ?: return
         _state.value = _state.value.copy(
-            editQuantity = editQuantity.copy(quantityInput = saisie, quantityError = null),
+            editEntree = edit.copy(
+                quantityInput = saisie,
+                quantityError = null,
+                apercu = apercuPour(edit.entree, saisie),
+            ),
         )
     }
 
+    fun onEditCreneauChange(creneau: Creneau) {
+        val edit = _state.value.editEntree ?: return
+        _state.value = _state.value.copy(editEntree = edit.copy(creneau = creneau))
+    }
+
     fun onEditCancel() {
-        _state.value = _state.value.copy(editQuantity = null)
+        _state.value = _state.value.copy(editEntree = null, suppressionEntree = null)
     }
 
     fun onEditConfirm() {
-        val editQuantity = _state.value.editQuantity ?: return
-        when (val result = validerQuantite(editQuantity.quantityInput, editQuantity.entree.unite)) {
+        val edit = _state.value.editEntree ?: return
+        when (val result = validerQuantite(edit.quantityInput, edit.entree.unite)) {
             is ResultatQuantite.Invalide -> {
-                _state.value = _state.value.copy(editQuantity = editQuantity.copy(quantityError = result.erreur))
+                _state.value = _state.value.copy(
+                    editEntree = edit.copy(quantityError = result.erreur, apercu = null),
+                )
             }
             is ResultatQuantite.Valide -> {
-                val modifiee = editQuantity.entree.copy(quantiteG = result.grammes)
+                val modifiee = edit.entree.copy(
+                    quantiteG = result.grammes,
+                    creneau = edit.creneau,
+                )
                 _state.value = _state.value.copy(
-                    editQuantity = null,
+                    editEntree = null,
+                    suppressionEntree = null,
                     feedback = ActionFeedback.ENTREE_MODIFIEE,
                 )
                 viewModelScope.launch(dispatcher) {
@@ -124,12 +148,24 @@ class DayViewModel(
         }
     }
 
+    /** Demande la confirmation de suppression de l'Entrée ouverte dans la fiche de modification. */
     fun onDeleteClick(entree: Entree) {
+        if (_state.value.editEntree == null) return
+        _state.value = _state.value.copy(suppressionEntree = entree)
+    }
+
+    fun onDeleteConfirm() {
+        val entree = _state.value.suppressionEntree ?: return
+        _state.value = _state.value.copy(editEntree = null, suppressionEntree = null)
         viewModelScope.launch(dispatcher) {
             journalRepository.supprimerEntree(entree.id)
             _state.value = _state.value.copy(feedback = ActionFeedback.ENTREE_SUPPRIMEE)
             reload()
         }
+    }
+
+    fun onDeleteCancel() {
+        _state.value = _state.value.copy(suppressionEntree = null)
     }
 
     /** Efface le retour affiché une fois qu'il a été montré à l'utilisateur. */
@@ -150,18 +186,13 @@ class DayViewModel(
         if (_state.value.jour != jour) return
         val journee = Journee(jour, entrees)
         val consomme = totalApport(entrees)
-        val kcalConsomme = consomme.kcal
-        val objectifKcal = profil?.let { objectifCalorique(it) }
+        val objetifKcal = profil?.let { objectifCalorique(it) }
         _state.value = _state.value.copy(
             creneaux = buildCreneaux(journee),
             consomme = consomme,
-            objectifKcal = objectifKcal,
+            objectifKcal = objetifKcal,
             objectifsMacros = profil?.let { objectifsMacros(it) },
-            resteKcal = if (objectifKcal != null && kcalConsomme != null) {
-                objectifKcal - kcalConsomme
-            } else {
-                null
-            },
+            resteKcal = objetifKcal?.let { resteCalorique(it, consomme.kcal) },
         )
     }
 
@@ -175,4 +206,9 @@ class DayViewModel(
             )
         }
 
+    private fun apercuPour(entree: Entree, saisie: String): Apport? =
+        when (val resultat = validerQuantite(saisie, entree.unite)) {
+            is ResultatQuantite.Valide -> apport(entree.copy(quantiteG = resultat.grammes))
+            is ResultatQuantite.Invalide -> null
+        }
 }

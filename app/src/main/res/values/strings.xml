@@ -64,10 +64,11 @@
     <string name="cancel_action">Annuler</string>
     <string name="edit_action">Modifier</string>
     <string name="delete_action">Supprimer</string>
-    <string name="entry_actions">Actions de l\'entrée</string>
+    <string name="add_to_creneau">Ajouter au créneau %1$s</string>
     <string name="confirm_action">Valider</string>
     <string name="editor_save_action">Enregistrer</string>
-    <string name="edit_quantity_title">Modifier la quantité</string>
+    <string name="delete_entree_title">Supprimer cette entrée ?</string>
+    <string name="entry_preview">Aperçu : %1$s kcal</string>
     <string name="entry_quantity">%1$s g</string>
     <string name="entry_quantity_cl">%1$s cl</string>
     <string name="entry_kcal">%1$s kcal</string>
