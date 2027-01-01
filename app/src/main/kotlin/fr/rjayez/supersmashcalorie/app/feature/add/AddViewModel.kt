@@ -2,7 +2,7 @@ package fr.rjayez.supersmashcalorie.app.feature.add
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import fr.rjayez.supersmashcalorie.app.ui.ActionFeedback
+import fr.rjayez.supersmashcalorie.app.ui.AddFeedback
 import fr.rjayez.supersmashcalorie.app.ui.formatValeur
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Creneau
@@ -63,7 +63,7 @@ data class AddUiState(
     val quantityInput: String = "",
     val quantityError: ErreurQuantite? = null,
     val scan: ScanUiState? = null,
-    val feedback: ActionFeedback? = null,
+    val feedback: AddFeedback? = null,
 )
 
 class AddViewModel(
@@ -81,11 +81,12 @@ class AddViewModel(
     private var selectionJob: Job? = null
     private var historyJob: Job? = null
     private var creneauSession: Creneau? = null
+    private var feedbackId = 0L
 
     /** Prépare l'ouverture de l'écran d'ajout avec le créneau présélectionné de la session. */
     fun onOpen(creneau: Creneau? = null) {
         creneauSession = creneau ?: creneauSelonHeure(clock().toLocalTime())
-        _state.value = _state.value.copy(selectedCreneau = null)
+        _state.value = _state.value.copy(selectedCreneau = null, feedback = null)
         rafraichirHistorique()
     }
 
@@ -94,7 +95,7 @@ class AddViewModel(
         if (creneauSession == null) {
             creneauSession = creneauSelonHeure(clock().toLocalTime())
         }
-        _state.value = _state.value.copy(selectedCreneau = null)
+        _state.value = _state.value.copy(selectedCreneau = null, feedback = null)
         rafraichirHistorique()
     }
 
@@ -278,6 +279,7 @@ class AddViewModel(
                     grammes = result.grammes,
                     unite = current.selectedUnite,
                 )
+                creneauSession = creneau
                 searchJob?.cancel()
                 historyJob?.cancel()
                 _state.value = current.copy(
@@ -293,7 +295,7 @@ class AddViewModel(
                     portionSaved = false,
                     quantityInput = "",
                     quantityError = null,
-                    feedback = ActionFeedback.ENTREE_AJOUTEE,
+                    feedback = AddFeedback(creneau, ++feedbackId),
                 )
                 // La sauvegarde n'est jamais annulée par un rafraîchissement de l'historique.
                 viewModelScope.launch(dispatcher) {

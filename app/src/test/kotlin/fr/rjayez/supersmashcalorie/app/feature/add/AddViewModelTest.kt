@@ -1,6 +1,6 @@
 package fr.rjayez.supersmashcalorie.app.feature.add
 
-import fr.rjayez.supersmashcalorie.app.ui.ActionFeedback
+import fr.rjayez.supersmashcalorie.app.ui.AddFeedback
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Combinaison
 import fr.rjayez.supersmashcalorie.domain.Creneau
@@ -992,11 +992,101 @@ class AddViewModelTest {
         viewModel.onConfirmAdd()
         advanceUntilIdle()
 
-        assertEquals(ActionFeedback.ENTREE_AJOUTEE, viewModel.state.value.feedback)
+        assertEquals(AddFeedback(Creneau.DEJEUNER, 1), viewModel.state.value.feedback)
 
         viewModel.onFeedbackShown()
 
         assertNull(viewModel.state.value.feedback)
+    }
+
+    @Test
+    fun `deux ajouts enchaînés dans le même créneau donnent deux retours distincts`() = runTest(dispatcher) {
+        val viewModel = AddViewModel(
+            FakeAlimentRepository(emptyMap()),
+            FakeJournalRepository(),
+            dispatcher,
+            clock = { LocalDateTime.of(2026, 12, 27, 12, 0) },
+        )
+        viewModel.onOpen(Creneau.DEJEUNER)
+
+        viewModel.onAlimentClick(banane)
+        advanceUntilIdle()
+        viewModel.onQuantityChange("100")
+        viewModel.onConfirmAdd()
+        advanceUntilIdle()
+        val premier = viewModel.state.value.feedback
+
+        viewModel.onAlimentClick(yaourt)
+        advanceUntilIdle()
+        viewModel.onQuantityChange("125")
+        viewModel.onConfirmAdd()
+        advanceUntilIdle()
+
+        assertEquals(AddFeedback(Creneau.DEJEUNER, 1), premier)
+        assertEquals(AddFeedback(Creneau.DEJEUNER, 2), viewModel.state.value.feedback)
+    }
+
+    @Test
+    fun `rouvrir l'écran d'ajout efface le retour précédent`() = runTest(dispatcher) {
+        val viewModel = AddViewModel(
+            FakeAlimentRepository(emptyMap()),
+            FakeJournalRepository(),
+            dispatcher,
+            clock = { LocalDateTime.of(2026, 12, 27, 12, 0) },
+        )
+        viewModel.onOpen(Creneau.DEJEUNER)
+        viewModel.onAlimentClick(banane)
+        advanceUntilIdle()
+        viewModel.onQuantityChange("100")
+        viewModel.onConfirmAdd()
+        advanceUntilIdle()
+        assertEquals(Creneau.DEJEUNER, viewModel.state.value.feedback?.creneau)
+
+        viewModel.onOpen(Creneau.DEJEUNER)
+        assertNull(viewModel.state.value.feedback)
+
+        viewModel.onAlimentClick(banane)
+        advanceUntilIdle()
+        viewModel.onQuantityChange("100")
+        viewModel.onConfirmAdd()
+        advanceUntilIdle()
+        viewModel.onOpenForScan()
+        assertNull(viewModel.state.value.feedback)
+    }
+
+    @Test
+    fun `un ajout enchaîné garde le créneau et enregistre une nouvelle entrée`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val viewModel = AddViewModel(
+            FakeAlimentRepository(emptyMap()),
+            journal,
+            dispatcher,
+            clock = { LocalDateTime.of(2026, 12, 27, 12, 0) },
+        )
+
+        viewModel.onOpen(Creneau.DEJEUNER)
+        viewModel.onAlimentClick(banane)
+        advanceUntilIdle()
+        viewModel.onQuantityChange("100")
+        viewModel.onConfirmAdd()
+        advanceUntilIdle()
+        assertEquals("", viewModel.state.value.query)
+        assertNull(viewModel.state.value.selectedAliment)
+        assertNull(viewModel.state.value.selectedCreneau)
+        assertEquals(AddFeedback(Creneau.DEJEUNER, 1), viewModel.state.value.feedback)
+
+        viewModel.onAlimentClick(yaourt)
+        advanceUntilIdle()
+
+        assertEquals(Creneau.DEJEUNER, viewModel.state.value.selectedCreneau)
+        viewModel.onQuantityChange("125")
+        viewModel.onConfirmAdd()
+        advanceUntilIdle()
+
+        assertEquals(2, journal.enregistrees.size)
+        assertTrue(journal.enregistrees.all { it.creneau == Creneau.DEJEUNER })
+        assertEquals(listOf("ciqual:13005", "ciqual:19593"), journal.enregistrees.map { it.alimentId })
+        assertEquals(2, journal.entreesDuJour(LocalDate.of(2026, 12, 27)).size)
     }
 
     @Test

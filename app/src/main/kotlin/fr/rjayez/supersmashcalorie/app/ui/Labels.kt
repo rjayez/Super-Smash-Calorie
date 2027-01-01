@@ -24,6 +24,14 @@ internal fun Creneau.labelRes(): Int = when (this) {
 }
 
 @StringRes
+internal fun Creneau.addFeedbackRes(): Int = when (this) {
+    Creneau.PETIT_DEJEUNER -> R.string.feedback_added_to_petit_dejeuner
+    Creneau.DEJEUNER -> R.string.feedback_added_to_dejeuner
+    Creneau.DINER -> R.string.feedback_added_to_diner
+    Creneau.COLLATION -> R.string.feedback_added_to_collation
+}
+
+@StringRes
 internal fun ErreurQuantite.messageRes(unite: Unite = Unite.G): Int = when (this) {
     ErreurQuantite.VIDE -> if (unite == Unite.CL) R.string.quantity_error_empty_cl else R.string.quantity_error_empty
     ErreurQuantite.NON_NUMERIQUE -> R.string.quantity_error_not_number
@@ -96,8 +104,10 @@ internal fun ErreurPortionPersonnelle.messageRes(): Int = when (this) {
 }
 
 @StringRes
+internal fun AddFeedback.messageRes(): Int = creneau.addFeedbackRes()
+
+@StringRes
 internal fun ActionFeedback.messageRes(): Int = when (this) {
-    ActionFeedback.ENTREE_AJOUTEE -> R.string.feedback_entry_added
     ActionFeedback.ENTREE_MODIFIEE -> R.string.feedback_entry_modified
     ActionFeedback.ENTREE_SUPPRIMEE -> R.string.feedback_entry_deleted
     ActionFeedback.COMBINAISON_ENREGISTREE -> R.string.feedback_combinaison_saved

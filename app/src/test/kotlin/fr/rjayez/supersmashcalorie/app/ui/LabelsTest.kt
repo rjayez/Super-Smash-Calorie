@@ -23,6 +23,17 @@ class LabelsTest {
     }
 
     @Test
+    fun `chaque créneau a un retour d'ajout distinct`() {
+        assertEquals(Creneau.entries.size, Creneau.entries.map { it.addFeedbackRes() }.distinct().size)
+        Creneau.entries.forEach { creneau ->
+            assertEquals(
+                creneau.addFeedbackRes(),
+                AddFeedback(creneau, 1).messageRes(),
+            )
+        }
+    }
+
+    @Test
     fun `chaque erreur de quantité a un message distinct`() {
         assertEquals(ErreurQuantite.entries.size, ErreurQuantite.entries.map { it.messageRes() }.distinct().size)
     }
