@@ -64,6 +64,10 @@ Appliquer les étapes dans l'ordre. Ne pas passer à l'étape suivante tant que 
 - Toujours commiter et créer la PR à la fin de la réalisation du ticket.
 - Ne pas fermer l'issue à la main : `Closes #<numéro>` la fermera au merge.
 
+# 5. Lance l'app en mode Debug pour l'utilisateur
+- Déploie la version debug de l'application sur le téléphone via ADB pour que l'utilisateur constate lui-même de la nouvelle feature
+- Si le ticket si prête, ouvre directement l'onglet ou la nouvelle fonctionnalité est implémenté
+
 ## Réponse finale
 
 Répondre brièvement, dans la langue de l'utilisateur :
