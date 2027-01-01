@@ -6,6 +6,7 @@ import fr.rjayez.supersmashcalorie.app.ui.ActionFeedback
 import fr.rjayez.supersmashcalorie.app.ui.formatSaisie
 import fr.rjayez.supersmashcalorie.domain.Apport
 import fr.rjayez.supersmashcalorie.domain.Creneau
+import fr.rjayez.supersmashcalorie.domain.DepotAliments
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
 import fr.rjayez.supersmashcalorie.domain.DepotProfil
 import fr.rjayez.supersmashcalorie.domain.Entree
@@ -18,6 +19,7 @@ import fr.rjayez.supersmashcalorie.domain.apport
 import fr.rjayez.supersmashcalorie.domain.journeeDe
 import fr.rjayez.supersmashcalorie.domain.objectifCalorique
 import fr.rjayez.supersmashcalorie.domain.objectifsMacros
+import fr.rjayez.supersmashcalorie.domain.portionParDefaut
 import fr.rjayez.supersmashcalorie.domain.quantiteDansUnite
 import fr.rjayez.supersmashcalorie.domain.resteCalorique
 import fr.rjayez.supersmashcalorie.domain.totalApport
@@ -27,6 +29,7 @@ import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,6 +47,13 @@ data class CreneauUiState(
     val total: Apport,
 )
 
+/** Raccourci de portion proposé pour un aliment : portion par défaut ou portion personnelle. */
+data class PortionRaccourciUiState(
+    val nom: String,
+    val grammes: Double,
+    val personnelle: Boolean,
+)
+
 /** Fiche de modification d'une Entrée : quantité dans son unité, créneau et aperçu recalculé. */
 data class EditEntreeUiState(
     val entree: Entree,
@@ -51,6 +61,7 @@ data class EditEntreeUiState(
     val creneau: Creneau = entree.creneau,
     val quantityError: ErreurQuantite? = null,
     val apercu: Apport? = null,
+    val portion: PortionRaccourciUiState? = null,
 )
 
 data class DayUiState(
@@ -68,11 +79,13 @@ data class DayUiState(
 class DayViewModel(
     private val journalRepository: DepotJournal,
     private val profilRepository: DepotProfil,
+    private val alimentRepository: DepotAliments,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val clock: () -> LocalDateTime = { LocalDateTime.now() },
 ) : ViewModel() {
     private val _state = MutableStateFlow(DayUiState(jour = journeeDe(clock())))
     val state: StateFlow<DayUiState> = _state.asStateFlow()
+    private var portionJob: Job? = null
 
     init {
         refresh()
@@ -91,6 +104,8 @@ class DayViewModel(
 
     /** Ouvre la fiche de modification d'une Entrée avec son créneau et son aperçu. */
     fun onEditClick(entree: Entree) {
+        portionJob?.cancel()
+        portionJob = null
         _state.value = _state.value.copy(
             editEntree = EditEntreeUiState(
                 entree = entree,
@@ -100,6 +115,23 @@ class DayViewModel(
             ),
             suppressionEntree = null,
         )
+        // Pas de raccourci de portion pour une recette : l'instantané ne garde ni poids cuit ni nombre de parts.
+        if (entree.alimentId.startsWith("recette:")) return
+        portionJob = viewModelScope.launch(dispatcher) {
+            val aliment = alimentRepository.trouverParId(entree.alimentId)
+            val portion = aliment?.let { trouve ->
+                alimentRepository.portionPersonnelle(trouve.id)?.let { personnelle ->
+                    PortionRaccourciUiState(personnelle.nom, personnelle.grammes, personnelle = true)
+                } ?: portionParDefaut(trouve)?.let { defaut ->
+                    PortionRaccourciUiState(defaut.nom, defaut.grammes, personnelle = false)
+                }
+            }
+            ensureActive()
+            val edit = _state.value.editEntree
+            if (edit != null && edit.entree.id == entree.id) {
+                _state.value = _state.value.copy(editEntree = edit.copy(portion = portion))
+            }
+        }
     }
 
     fun onEditQuantityChange(saisie: String) {
@@ -119,6 +151,8 @@ class DayViewModel(
     }
 
     fun onEditCancel() {
+        portionJob?.cancel()
+        portionJob = null
         _state.value = _state.value.copy(editEntree = null, suppressionEntree = null)
     }
 
@@ -131,6 +165,8 @@ class DayViewModel(
                 )
             }
             is ResultatQuantite.Valide -> {
+                portionJob?.cancel()
+                portionJob = null
                 val modifiee = edit.entree.copy(
                     quantiteG = result.grammes,
                     creneau = edit.creneau,
@@ -156,6 +192,8 @@ class DayViewModel(
 
     fun onDeleteConfirm() {
         val entree = _state.value.suppressionEntree ?: return
+        portionJob?.cancel()
+        portionJob = null
         _state.value = _state.value.copy(editEntree = null, suppressionEntree = null)
         viewModelScope.launch(dispatcher) {
             journalRepository.supprimerEntree(entree.id)

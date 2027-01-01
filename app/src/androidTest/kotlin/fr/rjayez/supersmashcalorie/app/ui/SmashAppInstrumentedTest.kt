@@ -56,7 +56,7 @@ class SmashAppInstrumentedTest {
             clock = clock,
             scanner = ScannerCodeBarres { null },
         )
-        val dayViewModel = DayViewModel(journal, profil, Dispatchers.Unconfined, clock)
+        val dayViewModel = DayViewModel(journal, profil, aliments, Dispatchers.Unconfined, clock)
         val savedMealsViewModel = SavedMealsViewModel(journal, aliments, Dispatchers.Unconfined, clock)
         val recipesViewModel = RecipesViewModel(journal, aliments, Dispatchers.Unconfined, clock)
         val profileWeightViewModel = ProfileWeightViewModel(
