@@ -21,6 +21,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.error
@@ -41,6 +43,7 @@ internal fun SmashTextField(
     trailingIcon: (@Composable () -> Unit)? = null,
     singleLine: Boolean = true,
     enabled: Boolean = true,
+    focusRequester: FocusRequester? = null,
 ) {
     val errorMessage = errorRes?.let { stringResource(it) }
     val interactionSource = remember { MutableInteractionSource() }
@@ -57,6 +60,9 @@ internal fun SmashTextField(
             onValueChange = onValueChange,
             modifier = Modifier
                 .fillMaxWidth()
+                .then(
+                    if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier,
+                )
                 .semantics(mergeDescendants = true) {
                     if (errorMessage != null) error(errorMessage)
                 },

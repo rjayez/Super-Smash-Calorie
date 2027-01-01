@@ -20,6 +20,7 @@
     <string name="add_recents_title">Récents</string>
     <string name="add_frequents_title">Fréquents</string>
     <string name="add_empty_hint">Cherche un aliment ou scanne un code-barres</string>
+    <string name="add_no_results">Aucun aliment trouvé</string>
     <string name="scan_action">Scanner un code-barres</string>
     <string name="scan_instruction">Place le code-barres dans le cadre.</string>
     <string name="scan_absent">Produit absent de la base</string>

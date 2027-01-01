@@ -29,13 +29,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.app.R
+import fr.rjayez.supersmashcalorie.app.ui.ApercuApport
 import fr.rjayez.supersmashcalorie.app.ui.CreneauChips
 import fr.rjayez.supersmashcalorie.app.ui.EntreeRow
 import fr.rjayez.supersmashcalorie.app.ui.PortionShortcut
@@ -54,7 +54,6 @@ import fr.rjayez.supersmashcalorie.app.ui.labelRes
 import fr.rjayez.supersmashcalorie.app.ui.macrosSummary
 import fr.rjayez.supersmashcalorie.app.ui.theme.SmashColors
 import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
-import fr.rjayez.supersmashcalorie.domain.Apport
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.Entree
 import fr.rjayez.supersmashcalorie.domain.GRAMMES_PAR_CENTILITRE
@@ -385,12 +384,7 @@ private fun EditEntreeSheet(
             error = editEntree.quantityError,
             unite = editEntree.entree.unite,
         )
-        Text(
-            text = stringResource(R.string.entry_preview, formatKcal(editEntree.apercu?.kcal)),
-            style = MaterialTheme.typography.bodyMedium,
-            color = SmashColors.TexteSecondaire,
-        )
-        ApercuMacros(apport = editEntree.apercu)
+        ApercuApport(apport = editEntree.apercu)
         Text(
             text = stringResource(R.string.slot_label),
             style = MaterialTheme.typography.bodyMedium,
@@ -402,25 +396,6 @@ private fun EditEntreeSheet(
             modifier = Modifier.fillMaxWidth(),
         )
     }
-}
-
-/** Aperçu des trois macros avec leur nom coloré et leur valeur, « ? » si inconnue. */
-@Composable
-private fun ApercuMacros(apport: Apport?) {
-    val valeurs = apport ?: Apport(null, null, null, null)
-    val texte = buildAnnotatedString {
-        appendMacro(stringResource(R.string.macro_proteins), valeurs.proteines, SmashColors.Proteines)
-        append(" · ")
-        appendMacro(stringResource(R.string.macro_carbs), valeurs.glucides, SmashColors.Glucides)
-        append(" · ")
-        appendMacro(stringResource(R.string.macro_fat), valeurs.lipides, SmashColors.Lipides)
-    }
-    Text(text = texte, style = MaterialTheme.typography.bodyMedium)
-}
-
-private fun AnnotatedString.Builder.appendMacro(nom: String, grammes: Double?, couleur: Color) {
-    withStyle(SpanStyle(color = couleur)) { append(nom) }
-    withStyle(SpanStyle(color = SmashColors.TexteSecondaire)) { append(" ${formatGrammes(grammes)} g") }
 }
 
 /** Bouton secondaire « Supprimer » neutre, avec icône corbeille, jamais rouge. */

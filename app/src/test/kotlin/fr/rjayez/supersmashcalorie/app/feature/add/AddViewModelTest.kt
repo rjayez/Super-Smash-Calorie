@@ -2,6 +2,7 @@ package fr.rjayez.supersmashcalorie.app.feature.add
 
 import fr.rjayez.supersmashcalorie.app.ui.AddFeedback
 import fr.rjayez.supersmashcalorie.domain.Aliment
+import fr.rjayez.supersmashcalorie.domain.Apport
 import fr.rjayez.supersmashcalorie.domain.Combinaison
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.DepotAliments
@@ -1366,6 +1367,51 @@ class AddViewModelTest {
         viewModel.onQueryChange("")
         assertTrue(viewModel.state.value.results.isEmpty())
         assertEquals(listOf(yaourt), viewModel.state.value.recents)
+    }
+
+    @Test
+    fun `la quantité met à jour l'aperçu à chaque frappe`() = runTest(dispatcher) {
+        val journal = FakeJournalRepository()
+        val viewModel = AddViewModel(FakeAlimentRepository(emptyMap()), journal, dispatcher)
+        viewModel.onAlimentClick(banane.copy(categorie = null))
+        advanceUntilIdle()
+        assertNull(viewModel.state.value.apercu)
+
+        viewModel.onQuantityChange("150")
+        assertEquals(Apport(131.4, 1.59, 29.55, null), viewModel.state.value.apercu)
+
+        viewModel.onQuantityChange("200")
+        assertEquals(Apport(175.2, 2.12, 39.4, null), viewModel.state.value.apercu)
+
+        viewModel.onQuantityChange("abc")
+        assertNull(viewModel.state.value.apercu)
+
+        viewModel.onQuantityChange("0")
+        assertNull(viewModel.state.value.apercu)
+
+        viewModel.onQuantityChange("100")
+        viewModel.onCreneauChange(Creneau.DEJEUNER)
+        viewModel.onConfirmAdd()
+        advanceUntilIdle()
+        assertNull(viewModel.state.value.apercu)
+    }
+
+    @Test
+    fun `changer d'unité met à jour l'aperçu`() = runTest(dispatcher) {
+        val viewModel = AddViewModel(FakeAlimentRepository(emptyMap()), FakeJournalRepository(), dispatcher)
+        viewModel.onAlimentClick(soda)
+        advanceUntilIdle()
+        assertEquals(Apport(84.0, 0.0, 21.2, 0.0), viewModel.state.value.apercu)
+
+        viewModel.onQuantityChange("33")
+        assertEquals(Apport(138.6, 0.0, 34.98, 0.0), viewModel.state.value.apercu)
+
+        viewModel.onUniteChange(Unite.G)
+        assertEquals("33", viewModel.state.value.quantityInput)
+        assertEquals(42.0 * 33.0 / 100.0, viewModel.state.value.apercu?.kcal!!, 1e-9)
+
+        viewModel.onUniteChange(Unite.CL)
+        assertEquals(138.6, viewModel.state.value.apercu?.kcal!!, 1e-9)
     }
 
     private val dateAujourdHui: LocalDate = LocalDate.of(2026, 12, 31)

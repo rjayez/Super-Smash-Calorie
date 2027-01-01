@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import fr.rjayez.supersmashcalorie.app.ui.AddFeedback
 import fr.rjayez.supersmashcalorie.app.ui.formatValeur
 import fr.rjayez.supersmashcalorie.domain.Aliment
+import fr.rjayez.supersmashcalorie.domain.Apport
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.DepotAliments
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
@@ -25,6 +26,7 @@ import fr.rjayez.supersmashcalorie.domain.portionParDefaut
 import fr.rjayez.supersmashcalorie.domain.validerCodeBarres
 import fr.rjayez.supersmashcalorie.domain.validerPortionPersonnelle
 import fr.rjayez.supersmashcalorie.domain.validerQuantite
+import fr.rjayez.supersmashcalorie.domain.valeursPourQuantite
 import java.time.LocalDateTime
 import java.time.LocalTime
 import kotlinx.coroutines.CoroutineDispatcher
@@ -62,6 +64,7 @@ data class AddUiState(
     val portionSaved: Boolean = false,
     val quantityInput: String = "",
     val quantityError: ErreurQuantite? = null,
+    val apercu: Apport? = null,
     val scan: ScanUiState? = null,
     val feedback: AddFeedback? = null,
 )
@@ -138,14 +141,21 @@ class AddViewModel(
         } else {
             current.quantityInput
         }
-        _state.value = current.copy(selectedUnite = unite, quantityInput = quantite, quantityError = null)
+        _state.value = current.copy(
+            selectedUnite = unite,
+            quantityInput = quantite,
+            quantityError = null,
+            apercu = apercuPour(aliment, quantite, unite),
+        )
     }
 
     fun onQuantityChange(saisie: String) {
-        _state.value = _state.value.copy(
+        val current = _state.value
+        _state.value = current.copy(
             quantityInput = saisie,
             quantityError = null,
             portionSaved = false,
+            apercu = current.selectedAliment?.let { apercuPour(it, saisie, current.selectedUnite) },
         )
     }
 
@@ -204,18 +214,7 @@ class AddViewModel(
     fun onCancelAdd() {
         selectionJob?.cancel()
         selectionJob = null
-        _state.value = _state.value.copy(
-            selectedAliment = null,
-            selectedCreneau = null,
-            selectedUnite = Unite.G,
-            portionParDefaut = null,
-            portionPersonnelle = null,
-            portionNomInput = "",
-            portionNomError = null,
-            portionSaved = false,
-            quantityInput = "",
-            quantityError = null,
-        )
+        _state.value = _state.value.sansSelection()
     }
 
     fun onScanClick() {
@@ -282,19 +281,9 @@ class AddViewModel(
                 creneauSession = creneau
                 searchJob?.cancel()
                 historyJob?.cancel()
-                _state.value = current.copy(
+                _state.value = current.sansSelection().copy(
                     query = "",
                     results = emptyList(),
-                    selectedAliment = null,
-                    selectedCreneau = null,
-                    selectedUnite = Unite.G,
-                    portionParDefaut = null,
-                    portionPersonnelle = null,
-                    portionNomInput = "",
-                    portionNomError = null,
-                    portionSaved = false,
-                    quantityInput = "",
-                    quantityError = null,
                     feedback = AddFeedback(creneau, ++feedbackId),
                 )
                 // La sauvegarde n'est jamais annulée par un rafraîchissement de l'historique.
@@ -363,6 +352,7 @@ class AddViewModel(
         val unite = if (aliment.liquide) Unite.CL else Unite.G
         val portion = portionParDefaut(aliment)
         val portionProposee = portionPersonnelle?.enPortionParDefaut() ?: portion
+        val quantite = quantiteDePortion(portionProposee, unite)
         return _state.value.copy(
             selectedAliment = aliment,
             selectedCreneau = creneauSession,
@@ -372,11 +362,39 @@ class AddViewModel(
             portionNomInput = "",
             portionNomError = null,
             portionSaved = false,
-            quantityInput = quantiteDePortion(portionProposee, unite),
+            quantityInput = quantite,
             quantityError = null,
+            apercu = apercuPour(aliment, quantite, unite),
             scan = null,
         )
     }
+
+    private fun apercuPour(aliment: Aliment, saisie: String, unite: Unite): Apport? =
+        (validerQuantite(saisie, unite) as? ResultatQuantite.Valide)?.let { resultat ->
+            valeursPourQuantite(
+                valeursPour100g = Apport(
+                    kcal = aliment.kcal,
+                    proteines = aliment.proteines,
+                    glucides = aliment.glucides,
+                    lipides = aliment.lipides,
+                ),
+                grammes = resultat.grammes,
+            )
+        }
+
+    private fun AddUiState.sansSelection(): AddUiState = copy(
+        selectedAliment = null,
+        selectedCreneau = null,
+        selectedUnite = Unite.G,
+        portionParDefaut = null,
+        portionPersonnelle = null,
+        portionNomInput = "",
+        portionNomError = null,
+        portionSaved = false,
+        quantityInput = "",
+        quantityError = null,
+        apercu = null,
+    )
 
     private fun portionProposee(current: AddUiState): PortionParDefaut? =
         current.portionPersonnelle?.enPortionParDefaut() ?: current.portionParDefaut

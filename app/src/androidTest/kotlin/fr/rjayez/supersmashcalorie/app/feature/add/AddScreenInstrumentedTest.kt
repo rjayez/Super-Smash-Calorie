@@ -4,6 +4,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -15,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Combinaison
@@ -109,6 +111,43 @@ class AddScreenInstrumentedTest {
         composeRule.runOnIdle {
             assertEquals("yaourt", requete.value)
         }
+    }
+
+    @Test
+    fun le_champ_de_recherche_est_actif_à_l_ouverture() {
+        composeRule.setContent {
+            AddScreen(
+                state = AddUiState(),
+                onQueryChange = {},
+                onAlimentClick = {},
+                onCreneauChange = {},
+                onUniteChange = {},
+                onQuantityChange = {},
+                onConfirmAdd = {},
+                onCancelAdd = {},
+            )
+        }
+
+        composeRule.onNode(hasSetTextAction()).assertIsFocused()
+    }
+
+    @Test
+    fun une_recherche_sans_résultat_affiche_aucun_aliment_trouvé() {
+        composeRule.setContent {
+            AddScreen(
+                state = AddUiState(query = "introuvable"),
+                onQueryChange = {},
+                onAlimentClick = {},
+                onCreneauChange = {},
+                onUniteChange = {},
+                onQuantityChange = {},
+                onConfirmAdd = {},
+                onCancelAdd = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Aucun aliment trouvé").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Cherche un aliment ou scanne un code-barres").assertCountEquals(0)
     }
 
     @Test
@@ -521,6 +560,61 @@ class AddScreenInstrumentedTest {
         composeRule.onNodeWithText("La quantité doit être un nombre.")
             .performScrollTo()
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun l_aperçu_est_recalculé_à_chaque_frappe() {
+        val yaourt = aliment(
+            id = "ciqual:1",
+            source = Source.CIQUAL,
+            nom = "Yaourt nature",
+            marque = null,
+            kcal = 50.0,
+        ).copy(proteines = 4.0, glucides = 5.0, lipides = 2.0)
+        val viewModel = AddViewModel(
+            alimentRepository = FakeAlimentRepository(listOf(yaourt)),
+            journalRepository = FakeJournalRepository(),
+            dispatcher = Dispatchers.Unconfined,
+        )
+
+        composeRule.setContent {
+            val state by viewModel.state.collectAsState()
+            AddScreen(
+                state = state,
+                onQueryChange = viewModel::onQueryChange,
+                onAlimentClick = viewModel::onAlimentClick,
+                onCreneauChange = viewModel::onCreneauChange,
+                onUniteChange = viewModel::onUniteChange,
+                onQuantityChange = viewModel::onQuantityChange,
+                onConfirmAdd = viewModel::onConfirmAdd,
+                onCancelAdd = viewModel::onCancelAdd,
+            )
+        }
+        composeRule.runOnUiThread { viewModel.onAlimentClick(yaourt) }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Aperçu : ? kcal").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Protéines ? g · Glucides ? g · Lipides ? g")
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        composeRule.onNodeWithText("Quantité (g)").performTextInput("150")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Aperçu : 75 kcal").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Protéines 6 g · Glucides 7,5 g · Lipides 3 g")
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        composeRule.onNodeWithText("Quantité (g)").performTextReplacement("200")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Aperçu : 100 kcal").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Protéines 8 g · Glucides 10 g · Lipides 4 g")
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        composeRule.onNodeWithText("Quantité (g)").performTextReplacement("abc")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Aperçu : ? kcal").performScrollTo().assertIsDisplayed()
     }
 
     private class FakeAlimentRepository(
