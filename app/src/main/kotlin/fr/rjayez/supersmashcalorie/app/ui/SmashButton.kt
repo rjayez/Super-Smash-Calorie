@@ -34,6 +34,7 @@ internal fun SmashButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
     Button(
@@ -47,7 +48,7 @@ internal fun SmashButton(
             disabledContainerColor = SmashColors.SurfaceHaute,
             disabledContentColor = SmashColors.TexteDesactive,
         ),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        contentPadding = contentPadding,
         content = content,
     )
 }
@@ -58,6 +59,7 @@ internal fun SmashSecondaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
     OutlinedButton(
@@ -74,7 +76,7 @@ internal fun SmashSecondaryButton(
             contentColor = SmashColors.Texte,
             disabledContentColor = SmashColors.TexteDesactive,
         ),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        contentPadding = contentPadding,
         content = content,
     )
 }

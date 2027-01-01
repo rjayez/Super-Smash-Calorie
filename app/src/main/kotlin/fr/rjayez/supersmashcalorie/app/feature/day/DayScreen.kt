@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -424,8 +425,12 @@ private fun AnnotatedString.Builder.appendMacro(nom: String, grammes: Double?, c
 
 /** Bouton secondaire « Supprimer » neutre, avec icône corbeille, jamais rouge. */
 @Composable
-private fun BoutonSupprimerNeutre(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    SmashSecondaryButton(onClick = onClick, modifier = modifier) {
+private fun BoutonSupprimerNeutre(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+) {
+    SmashSecondaryButton(onClick = onClick, modifier = modifier, contentPadding = contentPadding) {
         Icon(
             painter = painterResource(R.drawable.ic_delete),
             contentDescription = null,
@@ -470,8 +475,13 @@ private fun DeleteEntreeDialog(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(Spacings.sm),
             ) {
-                BoutonSupprimerNeutre(onClick = onConfirm, modifier = Modifier.weight(1f))
-                SmashButton(onClick = onCancel, modifier = Modifier.weight(1f)) {
+                val padding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
+                BoutonSupprimerNeutre(
+                    onClick = onConfirm,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = padding,
+                )
+                SmashButton(onClick = onCancel, modifier = Modifier.weight(1f), contentPadding = padding) {
                     Text(stringResource(R.string.cancel_action))
                 }
             }
