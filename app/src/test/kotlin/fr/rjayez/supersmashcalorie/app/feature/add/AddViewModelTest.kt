@@ -109,12 +109,41 @@ class AddViewModelTest {
         viewModel.onQueryChange("yaourt nature")
 
         assertEquals("yaourt nature", viewModel.state.value.query)
+        assertTrue(viewModel.state.value.searchInProgress)
         assertTrue(viewModel.state.value.results.isEmpty())
 
         advanceUntilIdle()
 
         assertEquals(listOf(yaourt), viewModel.state.value.results)
+        assertFalse(viewModel.state.value.searchInProgress)
         assertEquals(listOf("yaourt nature"), repository.queries)
+    }
+
+    @Test
+    fun `une recherche sans résultat se termine sans rester en cours`() = runTest(dispatcher) {
+        val viewModel = AddViewModel(FakeAlimentRepository(emptyMap()), FakeJournalRepository(), dispatcher)
+
+        viewModel.onQueryChange("introuvable")
+
+        assertTrue(viewModel.state.value.searchInProgress)
+
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.searchInProgress)
+        assertTrue(viewModel.state.value.results.isEmpty())
+    }
+
+    @Test
+    fun `une requête vide termine la recherche en cours`() = runTest(dispatcher) {
+        val repository = FakeAlimentRepository(mapOf("yaourt" to listOf(yaourt)))
+        val viewModel = AddViewModel(repository, FakeJournalRepository(), dispatcher)
+
+        viewModel.onQueryChange("yaourt")
+        assertTrue(viewModel.state.value.searchInProgress)
+
+        viewModel.onQueryChange("")
+
+        assertFalse(viewModel.state.value.searchInProgress)
     }
 
     @Test
