@@ -70,6 +70,19 @@ class RoomJournalRepositoryTest {
     }
 
     @Test
+    fun `le dépôt liste toutes les entrées de la plus récente à la plus ancienne`() {
+        val repository = RoomJournalRepository(FakeEntreeDao(), FakeCombinaisonDao(), FakeRecetteDao())
+        repository.enregistrerEntree(banane.copy(id = 0))
+        repository.enregistrerEntree(banane.copy(id = 0, jour = jour.plusDays(1)))
+        repository.enregistrerEntree(banane.copy(id = 0))
+
+        assertEquals(
+            listOf(2L, 3L, 1L),
+            repository.toutesLesEntrees().map { it.id },
+        )
+    }
+
+    @Test
     fun `le dépôt enregistre plusieurs entrées en une fois`() {
         val repository = RoomJournalRepository(FakeEntreeDao(), FakeCombinaisonDao(), FakeRecetteDao())
         val pomme = banane.copy(id = 0, alimentId = "ciqual:13039", alimentNom = "Pomme", quantiteG = 100.0)
@@ -260,6 +273,11 @@ class RoomJournalRepositoryTest {
             joursConsultes += jour
             return entites.filter { it.jour == jour }
         }
+
+        override fun toutesLesEntrees(): List<EntreeEntity> =
+            entites.sortedWith(
+                compareByDescending<EntreeEntity> { it.jour }.thenByDescending { it.id },
+            )
 
         override fun inserer(entite: EntreeEntity): Long {
             val id = if (entite.id == 0L) nextId++ else entite.id

@@ -58,6 +58,13 @@ class RoomJournalRepositoryInstrumentedTest {
             ),
             second.entreesDuJour(jour),
         )
+        assertEquals(
+            listOf(
+                banane.copy(id = 2, creneau = Creneau.DINER, quantiteG = 120.0),
+                banane.copy(id = 1),
+            ),
+            second.toutesLesEntrees(),
+        )
     }
 
     @Test

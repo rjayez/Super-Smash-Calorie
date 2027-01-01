@@ -17,6 +17,9 @@
     <string name="preparation_retry">Réessayer</string>
     <string name="mention_ciqual">Anses. 2025. Ciqual French food composition table</string>
     <string name="search_food">Rechercher un aliment</string>
+    <string name="add_recents_title">Récents</string>
+    <string name="add_frequents_title">Fréquents</string>
+    <string name="add_empty_hint">Cherche un aliment ou scanne un code-barres</string>
     <string name="scan_action">Scanner un code-barres</string>
     <string name="scan_instruction">Place le code-barres dans le cadre.</string>
     <string name="scan_absent">Produit absent de la base</string>

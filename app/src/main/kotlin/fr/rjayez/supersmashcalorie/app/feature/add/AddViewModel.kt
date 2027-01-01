@@ -18,6 +18,7 @@ import fr.rjayez.supersmashcalorie.domain.ResultatPortionPersonnelle
 import fr.rjayez.supersmashcalorie.domain.ResultatQuantite
 import fr.rjayez.supersmashcalorie.domain.ScannerCodeBarres
 import fr.rjayez.supersmashcalorie.domain.Unite
+import fr.rjayez.supersmashcalorie.domain.alimentsRecentsEtFrequents
 import fr.rjayez.supersmashcalorie.domain.creerEntree
 import fr.rjayez.supersmashcalorie.domain.journeeDe
 import fr.rjayez.supersmashcalorie.domain.portionParDefaut
@@ -49,6 +50,8 @@ sealed interface ScanUiState {
 data class AddUiState(
     val query: String = "",
     val results: List<Aliment> = emptyList(),
+    val recents: List<Aliment> = emptyList(),
+    val frequents: List<Aliment> = emptyList(),
     val selectedAliment: Aliment? = null,
     val selectedCreneau: Creneau? = null,
     val selectedUnite: Unite = Unite.G,
@@ -76,12 +79,14 @@ class AddViewModel(
     private var searchJob: Job? = null
     private var scanJob: Job? = null
     private var selectionJob: Job? = null
+    private var historyJob: Job? = null
     private var creneauSession: Creneau? = null
 
     /** Prépare l'ouverture de l'écran d'ajout avec le créneau présélectionné de la session. */
     fun onOpen(creneau: Creneau? = null) {
         creneauSession = creneau ?: creneauSelonHeure(clock().toLocalTime())
         _state.value = _state.value.copy(selectedCreneau = null)
+        rafraichirHistorique()
     }
 
     /** Ouvre l'ajout depuis le scan : garde le créneau de la session, sinon celui de l'heure. */
@@ -90,6 +95,7 @@ class AddViewModel(
             creneauSession = creneauSelonHeure(clock().toLocalTime())
         }
         _state.value = _state.value.copy(selectedCreneau = null)
+        rafraichirHistorique()
     }
 
     fun onQueryChange(query: String) {
@@ -272,7 +278,11 @@ class AddViewModel(
                     grammes = result.grammes,
                     unite = current.selectedUnite,
                 )
+                searchJob?.cancel()
+                historyJob?.cancel()
                 _state.value = current.copy(
+                    query = "",
+                    results = emptyList(),
                     selectedAliment = null,
                     selectedCreneau = null,
                     selectedUnite = Unite.G,
@@ -285,8 +295,10 @@ class AddViewModel(
                     quantityError = null,
                     feedback = ActionFeedback.ENTREE_AJOUTEE,
                 )
+                // La sauvegarde n'est jamais annulée par un rafraîchissement de l'historique.
                 viewModelScope.launch(dispatcher) {
                     journalRepository.enregistrerEntree(entree)
+                    chargerHistorique()
                 }
             }
         }
@@ -295,6 +307,26 @@ class AddViewModel(
     /** Efface le retour affiché une fois qu'il a été montré à l'utilisateur. */
     fun onFeedbackShown() {
         _state.value = _state.value.copy(feedback = null)
+    }
+
+    private fun rafraichirHistorique() {
+        historyJob?.cancel()
+        historyJob = viewModelScope.launch(dispatcher) { chargerHistorique() }
+    }
+
+    private suspend fun chargerHistorique() {
+        val entrees = journalRepository.toutesLesEntrees()
+        // Les entrées de recette ne sont pas des aliments : elles sont retirées avant les quotas.
+        val alimentsParId = entrees.map { it.alimentId }.distinct()
+            .associateWith { alimentRepository.trouverParId(it) }
+        val historique = alimentsRecentsEtFrequents(
+            entrees = entrees.filter { alimentsParId[it.alimentId] != null },
+            date = journeeDe(clock()),
+        )
+        val recents = historique.recents.mapNotNull { alimentsParId[it] }
+        val frequents = historique.frequents.mapNotNull { alimentsParId[it] }
+        currentCoroutineContext().ensureActive()
+        _state.value = _state.value.copy(recents = recents, frequents = frequents)
     }
 
     private fun demarrerScan() {
