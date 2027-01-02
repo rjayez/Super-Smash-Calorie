@@ -2,11 +2,23 @@ package fr.rjayez.supersmashcalorie.app.data.aliments
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import fr.rjayez.supersmashcalorie.app.data.journal.JournalDatabase
 import fr.rjayez.supersmashcalorie.app.data.journal.RoomJournalRepository
+import fr.rjayez.supersmashcalorie.app.data.journal.RoomProfilRepository
+import fr.rjayez.supersmashcalorie.app.feature.day.DayScreen
+import fr.rjayez.supersmashcalorie.app.feature.day.DayViewModel
+import fr.rjayez.supersmashcalorie.app.ui.theme.SmashTheme
 import fr.rjayez.supersmashcalorie.domain.Combinaison
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.Ingredient
@@ -19,6 +31,8 @@ import fr.rjayez.supersmashcalorie.domain.creerEntreesCombinaison
 import fr.rjayez.supersmashcalorie.domain.valeursPour100g
 import java.io.File
 import java.time.LocalDate
+import java.time.LocalDateTime
+import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,11 +40,15 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class MiseAJourBaseAlimentsInstrumentedTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
     private lateinit var context: Context
     private lateinit var dossier: File
     private lateinit var databaseFile: File
@@ -124,26 +142,79 @@ class MiseAJourBaseAlimentsInstrumentedTest {
         val aliments = LocalAlimentRepository(databaseFile, journal.portionPersonnelleDao())
         aliments.enregistrerPortionPersonnelle(portionRetiree)
 
-        val baseLivree = File(dossier, "aliments-livres.db")
-        copyBundledDatabase(context, baseLivree)
+        val baseLivree = baseLivreeCopiee()
         installerBase("sans-aliment", baseLivree)
 
         // L'aliment absent rend la portion sans effet, mais elle reste dans la base utilisateur.
         assertNull(aliments.trouverParId(ALIMENT_RETIRE))
         assertEquals(portionRetiree, aliments.portionPersonnelle(ALIMENT_RETIRE))
 
-        val baseRetour = File(dossier, "aliments-retour.db")
-        baseLivree.copyTo(baseRetour, overwrite = true)
-        SQLiteDatabase.openDatabase(baseRetour.path, null, SQLiteDatabase.OPEN_READWRITE).use { base ->
-            insererAlimentRetire(base)
-        }
-        installerBase("avec-aliment", baseRetour)
+        installerBase("avec-aliment", baseAvecAlimentRetire(baseLivree))
 
         val alimentRevenu = aliments.trouverParId(ALIMENT_RETIRE)
         assertNotNull(alimentRevenu)
         assertEquals("Yaourt maison", alimentRevenu!!.nom)
         assertEquals(60.0, alimentRevenu.kcal!!, 0.0)
         assertEquals(portionRetiree, aliments.portionPersonnelle(ALIMENT_RETIRE))
+    }
+
+    @Test
+    fun une_portion_personnelle_orpheline_n_est_pas_affichée_puis_réapparaît_quand_l_aliment_revient() {
+        preparerAncienneBase()
+        val journal = ouvrirJournal()
+        val journalRepository = journalRepository(journal)
+        val aliments = LocalAlimentRepository(databaseFile, journal.portionPersonnelleDao())
+        val yaourtAvant = aliments.trouverParId(ALIMENT_RETIRE)
+        assertNotNull(yaourtAvant)
+        val entree = creerEntree(jour, Creneau.PETIT_DEJEUNER, yaourtAvant!!, 100.0)
+        journalRepository.enregistrerEntree(entree)
+        aliments.enregistrerPortionPersonnelle(portionRetiree)
+
+        val baseLivree = baseLivreeCopiee()
+        installerBase("sans-aliment", baseLivree)
+
+        val viewModel = DayViewModel(
+            journalRepository = journalRepository,
+            profilRepository = RoomProfilRepository(journal.profilDao()),
+            alimentRepository = aliments,
+            dispatcher = Dispatchers.Unconfined,
+            clock = { LocalDateTime.of(2027, 1, 2, 12, 0) },
+        )
+        composeRule.setContent {
+            SmashTheme {
+                val state by viewModel.state.collectAsState()
+                DayScreen(
+                    state = state,
+                    onEditClick = viewModel::onEditClick,
+                    onEditQuantityChange = viewModel::onEditQuantityChange,
+                    onEditConfirm = viewModel::onEditConfirm,
+                    onEditCancel = viewModel::onEditCancel,
+                    onDeleteClick = viewModel::onDeleteClick,
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Yaourt maison").performClick()
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithText("Portion personnelle", substring = true).assertCountEquals(0)
+
+        composeRule.runOnUiThread { viewModel.onEditCancel() }
+        installerBase("avec-aliment", baseAvecAlimentRetire(baseLivree))
+        composeRule.onNodeWithText("Yaourt maison").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Portion personnelle : Mon yaourt (125 g)").assertIsDisplayed()
+    }
+
+    private fun baseLivreeCopiee(): File =
+        File(dossier, "aliments-livres.db").also { copyBundledDatabase(context, it) }
+
+    private fun baseAvecAlimentRetire(baseLivree: File): File {
+        val baseRetour = File(dossier, "aliments-retour.db")
+        baseLivree.copyTo(baseRetour, overwrite = true)
+        SQLiteDatabase.openDatabase(baseRetour.path, null, SQLiteDatabase.OPEN_READWRITE).use { base ->
+            insererAlimentRetire(base)
+        }
+        return baseRetour
     }
 
     private fun preparerAncienneBase() {
