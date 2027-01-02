@@ -3,22 +3,36 @@ package fr.rjayez.supersmashcalorie.app.feature.add
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,13 +45,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import fr.rjayez.supersmashcalorie.app.R
 import fr.rjayez.supersmashcalorie.app.ui.AlimentResultRow
@@ -58,6 +82,8 @@ import fr.rjayez.supersmashcalorie.app.ui.formatGrammes
 import fr.rjayez.supersmashcalorie.app.ui.formatKcal
 import fr.rjayez.supersmashcalorie.app.ui.formatValeur
 import fr.rjayez.supersmashcalorie.app.ui.messageRes
+import fr.rjayez.supersmashcalorie.app.ui.theme.BarlowCondensed
+import fr.rjayez.supersmashcalorie.app.ui.theme.SkewedShape
 import fr.rjayez.supersmashcalorie.app.ui.theme.SmashColors
 import fr.rjayez.supersmashcalorie.app.ui.theme.Spacings
 import fr.rjayez.supersmashcalorie.domain.Aliment
@@ -89,6 +115,9 @@ fun AddScreen(
     onBack: (() -> Unit)? = null,
     startScan: Boolean = false,
     onStartScanHandled: (() -> Unit)? = null,
+    onOngletChange: (AddOnglet) -> Unit = {},
+    repasContent: (@Composable () -> Unit)? = null,
+    recettesContent: (@Composable () -> Unit)? = null,
 ) {
     var scanDemarre by remember { mutableStateOf(false) }
     val scan = state.scan
@@ -105,13 +134,15 @@ fun AddScreen(
         )
         return
     }
-    val rechercheFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
-        if (state.selectedAliment == null) {
-            rechercheFocus.requestFocus()
+    val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
+    val focusRequester = remember { FocusRequester() }
+    val paysage = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    LaunchedEffect(state.selectedAliment, paysage) {
+        if (state.selectedAliment == null && !paysage) {
+            focusRequester.requestFocus()
         }
     }
-    val context = LocalContext.current
     var permissionRefusee by remember { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -167,71 +198,97 @@ fun AddScreen(
                     }
                 }
             }
-            SmashTextField(
-                value = state.query,
-                onValueChange = onQueryChange,
-                labelRes = R.string.search_food,
-                focusRequester = rechercheFocus,
-                trailingIcon = {
-                    IconButton(onClick = { demanderScan() }) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_scan),
-                            contentDescription = stringResource(R.string.scan_action),
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
+            if (state.onglet == AddOnglet.ALIMENTS) {
+                SmashTextField(
+                    value = state.query,
+                    onValueChange = onQueryChange,
+                    labelRes = R.string.search_food,
+                    focusRequester = focusRequester,
+                    trailingIcon = {
+                        IconButton(onClick = { demanderScan() }) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_scan),
+                                contentDescription = stringResource(R.string.scan_action),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    },
+                )
+                if (permissionRefusee) {
+                    ErrorMessage(R.string.scan_permission_denied)
+                    SmashTextButton(
+                        onClick = {
+                            permissionRefusee = false
+                            onManualCodeClick()
+                        },
+                    ) {
+                        Text(stringResource(R.string.scan_manual_entry))
+                    }
+                    SmashTextButton(
+                        onClick = {
+                            val intent = Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.parse("package:${context.packageName}"),
+                            )
+                            context.startActivity(intent)
+                        },
+                    ) {
+                        Text(stringResource(R.string.scan_settings_action))
+                    }
+                }
+            }
+            AddTabs(
+                selected = state.onglet,
+                onSelect = { onglet ->
+                    if (onglet != state.onglet) {
+                        onOngletChange(onglet)
+                        if (onglet != AddOnglet.ALIMENTS) focusManager.clearFocus()
                     }
                 },
             )
-            if (permissionRefusee) {
-                ErrorMessage(R.string.scan_permission_denied)
-                SmashTextButton(
-                    onClick = {
-                        permissionRefusee = false
-                        onManualCodeClick()
-                    },
-                ) {
-                    Text(stringResource(R.string.scan_manual_entry))
-                }
-                SmashTextButton(
-                    onClick = {
-                        val intent = Intent(
-                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.parse("package:${context.packageName}"),
+            when (state.onglet) {
+                AddOnglet.ALIMENTS -> {
+                    val afficherEtatVide = state.query.isBlank() &&
+                        state.recents.isEmpty() && state.frequents.isEmpty()
+                    if (afficherEtatVide) {
+                        EmptyAddState(
+                            onScanClick = { demanderScan() },
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
                         )
-                        context.startActivity(intent)
-                    },
-                ) {
-                    Text(stringResource(R.string.scan_settings_action))
+                    } else {
+                        LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                            if (state.query.isBlank()) {
+                                if (state.recents.isNotEmpty()) {
+                                    item { SectionTitle(R.string.add_recents_title) }
+                                    items(state.recents, key = { "recent:${it.id}" }) { aliment ->
+                                        AlimentResultRow(aliment, onClick = { onAlimentClick(aliment) })
+                                    }
+                                }
+                                if (state.frequents.isNotEmpty()) {
+                                    item { SectionTitle(R.string.add_frequents_title) }
+                                    items(state.frequents, key = { "frequent:${it.id}" }) { aliment ->
+                                        AlimentResultRow(aliment, onClick = { onAlimentClick(aliment) })
+                                    }
+                                }
+                            } else {
+                                if (state.results.isNotEmpty()) {
+                                    items(state.results, key = { it.id }) { aliment ->
+                                        AlimentResultRow(aliment, onClick = { onAlimentClick(aliment) })
+                                    }
+                                } else if (state.searchInProgress) {
+                                    item { EmptyListMessage(R.string.add_searching) }
+                                } else {
+                                    item { EmptyListMessage(R.string.add_no_results) }
+                                }
+                            }
+                        }
+                    }
                 }
-            }
-            LazyColumn(modifier = Modifier.fillMaxSize()) {
-                if (state.query.isBlank()) {
-                    if (state.recents.isEmpty() && state.frequents.isEmpty()) {
-                        item { EmptyListMessage(R.string.add_empty_hint) }
-                    } else {
-                        if (state.recents.isNotEmpty()) {
-                            item { SectionTitle(R.string.add_recents_title) }
-                            items(state.recents, key = { "recent:${it.id}" }) { aliment ->
-                                AlimentResultRow(aliment, onClick = { onAlimentClick(aliment) })
-                            }
-                        }
-                        if (state.frequents.isNotEmpty()) {
-                            item { SectionTitle(R.string.add_frequents_title) }
-                            items(state.frequents, key = { "frequent:${it.id}" }) { aliment ->
-                                AlimentResultRow(aliment, onClick = { onAlimentClick(aliment) })
-                            }
-                        }
-                    }
-                } else {
-                    if (state.results.isNotEmpty()) {
-                        items(state.results, key = { it.id }) { aliment ->
-                            AlimentResultRow(aliment, onClick = { onAlimentClick(aliment) })
-                        }
-                    } else if (state.searchInProgress) {
-                        item { EmptyListMessage(R.string.add_searching) }
-                    } else {
-                        item { EmptyListMessage(R.string.add_no_results) }
-                    }
+                AddOnglet.REPAS -> Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    repasContent?.invoke()
+                }
+                AddOnglet.RECETTES -> Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    recettesContent?.invoke()
                 }
             }
         }
@@ -249,6 +306,134 @@ fun AddScreen(
             onPortionNomChange = onPortionNomChange,
             onSavePortionPersonnelle = onSavePortionPersonnelle,
         )
+    }
+}
+
+private val AddTabStyle = TextStyle(
+    fontFamily = BarlowCondensed,
+    fontWeight = FontWeight.ExtraBold,
+    fontStyle = FontStyle.Italic,
+    fontSize = 16.sp,
+    lineHeight = 20.sp,
+)
+
+/** Trois onglets penchés de l'écran d'ajout : l'onglet actif prend l'accent de l'écran. */
+@Composable
+private fun AddTabs(
+    selected: AddOnglet,
+    onSelect: (AddOnglet) -> Unit,
+) {
+    val forme = remember { SkewedShape() }
+    Row(
+        modifier = Modifier.fillMaxWidth().selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(Spacings.sm, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        listOf(
+            AddOnglet.ALIMENTS to R.string.add_tab_aliments,
+            AddOnglet.REPAS to R.string.tab_saved_meals,
+            AddOnglet.RECETTES to R.string.tab_recipes,
+        ).forEach { (onglet, labelRes) ->
+            val actif = onglet == selected
+            Box(
+                modifier = Modifier
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .selectable(
+                        selected = actif,
+                        onClick = { onSelect(onglet) },
+                        role = Role.Tab,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .height(40.dp)
+                        .clip(forme)
+                        .background(
+                            if (actif) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                SmashColors.SurfaceHaute
+                            },
+                        )
+                        .then(
+                            if (actif) Modifier else Modifier.border(1.dp, SmashColors.Bordure, forme),
+                        )
+                        .padding(horizontal = 18.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(labelRes).uppercase(),
+                        style = AddTabStyle,
+                        color = if (actif) {
+                            MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            SmashColors.TexteSecondaire
+                        },
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** État vide de l'écran d'ajout : badge penché, titre, phrase d'aide et raccourci vers le scan. */
+@Composable
+private fun EmptyAddState(onScanClick: () -> Unit, modifier: Modifier = Modifier) {
+    val badgeShape = remember { SkewedShape() }
+    BoxWithConstraints(modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(width = 120.dp, height = 76.dp)
+                    .background(SmashColors.Surface, badgeShape)
+                    .border(2.dp, MaterialTheme.colorScheme.primary, badgeShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_scan),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(38.dp),
+                )
+            }
+            Spacer(Modifier.height(Spacings.lg))
+            Text(
+                text = stringResource(R.string.add_empty_title).uppercase(),
+                style = MaterialTheme.typography.titleMedium,
+                color = SmashColors.Texte,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(Spacings.sm))
+            Text(
+                text = stringResource(R.string.add_empty_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = SmashColors.TexteSecondaire,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(Spacings.lg))
+            SmashSecondaryButton(
+                onClick = onScanClick,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_scan),
+                    contentDescription = null,
+                    tint = SmashColors.Texte,
+                    modifier = Modifier.size(24.dp),
+                )
+                Spacer(Modifier.width(Spacings.sm))
+                Text(stringResource(R.string.scan_action))
+            }
+        }
     }
 }
 

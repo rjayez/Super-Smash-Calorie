@@ -51,6 +51,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.rjayez.supersmashcalorie.app.R
+import fr.rjayez.supersmashcalorie.app.feature.add.AddOnglet
 import fr.rjayez.supersmashcalorie.app.feature.add.AddScreen
 import fr.rjayez.supersmashcalorie.app.feature.add.AddViewModel
 import fr.rjayez.supersmashcalorie.app.feature.day.DayScreen
@@ -59,8 +60,10 @@ import fr.rjayez.supersmashcalorie.app.feature.profile.ProfileWeightScreen
 import fr.rjayez.supersmashcalorie.app.feature.profile.ProfileWeightViewModel
 import fr.rjayez.supersmashcalorie.app.feature.profile.PropositionAjustementPopup
 import fr.rjayez.supersmashcalorie.app.feature.recipes.RecipesScreen
+import fr.rjayez.supersmashcalorie.app.feature.recipes.RecipesUiState
 import fr.rjayez.supersmashcalorie.app.feature.recipes.RecipesViewModel
 import fr.rjayez.supersmashcalorie.app.feature.savedmeals.SavedMealsScreen
+import fr.rjayez.supersmashcalorie.app.feature.savedmeals.SavedMealsUiState
 import fr.rjayez.supersmashcalorie.app.feature.savedmeals.SavedMealsViewModel
 import fr.rjayez.supersmashcalorie.app.ui.theme.BarlowCondensed
 import fr.rjayez.supersmashcalorie.app.ui.theme.SectionAccent
@@ -297,23 +300,42 @@ fun SmashApp(
     val closeAdd: () -> Unit = {
         addViewModel.onCancelAdd()
         addViewModel.onScanCancel()
+        savedMealsViewModel.onFeedbackShown()
+        recipesViewModel.onFeedbackShown()
         startScanOnOpen = false
         addOpen = false
         dayViewModel.refresh()
     }
 
     if (addOpen) {
-        SmashTheme(accent = SectionAccent.CYAN) {
+        val addAccent = when (addState.onglet) {
+            AddOnglet.ALIMENTS -> SectionAccent.CYAN
+            AddOnglet.REPAS -> SectionAccent.VERT
+            AddOnglet.RECETTES -> SectionAccent.ORANGE
+        }
+        val ongletFeedback = when (addState.onglet) {
+            AddOnglet.REPAS -> savedMealsState.feedback
+            AddOnglet.RECETTES -> recipesState.feedback
+            AddOnglet.ALIMENTS -> null
+        }
+        SmashTheme(accent = addAccent) {
             SmashScreenFrame(
                 titleRes = null,
-                feedbackMessage = addState.feedback?.let { stringResource(it.messageRes()) },
+                feedbackMessage = addState.feedback?.let { stringResource(it.messageRes()) }
+                    ?: ongletFeedback?.let { stringResource(it.messageRes()) },
                 feedbackActionRes = if (addState.feedback != null) R.string.feedback_view_day else null,
-                feedbackKey = addState.feedback,
+                feedbackKey = addState.feedback ?: ongletFeedback,
                 onFeedbackAction = {
                     destination = AppDestination.DAY
                     closeAdd()
                 },
-                onFeedbackShown = addViewModel::onFeedbackShown,
+                onFeedbackShown = {
+                    when {
+                        addState.feedback != null -> addViewModel.onFeedbackShown()
+                        addState.onglet == AddOnglet.REPAS -> savedMealsViewModel.onFeedbackShown()
+                        addState.onglet == AddOnglet.RECETTES -> recipesViewModel.onFeedbackShown()
+                    }
+                },
             ) { innerPadding ->
                 Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
                     AddScreen(
@@ -337,6 +359,27 @@ fun SmashApp(
                         onBack = closeAdd,
                         startScan = startScanOnOpen,
                         onStartScanHandled = { startScanOnOpen = false },
+                        onOngletChange = { onglet ->
+                            addViewModel.onOngletChange(onglet)
+                            savedMealsViewModel.onFeedbackShown()
+                            recipesViewModel.onFeedbackShown()
+                        },
+                        repasContent = {
+                            SavedMealsTab(
+                                state = savedMealsState,
+                                viewModel = savedMealsViewModel,
+                                creneauInitial = addViewModel::creneauCourant,
+                                onCreneauChoisi = addViewModel::onCreneauChange,
+                            )
+                        },
+                        recettesContent = {
+                            RecipesTab(
+                                state = recipesState,
+                                viewModel = recipesViewModel,
+                                creneauInitial = addViewModel::creneauCourant,
+                                onCreneauChoisi = addViewModel::onCreneauChange,
+                            )
+                        },
                     )
                 }
             }
@@ -401,51 +444,19 @@ fun SmashApp(
                             )
                         }
                         AppDestination.SAVED_MEALS -> {
-                            SavedMealsScreen(
+                            SavedMealsTab(
                                 state = savedMealsState,
-                                onAddClick = savedMealsViewModel::onAddClick,
-                                onAjouterClick = savedMealsViewModel::onAjouterClick,
-                                onAjoutCreneauChange = savedMealsViewModel::onAjoutCreneauChange,
-                                onAjoutConfirm = savedMealsViewModel::onAjoutConfirm,
-                                onAjoutCancel = savedMealsViewModel::onAjoutCancel,
-                                onEditClick = savedMealsViewModel::onEditClick,
-                                onDeleteClick = savedMealsViewModel::onDeleteClick,
-                                onEditorNomChange = savedMealsViewModel::onEditorNomChange,
-                                onEditorQueryChange = savedMealsViewModel::onEditorQueryChange,
-                                onEditorAlimentClick = savedMealsViewModel::onEditorAlimentClick,
-                                onEditorQuantityChange = savedMealsViewModel::onEditorQuantityChange,
-                                onEditorAddLigne = savedMealsViewModel::onEditorAddLigne,
-                                onEditorLigneQuantiteChange = savedMealsViewModel::onEditorLigneQuantiteChange,
-                                onEditorRemoveLigne = savedMealsViewModel::onEditorRemoveLigne,
-                                onEditorConfirm = savedMealsViewModel::onEditorConfirm,
-                                onEditorCancel = savedMealsViewModel::onEditorCancel,
+                                viewModel = savedMealsViewModel,
+                                creneauInitial = addViewModel::creneauCourant,
+                                onCreneauChoisi = addViewModel::onCreneauChange,
                             )
                         }
                         AppDestination.RECIPES -> {
-                            RecipesScreen(
+                            RecipesTab(
                                 state = recipesState,
-                                onAddClick = recipesViewModel::onAddClick,
-                                onRecetteClick = recipesViewModel::onRecetteClick,
-                                onFicheClose = recipesViewModel::onFicheClose,
-                                onAjouterClick = { recipesViewModel.onAjouterClick(it.recette) },
-                                onAjoutCreneauChange = recipesViewModel::onAjoutCreneauChange,
-                                onAjoutUniteChange = recipesViewModel::onAjoutUniteChange,
-                                onAjoutQuantiteChange = recipesViewModel::onAjoutQuantiteChange,
-                                onAjoutConfirm = recipesViewModel::onAjoutConfirm,
-                                onAjoutCancel = recipesViewModel::onAjoutCancel,
-                                onEditClick = { recipesViewModel.onEditClick(it.recette) },
-                                onDeleteClick = { recipesViewModel.onDeleteClick(it.recette) },
-                                onEditorNomChange = recipesViewModel::onEditorNomChange,
-                                onEditorPoidsCuitChange = recipesViewModel::onEditorPoidsCuitChange,
-                                onEditorNombrePartsChange = recipesViewModel::onEditorNombrePartsChange,
-                                onEditorQueryChange = recipesViewModel::onEditorQueryChange,
-                                onEditorAlimentClick = recipesViewModel::onEditorAlimentClick,
-                                onEditorQuantityChange = recipesViewModel::onEditorQuantityChange,
-                                onEditorAddIngredient = recipesViewModel::onEditorAddIngredient,
-                                onEditorIngredientQuantiteChange = recipesViewModel::onEditorIngredientQuantiteChange,
-                                onEditorRemoveIngredient = recipesViewModel::onEditorRemoveIngredient,
-                                onEditorConfirm = recipesViewModel::onEditorConfirm,
-                                onEditorCancel = recipesViewModel::onEditorCancel,
+                                viewModel = recipesViewModel,
+                                creneauInitial = addViewModel::creneauCourant,
+                                onCreneauChoisi = addViewModel::onCreneauChange,
                             )
                         }
                         AppDestination.PROFILE_WEIGHT -> {
@@ -481,4 +492,80 @@ fun SmashApp(
             }
         }
     }
+}
+
+/** Contenu de l'onglet Repas, partagé par la barre du bas et l'écran d'ajout. */
+@Composable
+private fun SavedMealsTab(
+    state: SavedMealsUiState,
+    viewModel: SavedMealsViewModel,
+    creneauInitial: () -> Creneau,
+    onCreneauChoisi: (Creneau) -> Unit,
+) {
+    SavedMealsScreen(
+        state = state,
+        onAddClick = viewModel::onAddClick,
+        onAjouterClick = { viewModel.onAjouterClick(it, creneauInitial()) },
+        onAjoutCreneauChange = { creneau ->
+            viewModel.onAjoutCreneauChange(creneau)
+            onCreneauChoisi(creneau)
+        },
+        onAjoutConfirm = {
+            viewModel.state.value.ajout?.creneau?.let(onCreneauChoisi)
+            viewModel.onAjoutConfirm()
+        },
+        onAjoutCancel = viewModel::onAjoutCancel,
+        onEditClick = viewModel::onEditClick,
+        onDeleteClick = viewModel::onDeleteClick,
+        onEditorNomChange = viewModel::onEditorNomChange,
+        onEditorQueryChange = viewModel::onEditorQueryChange,
+        onEditorAlimentClick = viewModel::onEditorAlimentClick,
+        onEditorQuantityChange = viewModel::onEditorQuantityChange,
+        onEditorAddLigne = viewModel::onEditorAddLigne,
+        onEditorLigneQuantiteChange = viewModel::onEditorLigneQuantiteChange,
+        onEditorRemoveLigne = viewModel::onEditorRemoveLigne,
+        onEditorConfirm = viewModel::onEditorConfirm,
+        onEditorCancel = viewModel::onEditorCancel,
+    )
+}
+
+/** Contenu de l'onglet Recettes, partagé par la barre du bas et l'écran d'ajout. */
+@Composable
+private fun RecipesTab(
+    state: RecipesUiState,
+    viewModel: RecipesViewModel,
+    creneauInitial: () -> Creneau,
+    onCreneauChoisi: (Creneau) -> Unit,
+) {
+    RecipesScreen(
+        state = state,
+        onAddClick = viewModel::onAddClick,
+        onRecetteClick = viewModel::onRecetteClick,
+        onFicheClose = viewModel::onFicheClose,
+        onAjouterClick = { viewModel.onAjouterClick(it.recette, creneauInitial()) },
+        onAjoutCreneauChange = { creneau ->
+            viewModel.onAjoutCreneauChange(creneau)
+            onCreneauChoisi(creneau)
+        },
+        onAjoutUniteChange = viewModel::onAjoutUniteChange,
+        onAjoutQuantiteChange = viewModel::onAjoutQuantiteChange,
+        onAjoutConfirm = {
+            viewModel.state.value.ajout?.creneau?.let(onCreneauChoisi)
+            viewModel.onAjoutConfirm()
+        },
+        onAjoutCancel = viewModel::onAjoutCancel,
+        onEditClick = { viewModel.onEditClick(it.recette) },
+        onDeleteClick = { viewModel.onDeleteClick(it.recette) },
+        onEditorNomChange = viewModel::onEditorNomChange,
+        onEditorPoidsCuitChange = viewModel::onEditorPoidsCuitChange,
+        onEditorNombrePartsChange = viewModel::onEditorNombrePartsChange,
+        onEditorQueryChange = viewModel::onEditorQueryChange,
+        onEditorAlimentClick = viewModel::onEditorAlimentClick,
+        onEditorQuantityChange = viewModel::onEditorQuantityChange,
+        onEditorAddIngredient = viewModel::onEditorAddIngredient,
+        onEditorIngredientQuantiteChange = viewModel::onEditorIngredientQuantiteChange,
+        onEditorRemoveIngredient = viewModel::onEditorRemoveIngredient,
+        onEditorConfirm = viewModel::onEditorConfirm,
+        onEditorCancel = viewModel::onEditorCancel,
+    )
 }

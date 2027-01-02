@@ -98,8 +98,10 @@ class SavedMealsViewModel(
         )
     }
 
-    fun onAjouterClick(combinaison: Combinaison) {
-        _state.value = _state.value.copy(ajout = AjoutCombinaisonUiState(combinaison = combinaison))
+    fun onAjouterClick(combinaison: Combinaison, creneau: Creneau? = null) {
+        _state.value = _state.value.copy(
+            ajout = AjoutCombinaisonUiState(combinaison = combinaison, creneau = creneau),
+        )
     }
 
     fun onAjoutCreneauChange(creneau: Creneau) {

@@ -1,5 +1,6 @@
 package fr.rjayez.supersmashcalorie.app.feature.add
 
+import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -662,6 +663,59 @@ class AddScreenInstrumentedTest {
         composeRule.onNodeWithText("Quantité (g)").performTextReplacement("abc")
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Aperçu : ? kcal").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun champ_vide_sans_historique_affiche_l_état_vide_centré_avec_le_raccourci_scan() {
+        composeRule.setContent {
+            AddScreen(
+                state = AddUiState(),
+                onQueryChange = {},
+                onAlimentClick = {},
+                onCreneauChange = {},
+                onUniteChange = {},
+                onQuantityChange = {},
+                onConfirmAdd = {},
+                onCancelAdd = {},
+            )
+        }
+
+        composeRule.onNodeWithText("AJOUTE UN ALIMENT").assertIsDisplayed()
+        composeRule.onNodeWithText("Cherche un aliment ou scanne un code-barres").assertIsDisplayed()
+        composeRule.onNode(hasText("Scanner un code-barres") and hasClickAction())
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+        composeRule.onAllNodesWithText("Récents").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Fréquents").assertCountEquals(0)
+    }
+
+    @Test
+    fun les_onglets_aliments_repas_et_recettes_affichent_le_contenu_de_l_onglet_actif() {
+        val onglet = mutableStateOf(AddOnglet.ALIMENTS)
+
+        composeRule.setContent {
+            AddScreen(
+                state = AddUiState(onglet = onglet.value),
+                onQueryChange = {},
+                onAlimentClick = {},
+                onCreneauChange = {},
+                onUniteChange = {},
+                onQuantityChange = {},
+                onConfirmAdd = {},
+                onCancelAdd = {},
+                onOngletChange = { onglet.value = it },
+                repasContent = { Text("Contenu repas") },
+                recettesContent = { Text("Contenu recettes") },
+            )
+        }
+
+        composeRule.onNodeWithText("ALIMENTS").assertIsDisplayed()
+        composeRule.onNodeWithText("REPAS").performClick()
+        composeRule.runOnIdle { assertEquals(AddOnglet.REPAS, onglet.value) }
+        composeRule.onNodeWithText("Contenu repas").assertIsDisplayed()
+        composeRule.onNodeWithText("RECETTES").performClick()
+        composeRule.runOnIdle { assertEquals(AddOnglet.RECETTES, onglet.value) }
+        composeRule.onNodeWithText("Contenu recettes").assertIsDisplayed()
     }
 
     private class FakeAlimentRepository(

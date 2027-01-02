@@ -264,16 +264,18 @@ Les textes visibles réutilisent les chaînes françaises existantes (`strings.x
 ### 4.4 Écran d'ajout
 
 - Plein écran, sans barre d'onglets. Flèche retour en haut à gauche : ramène au Jour.
-- En-tête : champ de recherche « Rechercher un aliment », actif à l'ouverture, clavier ouvert ; icône scan à droite du champ. Sur l'onglet Aliments seulement.
+- En-tête : champ de recherche « Rechercher un aliment », focalisé avec le clavier ouvert à l'ouverture en portrait, sans focus ni clavier en paysage ; icône scan à droite du champ. Sur l'onglet Aliments seulement.
 - Sous l'en-tête : 3 onglets penchés, Aliments, Repas, Recettes. L'accent de l'écran suit l'onglet actif (cyan, vert, orange).
 - Changer d'onglet efface la recherche. Les onglets Repas et Recettes ferment le clavier et montrent les mêmes cartes, le même tri, les mêmes actions et les mêmes états vides que les onglets Repas et Recettes de la barre du bas : carte → fiche avec le créneau présélectionné (règle de 4.5) ; « Nouvelle combinaison » ou « Nouvelle recette » et crayon → éditeur ; retour à l'écran d'ajout après enregistrement.
 - Onglet Aliments, champ vide :
   - « Récents » : les 5 derniers aliments distincts ajoutés.
   - « Fréquents » : les 5 aliments les plus ajoutés sur 30 jours, hors aliments déjà dans Récents.
-  - Chaque ligne : nom, source, kcal pour 100 g. Sans historique : « Cherche un aliment ou scanne un code-barres ».
+  - Chaque ligne : nom, source, kcal pour 100 g.
+  - Sans historique : un état vide centré dans la zone libre sous le champ. De haut en bas : un badge penché à 12° (fond surface, contour 2 dp cyan) avec l'icône scan cyan ; le titre « Ajoute un aliment » en Barlow 24 sp capitales penchées, couleur texte ; la phrase « Cherche un aliment ou scanne un code-barres » en Roboto 14 sp `#A9B2C3` ; un bouton secondaire « Scanner un code-barres » avec l'icône scan, largeur pleine, qui ouvre le scanner (même parcours que l'icône du champ). Clavier ouvert en portrait, l'état vide se centre dans la place au-dessus du clavier et reste lisible en entier. En paysage, la hauteur libre sous le champ est plus courte que le bloc : le bloc défile sous le champ, clavier fermé comme clavier ouvert, pour que chaque élément reste atteignable.
 - Recherche en cours : résultats triés (Ciqual avant Open Food Facts, puis pertinence), ligne nom, source, marque si produit, kcal pour 100 g. Aucun résultat : « Aucun aliment trouvé ».
 - Toucher un aliment : fiche d'ajout d'aliment.
 - Après « Ajouter » : la fiche se ferme, la recherche s'efface, on reste sur l'écran d'ajout. Bandeau « Ajouté au Déjeuner · Voir le Jour » (4 s), créneau conservé pour l'ajout suivant.
+- Après la fermeture de la fiche (ajout ou annulation), le champ reprend le focus et le clavier en portrait, comme à l'ouverture.
 - Le créneau choisi dans une fiche reste celui des fiches suivantes de la session, jusqu'à ce que tu le changes.
 
 ### 4.5 Fiches d'ajout et de modification

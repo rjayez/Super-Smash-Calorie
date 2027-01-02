@@ -161,6 +161,46 @@ class AddViewModelTest {
     }
 
     @Test
+    fun `changer d'onglet efface la recherche et rouvrir l'ajout revient sur Aliments`() = runTest(dispatcher) {
+        val repository = FakeAlimentRepository(mapOf("yaourt" to listOf(yaourt)))
+        val viewModel = AddViewModel(repository, FakeJournalRepository(), dispatcher)
+        viewModel.onQueryChange("yaourt")
+        advanceUntilIdle()
+
+        viewModel.onOngletChange(AddOnglet.REPAS)
+
+        assertEquals(AddOnglet.REPAS, viewModel.state.value.onglet)
+        assertEquals("", viewModel.state.value.query)
+        assertTrue(viewModel.state.value.results.isEmpty())
+        assertFalse(viewModel.state.value.searchInProgress)
+
+        viewModel.onOngletChange(AddOnglet.RECETTES)
+        viewModel.onOpen()
+
+        assertEquals(AddOnglet.ALIMENTS, viewModel.state.value.onglet)
+
+        viewModel.onOngletChange(AddOnglet.REPAS)
+        assertEquals(AddOnglet.REPAS, viewModel.state.value.onglet)
+    }
+
+    @Test
+    fun `le créneau courant suit l'heure avant tout choix puis garde le dernier choisi`() =
+        runTest(dispatcher) {
+            val viewModel = AddViewModel(
+                FakeAlimentRepository(emptyMap()),
+                FakeJournalRepository(),
+                dispatcher,
+                clock = { LocalDateTime.of(2026, 12, 27, 16, 0) },
+            )
+
+            assertEquals(Creneau.COLLATION, viewModel.creneauCourant())
+
+            viewModel.onCreneauChange(Creneau.DEJEUNER)
+
+            assertEquals(Creneau.DEJEUNER, viewModel.creneauCourant())
+        }
+
+    @Test
     fun `une nouvelle recherche remplace les résultats précédents`() = runTest(dispatcher) {
         val repository = FakeAlimentRepository(
             mapOf("yaourt" to listOf(yaourt), "banane" to listOf(banane)),
