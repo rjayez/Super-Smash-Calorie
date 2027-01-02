@@ -27,6 +27,7 @@ L'[ADR-0001](0001-architecture-hexagonale-legere.md) prévoit une base d'aliment
 
 - Tests unitaires de `DatabasePreparation` : première copie, mise à jour de version, même version, échec de copie, échec de renommage.
 - Test de contrat de la base livrée : version embarquée égale à l'empreinte de la base, identifiants stables.
+- Test instrumenté `MiseAJourBaseAlimentsInstrumentedTest` : enregistre une entrée, une combinaison, une recette et une portion personnelle via les dépôts Room, remplace la base livrée par l'asset réel, puis vérifie que ces données restent valides. Il vérifie aussi qu'une portion personnelle dont l'aliment a disparu reste stockée, puis redevient active si l'aliment revient. Limite : l'absence d'affichage de la portion orpheline n'est pas testée.
 - Tests du script `tools/test_build_food_db.py`.
 
 ## Références
