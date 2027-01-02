@@ -34,11 +34,22 @@ Le choix entre une API cloud (clé personnelle) et un modèle sur le téléphone
 - **Open Food Facts** : produits vendus en France qui ont énergie, protéines, glucides, lipides et un nom en français. Extrait embarqué dans l'APK, mis à jour à chaque version de l'app. Taille attendue de l'APK : 50 à 100 Mo.
 - Les valeurs inconnues restent inconnues : elles s'affichent « ? » et ne sont jamais comptées comme 0.
 
+## Mise à jour de la base embarquée
+
+Avant chaque version :
+
+1. Récupérer les codes-barres inconnus enregistrés sur le téléphone, sans permission réseau : `adb pull /sdcard/Android/data/fr.rjayez.supersmashcalorie/files/codes_inconnus.json`.
+2. Relancer `python tools/build_food_db.py --codes-inconnus codes_inconnus.json` (dépendances : `tools/requirements.txt`, plusieurs Go de cache ; l'option est facultative s'il n'y a pas de codes). Le script remplace `app/src/main/assets/aliments.db.gz` et `aliments.db.version`, affiche les nombres d'aliments Ciqual et Open Food Facts retenus, puis classe chaque code inconnu en complet, incomplet (écarté par le filtre) ou absent.
+3. Lancer les tests de contrat de la base : `./gradlew :domain:test` (dont `BaseAlimentsContratTest`).
+4. Vérifier la taille de l'APK (ordre de grandeur attendu : 50 à 100 Mo).
+
+L'enregistrement des codes-barres inconnus est décrit dans l'[ADR-0004](docs/adr/0004-codes-barres-inconnus.md).
+
 ## Architecture
 
 Architecture hexagonale légère, sans couche de cas d'usage. Détails dans [ADR-0001](docs/adr/0001-architecture-hexagonale-legere.md).
 
-- **`:domain`** : module Kotlin pur, sans Android ni Koin. Il contient les types du métier, les calculs, les validations, la recherche, les portions par défaut, et les ports (dépôts Aliments, Journal, Profil, Poids ; ScannerCodeBarres et ReconnaissancePhoto).
+- **`:domain`** : module Kotlin pur, sans Android ni Koin. Il contient les types du métier, les calculs, les validations, la recherche, les portions par défaut, et les ports (dépôts Aliments, Journal, Profil, Poids, CodesInconnus ; ScannerCodeBarres et ReconnaissancePhoto).
 - **`:app`** : Kotlin + Jetpack Compose, `minSdk 26`. Organisé par fonctionnalité. Deux bases : la base d'aliments livrée en lecture seule (copiée au premier lancement) et la base utilisateur en Room. Koin et les adaptateurs vivent ici.
 - **Tests** : tests unitaires JUnit sur `:domain`, faux dépôts, faux scanner et fausse proposition. Les ViewModels se construisent à la main dans les tests. Un test de câblage vérifie les modules Koin.
 
