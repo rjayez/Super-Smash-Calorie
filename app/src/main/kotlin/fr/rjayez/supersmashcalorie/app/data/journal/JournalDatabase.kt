@@ -155,6 +155,15 @@ interface PortionPersonnelleDao {
     fun enregistrer(portion: PortionPersonnelleEntity)
 }
 
+@Dao
+interface CodeInconnuDao {
+    @Query("SELECT * FROM code_inconnu ORDER BY code")
+    fun codes(): List<CodeInconnuEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun enregistrer(entite: CodeInconnuEntity)
+}
+
 /** Ajoute les tables des combinaisons à la base utilisateur version 1. */
 val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -229,6 +238,16 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
     }
 }
 
+/** Ajoute la table des codes-barres inconnus à la base utilisateur version 7. */
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `code_inconnu` (" +
+                "`code` TEXT NOT NULL, `derniereRencontre` TEXT NOT NULL, PRIMARY KEY(`code`))",
+        )
+    }
+}
+
 @Database(
     entities = [
         EntreeEntity::class,
@@ -239,8 +258,9 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
         ProfilEntity::class,
         PeseeEntity::class,
         PortionPersonnelleEntity::class,
+        CodeInconnuEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = false,
 )
 abstract class JournalDatabase : RoomDatabase() {
@@ -250,4 +270,5 @@ abstract class JournalDatabase : RoomDatabase() {
     abstract fun profilDao(): ProfilDao
     abstract fun peseeDao(): PeseeDao
     abstract fun portionPersonnelleDao(): PortionPersonnelleDao
+    abstract fun codeInconnuDao(): CodeInconnuDao
 }

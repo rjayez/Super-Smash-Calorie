@@ -6,8 +6,10 @@ import fr.rjayez.supersmashcalorie.app.ui.AddFeedback
 import fr.rjayez.supersmashcalorie.app.ui.formatValeur
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Apport
+import fr.rjayez.supersmashcalorie.domain.CodeInconnu
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.DepotAliments
+import fr.rjayez.supersmashcalorie.domain.DepotCodesInconnus
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
 import fr.rjayez.supersmashcalorie.domain.ErreurPortionPersonnelle
 import fr.rjayez.supersmashcalorie.domain.ErreurQuantite
@@ -84,6 +86,8 @@ class AddViewModel(
     private val clock: () -> LocalDateTime = { LocalDateTime.now() },
     // shortcut: ce scanner par défaut ne lit rien ; Koin fournit l'adaptateur caméra en production.
     private val scanner: ScannerCodeBarres = ScannerCodeBarres { null },
+    // shortcut: dépôt inerte par défaut ; Koin fournit l'adaptateur Room en production.
+    private val codesInconnus: DepotCodesInconnus = depotCodesInconnusInerte,
 ) : ViewModel() {
     private val _state = MutableStateFlow(AddUiState())
     val state: StateFlow<AddUiState> = _state.asStateFlow()
@@ -369,6 +373,7 @@ class AddViewModel(
     private suspend fun traiterCode(code: String) {
         val aliment = alimentRepository.trouverParCodeBarres(code)
         if (aliment == null) {
+            codesInconnus.enregistrer(code, clock())
             _state.value = _state.value.copy(scan = ScanUiState.NotFound(code))
         } else {
             val portionPersonnelle = alimentRepository.portionPersonnelle(aliment.id)
@@ -446,4 +451,9 @@ class AddViewModel(
         heure >= LocalTime.of(15, 0) && heure < LocalTime.of(18, 30) -> Creneau.COLLATION
         else -> Creneau.DINER
     }
+}
+
+private val depotCodesInconnusInerte = object : DepotCodesInconnus {
+    override fun enregistrer(code: String, rencontre: LocalDateTime) = Unit
+    override fun codes(): List<CodeInconnu> = emptyList()
 }
