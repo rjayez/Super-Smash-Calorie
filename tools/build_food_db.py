@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import hashlib
 import json
 import os
 import re
@@ -239,11 +240,27 @@ def telecharger(url: str, destination: Path) -> None:
     os.replace(temporaire, destination)
 
 
+def empreinte_sha256(chemin: Path) -> str:
+    """Empreinte SHA-256 d'un fichier, en hexadécimal minuscule."""
+    empreinte = hashlib.sha256()
+    with chemin.open("rb") as fichier:
+        for bloc in iter(lambda: fichier.read(1024 * 1024), b""):
+            empreinte.update(bloc)
+    return empreinte.hexdigest()
+
+
+def fichier_version(sortie: Path) -> Path:
+    """Fichier de version embarqué à côté de la base compressée."""
+    return sortie.with_name(sortie.stem + ".version")
+
+
 def construire_base(chemin_ciqual: Path, chemin_off: Path, sortie: Path) -> tuple[int, int]:
     sortie.parent.mkdir(parents=True, exist_ok=True)
     base_temporaire = sortie.parent / (sortie.name + ".sqlite.tmp")
     archive_temporaire = sortie.parent / (sortie.name + ".part")
-    for chemin in (base_temporaire, archive_temporaire):
+    version = fichier_version(sortie)
+    version_temporaire = version.with_name(version.name + ".part")
+    for chemin in (base_temporaire, archive_temporaire, version_temporaire):
         if chemin.exists():
             chemin.unlink()
     base = sqlite3.connect(base_temporaire)
@@ -273,6 +290,7 @@ def construire_base(chemin_ciqual: Path, chemin_off: Path, sortie: Path) -> tupl
     base.commit()
     base.execute("VACUUM")
     base.close()
+    empreinte = empreinte_sha256(base_temporaire)
 
     # La base compressée tient sous la limite de 100 Mo de GitHub ; AAPT la décompresse au packaging de l'APK sous le nom aliments.db.
     try:
@@ -282,9 +300,12 @@ def construire_base(chemin_ciqual: Path, chemin_off: Path, sortie: Path) -> tupl
             ) as archive:
                 shutil.copyfileobj(source, archive)
         os.replace(archive_temporaire, sortie)
+        version_temporaire.write_text(empreinte, encoding="ascii")
+        os.replace(version_temporaire, version)
     finally:
         base_temporaire.unlink(missing_ok=True)
         archive_temporaire.unlink(missing_ok=True)
+        version_temporaire.unlink(missing_ok=True)
     return len(aliments_ciqual), nombre_off
 
 
@@ -314,6 +335,7 @@ def main() -> int:
     print(f"Aliments Ciqual retenus : {nombre_ciqual}")
     print(f"Produits Open Food Facts retenus : {nombre_off}")
     print(f"Base écrite : {arguments.output}")
+    print(f"Version écrite : {fichier_version(arguments.output)}")
     return 0
 
 

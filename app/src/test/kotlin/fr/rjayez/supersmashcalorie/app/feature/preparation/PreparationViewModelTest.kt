@@ -2,6 +2,7 @@ package fr.rjayez.supersmashcalorie.app.feature.preparation
 
 import fr.rjayez.supersmashcalorie.app.data.aliments.DatabasePreparation
 import fr.rjayez.supersmashcalorie.app.data.aliments.FOOD_DATABASE_NAME
+import fr.rjayez.supersmashcalorie.app.data.aliments.FOOD_DATABASE_VERSION_NAME
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -42,7 +43,7 @@ class PreparationViewModelTest {
         runTest(dispatcher) {
             val database = File(folder.root, FOOD_DATABASE_NAME)
             var copies = 0
-            val preparation = DatabasePreparation(database) { target ->
+            val preparation = DatabasePreparation(database, { VERSION_BASE }) { target ->
                 copies++
                 target.writeText("database")
             }
@@ -62,8 +63,9 @@ class PreparationViewModelTest {
     fun `au lancement suivant la base existante donne directement l'écran du Jour`() =
         runTest(dispatcher) {
             val database = File(folder.root, FOOD_DATABASE_NAME).apply { writeText("database") }
+            File(folder.root, FOOD_DATABASE_VERSION_NAME).writeText(VERSION_BASE)
             var copies = 0
-            val preparation = DatabasePreparation(database) { copies++ }
+            val preparation = DatabasePreparation(database, { VERSION_BASE }) { copies++ }
 
             val viewModel = PreparationViewModel(preparation, dispatcher)
 
@@ -75,7 +77,7 @@ class PreparationViewModelTest {
     @Test
     fun `une copie en échec affiche l'échec de la préparation`() = runTest(dispatcher) {
         val database = File(folder.root, FOOD_DATABASE_NAME)
-        val preparation = DatabasePreparation(database) { throw IOException("copy failure") }
+        val preparation = DatabasePreparation(database, { VERSION_BASE }) { throw IOException("copy failure") }
 
         val viewModel = PreparationViewModel(preparation, dispatcher)
         assertEquals(PreparationState.InProgress, viewModel.state.value)
@@ -91,7 +93,7 @@ class PreparationViewModelTest {
         runTest(dispatcher) {
             val database = File(folder.root, FOOD_DATABASE_NAME)
             var tentatives = 0
-            val preparation = DatabasePreparation(database) { target ->
+            val preparation = DatabasePreparation(database, { VERSION_BASE }) { target ->
                 tentatives++
                 if (tentatives == 1) throw IOException("copy failure")
                 target.writeText("database")
@@ -115,7 +117,7 @@ class PreparationViewModelTest {
     fun `un nouvel échec après réessayer réaffiche l'échec`() = runTest(dispatcher) {
         val database = File(folder.root, FOOD_DATABASE_NAME)
         var tentatives = 0
-        val preparation = DatabasePreparation(database) {
+        val preparation = DatabasePreparation(database, { VERSION_BASE }) {
             tentatives++
             throw IOException("copy failure")
         }
@@ -137,7 +139,7 @@ class PreparationViewModelTest {
     fun `réessayer est ignoré quand la préparation n'a pas échoué`() = runTest(dispatcher) {
         val database = File(folder.root, FOOD_DATABASE_NAME)
         var copies = 0
-        val preparation = DatabasePreparation(database) { target ->
+        val preparation = DatabasePreparation(database, { VERSION_BASE }) { target ->
             copies++
             target.writeText("database")
         }
@@ -153,5 +155,9 @@ class PreparationViewModelTest {
         advanceUntilIdle()
         assertEquals(PreparationState.Ready, viewModel.state.value)
         assertEquals(1, copies)
+    }
+
+    private companion object {
+        const val VERSION_BASE = "empreinte-v1"
     }
 }
