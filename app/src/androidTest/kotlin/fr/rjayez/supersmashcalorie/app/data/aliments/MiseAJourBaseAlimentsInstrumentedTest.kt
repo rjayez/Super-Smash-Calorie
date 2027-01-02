@@ -31,7 +31,6 @@ import fr.rjayez.supersmashcalorie.domain.creerEntreesCombinaison
 import fr.rjayez.supersmashcalorie.domain.valeursPour100g
 import java.io.File
 import java.time.LocalDate
-import java.time.LocalDateTime
 import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -178,7 +177,7 @@ class MiseAJourBaseAlimentsInstrumentedTest {
             profilRepository = RoomProfilRepository(journal.profilDao()),
             alimentRepository = aliments,
             dispatcher = Dispatchers.Unconfined,
-            clock = { LocalDateTime.of(2027, 1, 2, 12, 0) },
+            clock = { jour.atTime(12, 0) },
         )
         composeRule.setContent {
             SmashTheme {
@@ -196,7 +195,8 @@ class MiseAJourBaseAlimentsInstrumentedTest {
 
         composeRule.onNodeWithText("Yaourt maison").performClick()
         composeRule.waitForIdle()
-        composeRule.onAllNodesWithText("Portion personnelle", substring = true).assertCountEquals(0)
+        composeRule.onNodeWithText("Enregistrer").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Portion", substring = true).assertCountEquals(0)
 
         composeRule.runOnUiThread { viewModel.onEditCancel() }
         installerBase("avec-aliment", baseAvecAlimentRetire(baseLivree))
