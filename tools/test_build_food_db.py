@@ -1,6 +1,8 @@
 """Tests unitaires du script d'extraction de la base d'aliments."""
 
+import hashlib
 import json
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -56,6 +58,23 @@ class EstLiquideTest(unittest.TestCase):
             build_food_db.est_liquide(
                 "Aliments et boissons à base de végétaux, Aliments d'origine végétale, Pains"
             )
+        )
+
+
+class EmpreinteVersionTest(unittest.TestCase):
+    def test_l_empreinte_sha256_correspond_au_contenu_du_fichier(self):
+        with tempfile.TemporaryDirectory() as dossier:
+            fichier = Path(dossier) / "base.db"
+            fichier.write_bytes(b"contenu de la base")
+            self.assertEqual(
+                hashlib.sha256(b"contenu de la base").hexdigest(),
+                build_food_db.empreinte_sha256(fichier),
+            )
+
+    def test_le_fichier_de_version_est_place_a_cote_de_la_base_compressee(self):
+        self.assertEqual(
+            Path("assets/aliments.db.gz").parent / "aliments.db.version",
+            build_food_db.fichier_version(Path("assets/aliments.db.gz")),
         )
 
 

@@ -1,6 +1,7 @@
 package fr.rjayez.supersmashcalorie.domain
 
 import java.io.File
+import java.security.MessageDigest
 import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.ResultSet
@@ -117,6 +118,30 @@ class BaseAlimentsContratTest {
                 curseur.getString(1)
             }
         }
+
+    @Test
+    fun `la version embarquée est l'empreinte SHA-256 de la base livrée`() {
+        val version = File("../app/src/main/assets/aliments.db.version")
+        assertTrue("Version absente : lancer tools/build_food_db.py", version.exists())
+        val empreinte = MessageDigest.getInstance("SHA-256")
+            .digest(base.readBytes())
+            .joinToString("") { "%02x".format(it) }
+
+        assertEquals(empreinte, version.readText().trim())
+    }
+
+    @Test
+    fun `chaque identifiant suit le schéma stable ciqual ou off`() {
+        val invalides = compter(
+            """
+            SELECT COUNT(*) FROM aliment
+            WHERE (source = 'CIQUAL' AND id NOT LIKE 'ciqual:%')
+               OR (source = 'OPEN_FOOD_FACTS' AND (code_barres IS NULL OR id <> 'off:' || code_barres))
+            """.trimIndent(),
+        )
+
+        assertEquals(0, invalides)
+    }
 
     @Test
     fun `la base marque les aliments liquides et les solides`() {

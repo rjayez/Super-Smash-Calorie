@@ -5,6 +5,7 @@ import fr.rjayez.supersmashcalorie.app.data.aliments.DatabasePreparation
 import fr.rjayez.supersmashcalorie.app.data.aliments.FOOD_DATABASE_NAME
 import fr.rjayez.supersmashcalorie.app.data.aliments.LocalAlimentRepository
 import fr.rjayez.supersmashcalorie.app.data.aliments.copyBundledDatabase
+import fr.rjayez.supersmashcalorie.app.data.aliments.readBundledDatabaseVersion
 import fr.rjayez.supersmashcalorie.app.data.journal.JOURNAL_DATABASE_NAME
 import fr.rjayez.supersmashcalorie.app.data.journal.JournalDatabase
 import fr.rjayez.supersmashcalorie.app.data.journal.MIGRATION_1_2
@@ -60,6 +61,7 @@ val alimentsModule = module {
         val context = androidContext()
         DatabasePreparation(
             databaseFile = File(context.filesDir, FOOD_DATABASE_NAME),
+            bundledVersion = { readBundledDatabaseVersion(context) },
             copyDatabase = { target -> copyBundledDatabase(context, target) },
         )
     }

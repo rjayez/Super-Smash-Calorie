@@ -48,6 +48,8 @@ Une quantité d'aliment ou de recette proposée à la saisie :
 
 La table des portions par défaut vit dans le module `:domain`.
 
+Une portion personnelle dont l'aliment a disparu de la base livrée est conservée sans effet : elle reste dans la base utilisateur, n'est pas affichée, et redevient active si un aliment de même identifiant revient dans une version ultérieure.
+
 ## Combinaison
 
 Un repas sauvegardé composé d'un nom et de lignes (aliment, grammes). Exemple : petit-déjeuner habituel avec pain, beurre et café. L'ajout rapide crée une entrée par ligne dans le créneau choisi. Supprimer une combinaison ne change pas les entrées déjà saisies.
