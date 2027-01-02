@@ -1,14 +1,18 @@
 package fr.rjayez.supersmashcalorie.app.feature.day
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import fr.rjayez.supersmashcalorie.domain.Apport
 import fr.rjayez.supersmashcalorie.domain.Creneau
@@ -161,9 +165,14 @@ class DayScreenInstrumentedTest {
         composeRule.onNodeWithText("Aperçu : 200 kcal").assertIsDisplayed()
         composeRule.onNodeWithText("Créneau").assertIsDisplayed()
         composeRule.onNode(hasSetTextAction()).performTextReplacement("2505")
-        composeRule.onNodeWithText("Dîner").performClick()
-        composeRule.onNodeWithText("Supprimer").performClick()
-        composeRule.onNodeWithText("Enregistrer").performClick()
+        // Le clavier décale la fiche pendant son animation : un toucher par coordonnées
+        // peut être perdu, donc on déclenche les actions par leur sémantique OnClick.
+        composeRule.onNode(hasText("Dîner") and hasClickAction())
+            .performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNode(hasText("Supprimer") and hasClickAction())
+            .performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNode(hasText("Enregistrer") and hasClickAction())
+            .performSemanticsAction(SemanticsActions.OnClick)
         composeRule.runOnIdle {
             assertEquals("2505", saisie)
             assertEquals(Creneau.DINER, creneauChoisi)
