@@ -39,6 +39,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+enum class AddOnglet {
+    ALIMENTS,
+    REPAS,
+    RECETTES,
+}
+
 sealed interface ScanUiState {
     data object Scanning : ScanUiState
     data object Failed : ScanUiState
@@ -50,6 +56,7 @@ sealed interface ScanUiState {
 }
 
 data class AddUiState(
+    val onglet: AddOnglet = AddOnglet.ALIMENTS,
     val query: String = "",
     val results: List<Aliment> = emptyList(),
     val searchInProgress: Boolean = false,
@@ -90,7 +97,11 @@ class AddViewModel(
     /** Prépare l'ouverture de l'écran d'ajout avec le créneau présélectionné de la session. */
     fun onOpen(creneau: Creneau? = null) {
         creneauSession = creneau ?: creneauSelonHeure(clock().toLocalTime())
-        _state.value = _state.value.copy(selectedCreneau = null, feedback = null)
+        _state.value = _state.value.copy(
+            onglet = AddOnglet.ALIMENTS,
+            selectedCreneau = null,
+            feedback = null,
+        )
         rafraichirHistorique()
     }
 
@@ -99,9 +110,28 @@ class AddViewModel(
         if (creneauSession == null) {
             creneauSession = creneauSelonHeure(clock().toLocalTime())
         }
-        _state.value = _state.value.copy(selectedCreneau = null, feedback = null)
+        _state.value = _state.value.copy(
+            onglet = AddOnglet.ALIMENTS,
+            selectedCreneau = null,
+            feedback = null,
+        )
         rafraichirHistorique()
     }
+
+    /** Change d'onglet et efface la recherche en cours. */
+    fun onOngletChange(onglet: AddOnglet) {
+        if (onglet == _state.value.onglet) return
+        searchJob?.cancel()
+        _state.value = _state.value.copy(
+            onglet = onglet,
+            query = "",
+            searchInProgress = false,
+            results = emptyList(),
+        )
+    }
+
+    /** Créneau de la session : le dernier choisi, sinon celui de l'heure. */
+    fun creneauCourant(): Creneau = creneauSession ?: creneauSelonHeure(clock().toLocalTime())
 
     fun onQueryChange(query: String) {
         searchJob?.cancel()

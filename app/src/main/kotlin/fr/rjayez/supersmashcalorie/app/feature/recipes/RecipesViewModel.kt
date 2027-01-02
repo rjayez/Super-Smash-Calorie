@@ -146,8 +146,10 @@ class RecipesViewModel(
         _state.value = _state.value.copy(fiche = null)
     }
 
-    fun onAjouterClick(recette: Recette) {
-        _state.value = _state.value.copy(ajout = AjoutRecetteUiState(recette = recette))
+    fun onAjouterClick(recette: Recette, creneau: Creneau? = null) {
+        _state.value = _state.value.copy(
+            ajout = AjoutRecetteUiState(recette = recette, creneau = creneau),
+        )
     }
 
     fun onAjoutCreneauChange(creneau: Creneau) {
