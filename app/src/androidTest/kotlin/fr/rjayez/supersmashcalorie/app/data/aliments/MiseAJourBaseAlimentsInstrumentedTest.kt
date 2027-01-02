@@ -24,6 +24,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -129,6 +130,59 @@ class MiseAJourBaseAlimentsInstrumentedTest {
         assertEquals("Banane, chair sans peau, crue", alimentPortion!!.nom)
     }
 
+    @Test
+    fun une_portion_personnelle_dont_l_aliment_disparait_reste_stockée_puis_redevient_active() {
+        val ancienneBase = creerAncienneBase(File(dossier, "aliments-anciens.db"))
+        DatabasePreparation(
+            databaseFile = databaseFile,
+            bundledVersion = { "ancienne-version" },
+            copyDatabase = { cible -> ancienneBase.copyTo(cible, overwrite = true) },
+        ).prepare()
+        val journalInitial = ouvrirJournal()
+        LocalAlimentRepository(databaseFile, journalInitial.portionPersonnelleDao())
+            .enregistrerPortionPersonnelle(portionRetiree)
+        fermerJournal()
+
+        val baseLivree = File(dossier, "aliments-livres.db")
+        copyBundledDatabase(context, baseLivree)
+        DatabasePreparation(
+            databaseFile = databaseFile,
+            bundledVersion = { "sans-aliment" },
+            copyDatabase = { cible -> baseLivree.copyTo(cible, overwrite = true) },
+        ).prepare()
+
+        val journalSansAliment = ouvrirJournal()
+        val alimentsSansAliment =
+            LocalAlimentRepository(databaseFile, journalSansAliment.portionPersonnelleDao())
+        assertNull(alimentsSansAliment.trouverParId(ALIMENT_RETIRE))
+        assertEquals(portionRetiree, alimentsSansAliment.portionPersonnelle(ALIMENT_RETIRE))
+        fermerJournal()
+
+        val baseRetour = File(dossier, "aliments-retour.db")
+        baseLivree.copyTo(baseRetour, overwrite = true)
+        SQLiteDatabase.openDatabase(baseRetour.path, null, SQLiteDatabase.OPEN_READWRITE).use { base ->
+            base.execSQL(
+                "INSERT INTO aliment (id, source, nom, nom_normalise, marque, code_barres, " +
+                    "categorie, kcal, proteines, glucides, lipides, liquide) VALUES " +
+                    "('$ALIMENT_RETIRE', 'CIQUAL', 'Yaourt maison', 'yaourt maison', NULL, NULL, " +
+                    "'produits laitiers', 60.0, 4.0, 5.0, 2.5, 0)",
+            )
+        }
+        DatabasePreparation(
+            databaseFile = databaseFile,
+            bundledVersion = { "avec-aliment" },
+            copyDatabase = { cible -> baseRetour.copyTo(cible, overwrite = true) },
+        ).prepare()
+
+        val journalRetour = ouvrirJournal()
+        val alimentsRetour = LocalAlimentRepository(databaseFile, journalRetour.portionPersonnelleDao())
+        val alimentRevenu = alimentsRetour.trouverParId(ALIMENT_RETIRE)
+        assertNotNull(alimentRevenu)
+        assertEquals("Yaourt maison", alimentRevenu!!.nom)
+        assertEquals(60.0, alimentRevenu.kcal!!, 0.0)
+        assertEquals(portionRetiree, alimentsRetour.portionPersonnelle(ALIMENT_RETIRE))
+    }
+
     private fun creerAncienneBase(fichier: File): File {
         fichier.parentFile?.mkdirs()
         SQLiteDatabase.openOrCreateDatabase(fichier, null).use { base ->
@@ -151,7 +205,9 @@ class MiseAJourBaseAlimentsInstrumentedTest {
                     "'poulet, filet sans peau grille/poele', NULL, NULL, 'viandes cuites', " +
                     "140.0, 29.0, 0.0, 2.0, 0), " +
                     "('ciqual:22010', 'CIQUAL', 'Oeuf dur', 'oeuf dur', NULL, NULL, 'oeufs', " +
-                    "130.0, 13.0, 0.5, 8.0, 0)",
+                    "130.0, 13.0, 0.5, 8.0, 0), " +
+                    "('$ALIMENT_RETIRE', 'CIQUAL', 'Yaourt maison', 'yaourt maison', NULL, NULL, " +
+                    "'produits laitiers', 60.0, 4.0, 5.0, 2.5, 0)",
             )
         }
         return fichier
@@ -172,6 +228,7 @@ class MiseAJourBaseAlimentsInstrumentedTest {
         RoomJournalRepository(database.entreeDao(), database.combinaisonDao(), database.recetteDao())
 
     private companion object {
+        const val ALIMENT_RETIRE = "ciqual:99999"
         val jour: LocalDate = LocalDate.of(2027, 1, 2)
         val combinaison = Combinaison(
             nom = "Déjeuner",
@@ -190,5 +247,10 @@ class MiseAJourBaseAlimentsInstrumentedTest {
             nombreParts = 2,
         )
         val portion = PortionPersonnelle(alimentId = "ciqual:13005", nom = "Ma banane", grammes = 120.0)
+        val portionRetiree = PortionPersonnelle(
+            alimentId = ALIMENT_RETIRE,
+            nom = "Mon yaourt",
+            grammes = 125.0,
+        )
     }
 }
