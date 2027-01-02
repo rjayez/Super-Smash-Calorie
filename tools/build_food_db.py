@@ -29,6 +29,11 @@ OFF_FICHIER = "food.parquet"
 REFERENCE_NORMALISATION = RACINE / "normalisation_reference.json"
 SORTIE_DEFAUT = RACINE.parent / "app" / "src" / "main" / "assets" / "aliments.db.gz"
 
+# Statuts de vérification d'un code-barres inconnu dans l'export Open Food Facts.
+STATUT_COMPLET = "complet"
+STATUT_INCOMPLET = "incomplet"
+STATUT_ABSENT = "absent"
+
 # Un segment de catégorie qui commence par un de ces mots désigne un liquide.
 CATEGORIE_LIQUIDE = re.compile(
     r"^(boissons?|eaux?|laits?|jus|sodas?|thes?|cafes?|infusions?|tisanes?|vins?|bieres?|cidre|champagnes?|alcools?|spiritueux|liqueurs?|huiles?)\b"
@@ -215,6 +220,111 @@ def lire_open_food_facts(chemin: Path):
     connexion.close()
 
 
+def lire_codes_inconnus(chemin: Path) -> list[str]:
+    """Lit la liste JSON exportée par l'application et renvoie les codes uniques triés."""
+    donnees = json.loads(chemin.read_text(encoding="utf-8"))
+    if not isinstance(donnees, list):
+        raise ValueError(f"Liste de codes inconnus invalide dans {chemin}")
+    codes: set[str] = set()
+    for entree in donnees:
+        code = entree.get("code") if isinstance(entree, dict) else None
+        if not isinstance(code, str) or not code.strip():
+            raise ValueError(f"Code-barres manquant dans {chemin}")
+        codes.add(code.strip())
+    return sorted(codes)
+
+
+# même filtre que lire_open_food_facts : vendu en France, nom en français, quatre valeurs non nulles.
+def statut_code(ligne: dict | None) -> str:
+    """Classe un code-barres inconnu d'après la dernière ligne Open Food Facts de son code."""
+    if ligne is None:
+        return STATUT_ABSENT
+    if not ligne.get("en_france"):
+        return STATUT_INCOMPLET
+    if not (ligne.get("nom") or "").strip():
+        return STATUT_INCOMPLET
+    if any(ligne.get(nutriment) is None for nutriment in ("kcal", "proteines", "glucides", "lipides")):
+        return STATUT_INCOMPLET
+    return STATUT_COMPLET
+
+
+def lire_statuts_open_food_facts(chemin: Path, codes: list[str]) -> dict[str, dict]:
+    """Dernière ligne Open Food Facts de chaque code demandé, sans le filtre d'embarquement."""
+    if not codes:
+        return {}
+    import duckdb
+
+    marques = ", ".join("?" for _ in codes)
+    requete = f"""
+    SELECT code, en_france, nom, kcal, proteines, glucides, lipides FROM (
+        SELECT
+            trim(code) AS code,
+            list_contains(countries_tags, 'en:france') AS en_france,
+            list_extract(
+                list_filter(product_name, lambda x: x.lang = 'fr' AND trim(coalesce(x.text, '')) <> ''),
+                1
+            ).text AS nom,
+            list_extract(list_filter(nutriments, lambda x: x.name = 'energy-kcal'), 1)."100g" AS kcal,
+            list_extract(list_filter(nutriments, lambda x: x.name = 'proteins'), 1)."100g" AS proteines,
+            list_extract(list_filter(nutriments, lambda x: x.name = 'carbohydrates'), 1)."100g" AS glucides,
+            list_extract(list_filter(nutriments, lambda x: x.name = 'fat'), 1)."100g" AS lipides,
+            row_number() OVER (
+                PARTITION BY trim(code)
+                ORDER BY NOT list_contains(countries_tags, 'en:france'), last_modified_t DESC
+            ) AS rang
+        FROM read_parquet(?)
+        WHERE trim(code) IN ({marques})
+    )
+    WHERE rang = 1
+    """
+    connexion = duckdb.connect()
+    try:
+        curseur = connexion.execute(requete, [str(chemin), *codes])
+        lignes: dict[str, dict] = {}
+        while True:
+            lot = curseur.fetchmany(10_000)
+            if not lot:
+                break
+            for code, en_france, nom, kcal, proteines, glucides, lipides in lot:
+                lignes[code] = {
+                    "en_france": en_france,
+                    "nom": nom,
+                    "kcal": kcal,
+                    "proteines": proteines,
+                    "glucides": glucides,
+                    "lipides": lipides,
+                }
+        return lignes
+    finally:
+        connexion.close()
+
+
+def verifier_codes_inconnus(chemin_off: Path, codes: list[str]) -> dict[str, str]:
+    """Classe chaque code-barres inconnu : complet, incomplet (écarté par le filtre) ou absent."""
+    lignes = lire_statuts_open_food_facts(chemin_off, codes)
+    return {code: statut_code(lignes.get(code)) for code in codes}
+
+
+def afficher_verification_codes_inconnus(statuts: dict[str, str]) -> None:
+    """Affiche le bilan des codes inconnus pour la préparation d'une version."""
+    groupes = {STATUT_COMPLET: [], STATUT_INCOMPLET: [], STATUT_ABSENT: []}
+    for code, statut in sorted(statuts.items()):
+        groupes[statut].append(code)
+    print(f"Codes inconnus complets dans l'export Open Food Facts : {len(groupes[STATUT_COMPLET])}")
+    print(
+        "Codes inconnus présents mais incomplets ou écartés par le filtre : "
+        f"{len(groupes[STATUT_INCOMPLET])}"
+    )
+    for code in groupes[STATUT_INCOMPLET]:
+        print(f"  - {code} : {STATUT_INCOMPLET}")
+    print(
+        "Codes inconnus toujours absents de l'export Open Food Facts : "
+        f"{len(groupes[STATUT_ABSENT])}"
+    )
+    for code in groupes[STATUT_ABSENT]:
+        print(f"  - {code} : {STATUT_ABSENT}")
+
+
 def telecharger(url: str, destination: Path) -> None:
     if destination.exists() and destination.stat().st_size > 0:
         print(f"Source déjà présente : {destination}")
@@ -323,6 +433,11 @@ def main() -> int:
         default=SORTIE_DEFAUT,
         help="Chemin de la base SQLite compressée produite.",
     )
+    parser.add_argument(
+        "--codes-inconnus",
+        type=Path,
+        help="Liste JSON des codes-barres inconnus exportée depuis le téléphone, à vérifier dans l'export Open Food Facts.",
+    )
     arguments = parser.parse_args()
 
     verifier_normalisation()
@@ -336,6 +451,9 @@ def main() -> int:
     print(f"Produits Open Food Facts retenus : {nombre_off}")
     print(f"Base écrite : {arguments.output}")
     print(f"Version écrite : {fichier_version(arguments.output)}")
+    if arguments.codes_inconnus:
+        codes = lire_codes_inconnus(arguments.codes_inconnus)
+        afficher_verification_codes_inconnus(verifier_codes_inconnus(chemin_off, codes))
     return 0
 
 
