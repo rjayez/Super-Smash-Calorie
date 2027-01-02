@@ -50,11 +50,10 @@ class LocalAlimentRepository(
         // shortcut: LIKE '%...%' scanne toute la table, passer à FTS si la recherche est trop lente sur téléphone.
         // shortcut: plafond fixe à 50 résultats, ajouter une pagination si l'interface doit en montrer plus.
         SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READONLY).use { database ->
-            database.rawQuery("$SELECT_COLUMNS FROM aliment WHERE $where", args).use { cursor ->
-                val candidats = sequence {
-                    while (cursor.moveToNext()) {
-                        yield(cursor.toAliment())
-                    }
+            database.rawQuery("$SELECT_COLUMNS FROM aliment WHERE $where LIMIT $MAX_SEARCH_RESULTS", args).use { cursor ->
+                val aliments = mutableListOf<Aliment>()
+                while (cursor.moveToNext()) {
+                    aliments += cursor.toAliment()
                 }
                 return rechercherAliments(candidats, requete, SEARCH_RESULT_LIMIT)
             }
@@ -88,7 +87,8 @@ class LocalAlimentRepository(
                 "kcal, proteines, glucides, lipides, liquide"
         const val QUERY_BY_ID = "$SELECT_COLUMNS FROM aliment WHERE id = ?"
         const val QUERY_BY_CODE_BARRES = "$SELECT_COLUMNS FROM aliment WHERE code_barres = ? LIMIT 1"
-        const val SEARCH_RESULT_LIMIT = 50
+        // A broad search must not materialize the entire Open Food Facts database on a phone.
+        const val MAX_SEARCH_RESULTS = 100
     }
 }
 
