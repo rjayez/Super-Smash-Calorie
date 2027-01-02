@@ -8,8 +8,10 @@ import fr.rjayez.supersmashcalorie.app.feature.profile.ProfileWeightViewModel
 import fr.rjayez.supersmashcalorie.app.feature.recipes.RecipesViewModel
 import fr.rjayez.supersmashcalorie.app.feature.savedmeals.SavedMealsViewModel
 import fr.rjayez.supersmashcalorie.domain.Aliment
+import fr.rjayez.supersmashcalorie.domain.CodeInconnu
 import fr.rjayez.supersmashcalorie.domain.Combinaison
 import fr.rjayez.supersmashcalorie.domain.DepotAliments
+import fr.rjayez.supersmashcalorie.domain.DepotCodesInconnus
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
 import fr.rjayez.supersmashcalorie.domain.DepotPoids
 import fr.rjayez.supersmashcalorie.domain.DepotProfil
@@ -20,6 +22,7 @@ import fr.rjayez.supersmashcalorie.domain.Profil
 import fr.rjayez.supersmashcalorie.domain.Recette
 import fr.rjayez.supersmashcalorie.domain.ScannerCodeBarres
 import java.time.LocalDate
+import java.time.LocalDateTime
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.koin.dsl.koinApplication
@@ -34,6 +37,7 @@ class AppModulesTest {
             modules(
                 module {
                     single<DepotAliments> { FakeDepotAliments() }
+                    single<DepotCodesInconnus> { FakeDepotCodesInconnus() }
                     single<DepotJournal> { FakeDepotJournal() }
                     single<ScannerCodeBarres> { ScannerCodeBarres { null } }
                     single<DepotProfil> { FakeDepotProfil() }
@@ -60,6 +64,12 @@ class AppModulesTest {
         override fun pesees(): List<Pesee> = emptyList()
 
         override fun enregistrerPesee(pesee: Pesee): Long = 1L
+    }
+
+    private class FakeDepotCodesInconnus : DepotCodesInconnus {
+        override fun enregistrer(code: String, rencontre: LocalDateTime) = Unit
+
+        override fun codes(): List<CodeInconnu> = emptyList()
     }
 
     private class FakeDepotAliments : DepotAliments {

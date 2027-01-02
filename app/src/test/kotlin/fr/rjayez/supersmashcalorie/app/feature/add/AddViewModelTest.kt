@@ -3,9 +3,11 @@ package fr.rjayez.supersmashcalorie.app.feature.add
 import fr.rjayez.supersmashcalorie.app.ui.AddFeedback
 import fr.rjayez.supersmashcalorie.domain.Aliment
 import fr.rjayez.supersmashcalorie.domain.Apport
+import fr.rjayez.supersmashcalorie.domain.CodeInconnu
 import fr.rjayez.supersmashcalorie.domain.Combinaison
 import fr.rjayez.supersmashcalorie.domain.Creneau
 import fr.rjayez.supersmashcalorie.domain.DepotAliments
+import fr.rjayez.supersmashcalorie.domain.DepotCodesInconnus
 import fr.rjayez.supersmashcalorie.domain.DepotJournal
 import fr.rjayez.supersmashcalorie.domain.Entree
 import fr.rjayez.supersmashcalorie.domain.ErreurPortionPersonnelle
@@ -838,6 +840,102 @@ class AddViewModelTest {
     }
 
     @Test
+    fun `un scan d'un code inconnu l'enregistre avec la date de dernière rencontre`() =
+        runTest(dispatcher) {
+            val codesInconnus = FakeDepotCodesInconnus()
+            val viewModel = AddViewModel(
+                FakeAlimentRepository(emptyMap()),
+                FakeJournalRepository(),
+                dispatcher,
+                clock = { LocalDateTime.of(2027, 1, 2, 18, 30) },
+                scanner = FakeScanner("96385074"),
+                codesInconnus = codesInconnus,
+            )
+
+            viewModel.onScanClick()
+            advanceUntilIdle()
+
+            assertEquals(ScanUiState.NotFound("96385074"), viewModel.state.value.scan)
+            assertEquals(
+                listOf(CodeInconnu("96385074", LocalDateTime.of(2027, 1, 2, 18, 30))),
+                codesInconnus.codes(),
+            )
+        }
+
+    @Test
+    fun `une saisie manuelle d'un code inconnu l'enregistre aussi`() = runTest(dispatcher) {
+        val codesInconnus = FakeDepotCodesInconnus()
+        val viewModel = AddViewModel(
+            FakeAlimentRepository(emptyMap()),
+            FakeJournalRepository(),
+            dispatcher,
+            clock = { LocalDateTime.of(2027, 1, 2, 9, 0) },
+            scanner = FakeScanner(null),
+            codesInconnus = codesInconnus,
+        )
+        viewModel.onScanClick()
+        advanceUntilIdle()
+        viewModel.onManualCodeClick()
+
+        viewModel.onManualCodeChange("96385074")
+        viewModel.onManualCodeConfirm()
+        advanceUntilIdle()
+
+        assertEquals(ScanUiState.NotFound("96385074"), viewModel.state.value.scan)
+        assertEquals(
+            listOf(CodeInconnu("96385074", LocalDateTime.of(2027, 1, 2, 9, 0))),
+            codesInconnus.codes(),
+        )
+    }
+
+    @Test
+    fun `un même code inconnu rencontré deux fois n'est enregistré qu'une fois`() = runTest(dispatcher) {
+        val codesInconnus = FakeDepotCodesInconnus()
+        var maintenant = LocalDateTime.of(2027, 1, 2, 9, 0)
+        val viewModel = AddViewModel(
+            FakeAlimentRepository(emptyMap()),
+            FakeJournalRepository(),
+            dispatcher,
+            clock = { maintenant },
+            scanner = FakeScanner("96385074", "96385074"),
+            codesInconnus = codesInconnus,
+        )
+
+        viewModel.onScanClick()
+        advanceUntilIdle()
+        viewModel.onScanRetry()
+        maintenant = LocalDateTime.of(2027, 1, 3, 12, 0)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(CodeInconnu("96385074", LocalDateTime.of(2027, 1, 3, 12, 0))),
+            codesInconnus.codes(),
+        )
+    }
+
+    @Test
+    fun `un code trouvé dans la base n'est pas enregistré comme inconnu`() = runTest(dispatcher) {
+        val codesInconnus = FakeDepotCodesInconnus()
+        val repository = FakeAlimentRepository(
+            resultsByQuery = emptyMap(),
+            alimentsParCode = mapOf("5449000000996" to soda),
+        )
+        val viewModel = AddViewModel(
+            repository,
+            FakeJournalRepository(),
+            dispatcher,
+            scanner = FakeScanner("5449000000996"),
+            codesInconnus = codesInconnus,
+        )
+
+        viewModel.onScanClick()
+        advanceUntilIdle()
+
+        assertEquals(soda, viewModel.state.value.selectedAliment)
+        assertTrue(codesInconnus.codes().isEmpty())
+    }
+
+    @Test
     fun `réessayer relance le scan après un produit absent`() = runTest(dispatcher) {
         val repository = FakeAlimentRepository(
             resultsByQuery = emptyMap(),
@@ -1508,6 +1606,16 @@ class AddViewModelTest {
             appels += 1
             return results.removeFirstOrNull()
         }
+    }
+
+    private class FakeDepotCodesInconnus : DepotCodesInconnus {
+        private val parCode = mutableMapOf<String, CodeInconnu>()
+
+        override fun enregistrer(code: String, rencontre: LocalDateTime) {
+            parCode[code] = CodeInconnu(code, rencontre)
+        }
+
+        override fun codes(): List<CodeInconnu> = parCode.values.sortedBy { it.code }
     }
 
     private class FakeAlimentRepository(

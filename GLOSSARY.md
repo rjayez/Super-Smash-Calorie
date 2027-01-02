@@ -130,3 +130,7 @@ Quantité quotidienne visée de protéines, lipides et glucides, en grammes, arr
 - glucides : le reste des calories de l'objectif, en grammes (kcal / 4, comme les protéines).
 
 Garde-fou : si les protéines dépassent 20 % des calories ou si les glucides tombent sous 40 %, les protéines sont plafonnées à 20 % de l'objectif, puis lipides et glucides sont recalculés.
+
+## Code-barres inconnu
+
+Un code-barres absent de la base d'aliments livrée, rencontré par un scan ou une saisie manuelle. Chaque code-barres inconnu est enregistré une fois dans la base utilisateur du téléphone avec la date de dernière rencontre, sans appel réseau. L'écran « Produit absent de la base » ne change pas. La liste est exportée dans un fichier JSON du dossier de l'application pour être récupérée lors de la mise à jour de la base livrée, puis vérifiée dans l'export Open Food Facts : complet, incomplet (écarté par le filtre) ou absent.

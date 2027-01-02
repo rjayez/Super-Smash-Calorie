@@ -74,7 +74,10 @@ class JournalDatabaseMigrationInstrumentedTest {
         sqlite.close()
 
         val db = Room.databaseBuilder(context, JournalDatabase::class.java, databaseName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+            .addMigrations(
+                MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
+                MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
+            )
             .allowMainThreadQueries()
             .build()
         database = db
@@ -107,11 +110,17 @@ class JournalDatabaseMigrationInstrumentedTest {
         val portion = PortionPersonnelle("ciqual:9811", "mon bol de pâtes", 280.0)
         portionDao.enregistrer(portion.toPortionPersonnelleEntity())
         assertEquals(portion, portionDao.portion("ciqual:9811")?.toPortionPersonnelle())
-        assertEquals(7, db.openHelper.readableDatabase.version)
+        val codeInconnu = CodeInconnuEntity("96385074", "2027-01-02T18:30")
+        db.codeInconnuDao().enregistrer(codeInconnu)
+        assertEquals(listOf(codeInconnu), db.codeInconnuDao().codes())
+        assertEquals(8, db.openHelper.readableDatabase.version)
         db.close()
         database = null
         val reopened = Room.databaseBuilder(context, JournalDatabase::class.java, databaseName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+            .addMigrations(
+                MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
+                MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
+            )
             .allowMainThreadQueries()
             .build()
         database = reopened
